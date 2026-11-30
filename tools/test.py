@@ -31,6 +31,13 @@ def main():
                 "tests/button_test.cpp", "-o", str(button),
             ], cwd=ROOT, check=True)
             subprocess.run([str(button)], check=True)
+            settings = pathlib.Path(directory) / "settings_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/settings/include",
+                "tests/settings_test.cpp", "-o", str(settings),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(settings)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
         except (OSError, subprocess.CalledProcessError) as exc:
             parser.exit(1, f"Host QA: FAIL: {exc}\n")

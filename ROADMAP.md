@@ -8,7 +8,8 @@
 - [ ] Retained QA binary artifact and current LCD target compile qualification.
 - [ ] Board backup/recovery and serial boot acceptance.
 - [ ] LCD diagnostic and button debounce implementation; target compile and hardware acceptance pending.
-- [ ] SD, NVS, Wi-Fi onboarding and resource diagnostics.
+- [ ] SD metadata probe and read-only NVS schema probe implemented; compile and physical acceptance pending.
+- [ ] Wi-Fi onboarding, persistence and resource diagnostics.
 
 ## 0.2.0 — Independent monitoring integrations
 - [ ] Bounded HTTPS scheduler, certificate validation, retry/backoff, secret redaction.

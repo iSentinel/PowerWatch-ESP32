@@ -17,5 +17,5 @@ Status: pending physical owner acceptance. Use only a positively identified GEEK
 - LCD/SD/Wi-Fi acceptance is a separate stage; a successful serial boot does not qualify them.
 
 ## Next hardware increment
-LCD diagnostic: five horizontal bands red/green/blue/white/black with a yellow one-pixel border; photograph all edges and colors. BOOT button toggles backlight once per press after boot. Holding during boot enters ROM download mode, not the app. Then optional read-only SD probe, NVS initialization and Wi-Fi onboarding with locally entered credentials.
+LCD diagnostic: five horizontal bands red/green/blue/white/black with a yellow one-pixel border; photograph all edges and colors. BOOT button toggles backlight once per press after boot. Holding during boot enters ROM download mode, not the app. SD metadata probe (no filesystem mount, format or block writes): first test with no card, then a spare card; reboot between tests. NVS initialization may write internal metadata, but no erase or settings write is requested. Check fresh/unconfigured and error diagnostics. Wi-Fi onboarding is a later stage.
 No live Telegram/SvitloBot/Healthchecks integration until mock tests and the specific endpoint configuration are accepted.

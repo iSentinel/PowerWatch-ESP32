@@ -1,6 +1,8 @@
 #include "board.hpp"
 #include "button.hpp"
 #include "geek_display.hpp"
+#include "geek_storage.hpp"
+#include "settings_probe.hpp"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -32,6 +34,14 @@ extern "C" void app_main() {
     ESP_LOGI(tag, "Initial state=%s; integrations disabled",
              state == powerwatch::MainsState::unknown ? "unknown" : "invalid");
     using namespace powerwatch::geek;
+    const auto settings = powerwatch::probe_settings();
+    ESP_LOGI(tag, "NVS state=%d result=%s (no automatic erase)",
+             static_cast<int>(settings.state), esp_err_to_name(settings.result));
+    const auto sd = probe_sd();
+    ESP_LOGI(tag, "SD metadata: %s, capacity=%llu, deinit=%s",
+             esp_err_to_name(sd.result),
+             static_cast<unsigned long long>(sd.capacity_bytes),
+             esp_err_to_name(sd.deinit_result));
     auto result = display_init();
     if (result == ESP_OK) result = display_pattern();
     if (result != ESP_OK) {
