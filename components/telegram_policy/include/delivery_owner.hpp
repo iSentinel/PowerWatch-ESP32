@@ -12,43 +12,68 @@ public:
     DeliveryOwner(const DeliveryOwner&) = delete;
     DeliveryOwner& operator=(const DeliveryOwner&) = delete;
 
-    bool load() {
+    bool load(std::uint64_t now) {
         if (loaded_ || locked_) return false;
         DeliveryRecord bytes{};
         if (!store_.read(bytes) || !decode_delivery(bytes,state_) ||
-            state_.pending!=MessageIntent::none) return fail();
+            state_.pending!=MessageIntent::none || state_.rate_failures>=3) return fail();
+        if (!advance(now) || !delay(now,state_.cooldown_seconds)) return fail();
         loaded_=true;
         return true;
     }
 
-    DeliveryPlan prepare(MessageContext context,std::uint64_t boot,std::int64_t chat) {
-        if (!loaded_ || locked_ || active_) return {DeliveryAction::reconcile,state_};
+    DeliveryPlan prepare(MessageContext context,std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
+        if (!loaded_ || locked_ || active_ || !advance(now)) return {DeliveryAction::reconcile,state_};
         auto plan=plan_delivery(state_,context,boot,chat);
         if (plan.action==DeliveryAction::reconcile) {
             fail();
             return plan;
         }
         if (plan.action==DeliveryAction::none) return plan;
+        if (plan.action==DeliveryAction::persist_then_send && now<due_)
+            return {DeliveryAction::none,state_};
         if (!persist(plan.next)) return {DeliveryAction::reconcile,state_};
         active_=plan.action==DeliveryAction::persist_then_send;
         return plan;
     }
 
-    // Only accepted replies can settle in this increment. Rejection and 429
-    // retain the pending record until persistent cooldown is implemented.
-    bool accept(std::uint64_t attempt,const BotReply& reply) {
-        if (!loaded_ || locked_ || !active_) return false;
-        if (reply.outcome!=RetryResult::accepted) return fail();
+    // A verified 429 is settled together with its durable cooldown.
+    bool accept(std::uint64_t attempt,const BotReply& reply,std::uint64_t now) {
+        if (!loaded_ || locked_ || !active_ || !advance(now)) return false;
         auto next=state_;
-        if (!settle_delivery(next,attempt,DeliveryOutcome::accepted,
-                             reply.chat,reply.message)) return fail();
-        if (!persist(next)) return false;
+        if (reply.outcome==RetryResult::accepted) {
+            if (!settle_delivery(next,attempt,DeliveryOutcome::accepted,
+                                 reply.chat,reply.message)) return fail();
+            next.rate_failures=0;
+            next.cooldown_seconds=60;
+        } else if (reply.outcome==RetryResult::rate_limited) {
+            if (!reply.retry_seconds ||
+                reply.retry_seconds>std::numeric_limits<std::uint32_t>::max() ||
+                !settle_delivery(next,attempt,DeliveryOutcome::proven_rejected,0,0))
+                return fail();
+            next.cooldown_seconds=static_cast<std::uint32_t>(
+                reply.retry_seconds>60?reply.retry_seconds:60);
+            ++next.rate_failures;
+        } else return fail();
+        if (!delay(now,next.cooldown_seconds) || !persist(next)) return false;
         active_=false;
+        if (next.rate_failures>=3) locked_=true;
         return true;
     }
     bool locked() const { return locked_; }
 
 private:
+    bool advance(std::uint64_t now) {
+        if (now<last_) return fail();
+        last_=now;
+        return true;
+    }
+    bool delay(std::uint64_t now,std::uint32_t seconds) {
+        const auto ms=std::uint64_t{seconds}*1000;
+        if (ms>std::numeric_limits<std::uint64_t>::max()-now) return fail();
+        due_=now+ms;
+        return true;
+    }
     bool fail() { locked_=true; return false; }
     bool persist(const DeliveryState& next) {
         DeliveryRecord bytes{}, check{};
@@ -59,6 +84,7 @@ private:
     }
     Store& store_;
     DeliveryState state_{};
+    std::uint64_t last_=0, due_=0;
     bool loaded_=false, locked_=false, active_=false;
 };
 }

@@ -67,8 +67,9 @@
 - [x] Versioned 64-byte delivery state codec with CRC32 and pending operation recovery (host QA).
 - [x] Bot API response decoder with real SDK cJSON host QA and target CI PASS (0c19439).
 - [x] Storage-independent exclusive delivery owner and simulated atomic commit/readback/crash QA.
-- [x] Explicit NVS delivery adapter and mocked commit/readback QA; target compile pending.
-- [ ] Physical NVS power-loss qualification, initialization and reconciliation, persistent cooldown, rotation and single-writer runtime wiring; authenticated HTTPS transport.
+- [x] Explicit NVS delivery adapter, mocked commit/readback QA and target CI PASS (8ef8a73).
+- [x] Delivery record v2 and atomic persistent cooldown/429 settlement (host QA).
+- [ ] Physical NVS power-loss qualification, initialization and boot reconciliation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics
 - [ ] Streaming/indexed PNG, bounded memory, Ukrainian fonts, golden-image tests.

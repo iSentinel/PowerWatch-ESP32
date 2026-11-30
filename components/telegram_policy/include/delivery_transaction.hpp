@@ -12,6 +12,8 @@ struct DeliveryState {
     std::uint64_t pending_sequence = 0;
     MessageIntent pending = MessageIntent::none;
     bool initialized = false;
+    std::uint32_t cooldown_seconds = 0;
+    std::uint8_t rate_failures = 0;
 };
 
 enum class DeliveryAction { none, persist_ack, persist_then_send, reconcile };
@@ -23,6 +25,8 @@ struct DeliveryPlan {
 constexpr bool delivery_valid(const DeliveryState& s) {
     if (!s.initialized || !s.chat_id || !s.boot_id || s.message_id < 0)
         return false;
+    if (s.rate_failures>3 || (s.rate_failures && s.cooldown_seconds<60) ||
+        (s.cooldown_seconds && s.cooldown_seconds<60)) return false;
     if (s.pending == MessageIntent::none) return s.pending_sequence == 0;
     return (s.pending == MessageIntent::create || s.pending == MessageIntent::edit) &&
            s.attempt != 0 && s.pending_sequence != 0 &&

@@ -87,3 +87,5 @@ Delivery owner host QA PASS; simulated commit/readback before send, pending reco
 NVS delivery adapter with mocked SDK and owner QA PASS; disabled boot smoke links decoder/adapter. Target CI pending; no device writes. Next persistent cooldown and physical NVS acceptance.
 
 Decoder CI and exact artifact verified at 0c19439; see docs/evidence/telegram-delivery-ci.md. NVS adapter and delivery owner host QA PASS. Latest target CI pending at observation. Persistent cooldown and reconciliation remain open. No physical writes or live messages.
+
+8ef8a73 target CI PASS. Persistent cooldown v2 and atomic verified 429 settlement host QA PASS; no migration, no live storage. Boot-scope reconciliation and physical power-loss qualification remain open.

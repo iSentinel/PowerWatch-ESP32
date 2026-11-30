@@ -57,18 +57,18 @@ int main() {
     DeliveryNvs store(true);
     assert(!store.write(disk) && opens==0);
     DeliveryOwner<DeliveryNvs> owner(store);
-    assert(owner.load());
+    assert(owner.load(0));
     MessageContext c{};
     c.admitted=c.observation_fresh=true;
     c.current=MainsState::present; c.event_sequence=1;
     c.event={SupplyChange::baseline,MainsState::unknown,MainsState::present,100,false};
-    const auto plan=owner.prepare(c,1,-123);
+    const auto plan=owner.prepare(c,1,-123,0);
     assert(plan.action==DeliveryAction::persist_then_send);
     assert(writes==1 && commits==1 && opens==closes);
     DeliveryNvs reboot(true);
     DeliveryOwner<DeliveryNvs> recovery(reboot);
-    assert(!recovery.load() && recovery.locked());
-    assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0}));
+    assert(!recovery.load(0) && recovery.locked());
+    assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
     assert(writes==2 && commits==2 && opens==closes);
     DeliveryState state{};
     assert(decode_delivery(disk,state) && state.message_id==10);
@@ -76,9 +76,9 @@ int main() {
         reset();
         DeliveryNvs faulty(true);
         DeliveryOwner<DeliveryNvs> guarded(faulty);
-        assert(guarded.load());
+        assert(guarded.load(0));
         fail_commit=fault==0; fail_set=fault==1; changed=fault==2;
-        assert(guarded.prepare(c,1,-123).action==DeliveryAction::reconcile);
+        assert(guarded.prepare(c,1,-123,0).action==DeliveryAction::reconcile);
         assert(guarded.locked() && opens==closes);
     }
     reset();

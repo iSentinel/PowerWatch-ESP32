@@ -20,10 +20,10 @@ int main() {
         auto damaged=bytes; damaged[i]^=1;
         assert(!decode_delivery(damaged,decoded) && !decoded.initialized);
     }
-    auto bad=bytes; bad[4]=2;
+    auto bad=bytes; bad[4]=1;
     delivery_put(bad,60,4,delivery_crc(bad.data(),60));
     assert(!decode_delivery(bad,decoded));
-    bad=bytes; bad[56]=1;
+    bad=bytes; bad[7]=1;
     delivery_put(bad,60,4,delivery_crc(bad.data(),60));
     assert(!decode_delivery(bad,decoded));
     s.pending=MessageIntent::edit; s.message_id=0;
@@ -33,6 +33,11 @@ int main() {
     s.pending_sequence=4;
     assert(encode_delivery(s,bytes) && decode_delivery(bytes,decoded));
     assert(decoded.pending==MessageIntent::edit);
+    s.cooldown_seconds=120; s.rate_failures=2;
+    assert(encode_delivery(s,bytes) && decode_delivery(bytes,decoded));
+    assert(decoded.cooldown_seconds==120 && decoded.rate_failures==2);
+    s.cooldown_seconds=1;
+    assert(!encode_delivery(s,bytes));
     const std::uint8_t check[]={'1','2','3','4','5','6','7','8','9'};
     assert(delivery_crc(check,sizeof(check))==0xcbf43926U);
     std::puts("Telegram delivery record: PASS (64 byte corruptions, schema, pending recovery)");

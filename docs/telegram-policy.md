@@ -89,3 +89,18 @@ pending records. The comparison is not a cross-task/process CAS; exclusive
 ownership is mandatory. The disabled boot smoke opens no NVS handle and
 does not issue a request. Actual flash power-loss behavior, channel setup,
 persistent cooldown and runtime reconciliation remain unqualified.
+
+## Persistent cooldown v2 (supersedes v1 and accepted-only owner)
+The same 64-byte envelope now uses version 2, byte 6 for consecutive
+429 count, bytes 56–59 for cooldown seconds. Version 1 fails closed;
+no automatic migration of legacy records. The existing NVS key is kept
+so an old blob cannot be silently replaced. No live records deployed.
+A verified 429 atomically clears pending without acknowledging its event
+and persists the full delay and failure count. Successful delivery
+persists a 60 s delay. Reopening a record restarts the full stored wait
+using monotonic time, regardless of wall-clock validity. Nonpublishing
+acknowledgements may proceed during cooldown. New boot identity still
+requires explicit reconciliation; no automatic cross-boot send.
+A third consecutive 429 persists a latch. Unrepresentable delays,
+uncertain replies, clock regression or storage failure fail closed.
+Mock QA is not physical power-loss qualification.
