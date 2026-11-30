@@ -5,11 +5,13 @@
 - [x] Pure C++ conservative mains-state model and host test harness.
 - [x] ESP-IDF boot diagnostics scaffold; no network or GPIO writes.
 - [x] Foundation target compile and app identity recorded (6d667ea; evidence/foundation-ci.md).
-- [ ] Retained QA binary artifact and current LCD target compile qualification.
+- [x] LCD diagnostic target build and retained QA artifact verified (7299248; docs/evidence/lcd-ci.md).
 - [ ] Board backup/recovery and serial boot acceptance.
-- [ ] LCD diagnostic and button debounce implementation; target compile and hardware acceptance pending.
+- [x] LCD diagnostic and button debounce implementation and target compile.
+- [ ] Physical LCD/button acceptance.
 - [ ] SD metadata probe and read-only NVS schema probe implemented; compile and physical acceptance pending.
-- [ ] Wi-Fi onboarding, persistence and resource diagnostics.
+- [x] Pure Wi-Fi connection policy (disabled default, bounded timeout/backoff, stale attempt rejection).
+- [ ] ESP-IDF Wi-Fi adapter, authenticated local onboarding, persistence and resource diagnostics.
 
 ## 0.2.0 — Independent monitoring integrations
 - [ ] Bounded HTTPS scheduler, certificate validation, retry/backoff, secret redaction.
