@@ -81,3 +81,5 @@ Started independent 0.4.0 host message intent policy while SD history and physic
 Delivery record v1 host QA PASS: 64-byte codec, CRC and schema/pending checks. No NVS write or device storage activation. Next: atomic persistence owner and persistent retry semantics.
 
 All five prior CI PASS at e42f659. Bot API reply decoder host QA with pinned cJSON PASS; target compile and actual transport pending. No live API calls.
+
+Delivery owner host QA PASS; simulated commit/readback before send, pending recovery and failed writes lock. Actual NVS, persistent 429 and runtime wiring open.

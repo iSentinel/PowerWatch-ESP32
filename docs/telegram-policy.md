@@ -66,3 +66,16 @@ metadata is conservatively uncertain. Selected 4xx rejections are terminal.
 Unexpected, incomplete or contradictory responses are uncertain. No inline
 message mode, live transport, credentials or network calls. Decoder does
 not prove TLS or resource qualification; these are caller obligations.
+
+## Storage-independent delivery owner
+The owner requires an existing valid nonpending record. A prepare action
+returns persist_then_send only after successful store write and exact
+readback. A second prepare while an attempt is active cannot authorize a
+second send. Loading a pending record, storage failure, corrupt readback,
+or mismatched/uncertain completion fails closed. Only a verified accepted
+reply can settle pending in this increment. In particular, 429 leaves
+pending and locks until persistent cooldown and rejection settlement are
+implemented. The mocked store assumes atomic committed writes; no actual
+NVS behavior is claimed. One caller, one exclusive store, one call to send
+per returned authorization are mandatory runtime contracts. No real API
+traffic, automatic channel initialization or reboot reconciliation.
