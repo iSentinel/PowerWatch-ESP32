@@ -27,6 +27,17 @@ def main():
             str(obj), "-o", str(exe),
         ], cwd=ROOT, check=True)
         subprocess.run([str(exe)], check=True, timeout=10)
+        transport = pathlib.Path(tmp) / "shelly_transport_test"
+        subprocess.run([
+            "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Itests/mock_sdk", "-I" + str(source),
+            "-Icomponents/power_core/include", "-Icomponents/network_policy/include",
+            "-Icomponents/shelly_rpc/include", "components/power_core/power_state.cpp",
+            "components/shelly_rpc/shelly_decode.cpp",
+            "components/shelly_rpc/shelly_transport.cpp",
+            "tests/shelly_transport_test.cpp", str(obj), "-o", str(transport),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(transport)], check=True, timeout=10)
 
 
 if __name__ == "__main__":

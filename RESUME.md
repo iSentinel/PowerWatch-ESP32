@@ -43,3 +43,5 @@ All six previous CI passed at c2a3184. Ping Worker and expiring snapshot impleme
 Shelly EM.GetStatus decoder implemented, actual pinned SDK cJSON host fixture PASS; target CI pending. Boot uses only a synthetic response. No Shelly RPC traffic. Next: read-only transport and outage debounce.
 
 Outage transition/baseline policy host QA PASS; no fabricated transition after lost observation continuity. Next: validated Shelly GET transport and measurement ownership, hardware tests, persistence.
+
+Initial fixed read-only Shelly GET transport implemented and tested with mocked SDK and actual cJSON. No auth or polling activation, no live traffic. Check target CI; next digest auth/identity, observation owner, then SD history.

@@ -45,7 +45,8 @@
 
 ## 0.3.0 — Shelly
 - [x] EM.GetStatus response decoder, actual SDK cJSON host QA; target CI pending.
-- [ ] Read-only RPC transport, authentication, measurement freshness and device identity.
+- [x] Fixed read-only LAN HTTP GET transport, bounded response and mocked SDK QA; target CI pending.
+- [ ] Digest authentication, measurement ownership/freshness and device identity, hardware QA.
 - [x] Conservative outage transition and baseline policy with host QA.
 - [ ] Integrate validated live observations, phase/power thresholds, persistence and local SD journal.
 

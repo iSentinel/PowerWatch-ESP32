@@ -10,6 +10,7 @@
 #include "freertos/task.h"
 #include "power_state.hpp"
 #include "shelly_decode.hpp"
+#include "shelly_transport.hpp"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
 #include "esp_heap_caps.h"
@@ -43,7 +44,10 @@ extern "C" void app_main() {
     ESP_LOGI(tag, "Offline integration admission smoke PASS");
     const auto fixture = powerwatch::decode_em_status(
         R"({"id":0,"a_voltage":null,"b_voltage":0,"c_voltage":0})", 0);
-    if (fixture.result != powerwatch::ShellyDecode::ok ||
+    const std::atomic_bool cancelled{true};
+    const auto rpc = powerwatch::read_shelly({192, 168, 1, 1}, false, cancelled);
+    if (rpc.error != ESP_ERR_INVALID_STATE || rpc.reading.observation.received ||
+        !rpc.cleanup_ok || fixture.result != powerwatch::ShellyDecode::ok ||
         powerwatch::classify(fixture.observation, 0, 15000, 30) !=
             powerwatch::MainsState::unknown) {
         ESP_LOGE(tag, "Offline Shelly decoder smoke FAIL");
