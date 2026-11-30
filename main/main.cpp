@@ -1,6 +1,7 @@
 #include "board.hpp"
 #include "button.hpp"
 #include "geek_display.hpp"
+#include "monitor_model.hpp"
 #include "geek_storage.hpp"
 #include "settings_probe.hpp"
 #include "wifi_station.hpp"
@@ -58,6 +59,14 @@ extern "C" void app_main() {
         return;
     }
     ESP_LOGI(tag, "Offline Shelly decoder smoke PASS");
+    const auto monitor = powerwatch::monitor_model({}, powerwatch::MainsState::unknown,
+                                                   0, false, false);
+    if (monitor.status != powerwatch::MonitorStatus::unknown ||
+        monitor.voltage[0][0] != '-') {
+        ESP_LOGE(tag, "Offline monitor model smoke FAIL");
+        return;
+    }
+    ESP_LOGI(tag, "Offline monitor model smoke PASS");
     using namespace powerwatch::geek;
     const auto settings = powerwatch::probe_settings();
     ESP_LOGI(tag, "NVS state=%d result=%s (no automatic erase)",

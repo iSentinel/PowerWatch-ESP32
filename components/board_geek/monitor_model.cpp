@@ -1,0 +1,43 @@
+#include "monitor_model.hpp"
+#include <cmath>
+#include <cstdio>
+
+namespace powerwatch {
+namespace {
+void format_phase(std::array<char,10>& text, Phase phase, bool fresh) {
+    if (!fresh || !phase.valid || !std::isfinite(phase.volts) ||
+        phase.volts < 0 || phase.volts > 400) {
+        std::snprintf(text.data(),text.size(),"--.- V");
+        return;
+    }
+    const auto tenth = static_cast<unsigned>(std::lround(phase.volts*10));
+    std::snprintf(text.data(),text.size(),"%u.%u V",tenth/10,tenth%10);
+}
+}
+MonitorModel monitor_model(const Observation& sample, MainsState confirmed,
+                           std::uint64_t now, bool admitted, bool network) {
+    MonitorModel out{};
+    out.network = network;
+    const bool fresh = admitted && network && sample.received &&
+        now >= sample.observed_ms && now-sample.observed_ms <= 15000;
+    for (unsigned i=0;i<out.voltage.size();++i)
+        format_phase(out.voltage[i],sample.phases[i],fresh);
+    if (!fresh) return out;
+    auto checked = sample;
+    for (auto& p : checked.phases)
+        if (p.volts > 400) p.valid = false;
+    const auto measured = classify(checked,now,15000,30);
+    if (measured == MainsState::unknown) return out;
+    if (measured != confirmed) {
+        out.status = MonitorStatus::pending;
+        return out;
+    }
+    switch (confirmed) {
+        case MainsState::present: out.status=MonitorStatus::present; break;
+        case MainsState::partial: out.status=MonitorStatus::partial; break;
+        case MainsState::absent: out.status=MonitorStatus::absent; break;
+        default: break;
+    }
+    return out;
+}
+}

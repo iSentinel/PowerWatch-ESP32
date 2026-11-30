@@ -55,3 +55,5 @@ Periodic Shelly worker/measurement runtime host QA PASS; target CI pending. Work
 Digest transport target CI and exact artifact PASS at 7ddcde0; docs/evidence/shelly-digest-ci.md. Worker target CI pending at observation. History codec remains unimplemented after blocked tool execution; repository clean before evidence commit. Next: qualify worker, then history format and journal, hardware acceptance and configuration. No live activation.
 
 dd53b20 worker target CI and independent artifact PASS. Volatile supply-event publication added and host-tested, including loss of admission and expired samples. History implementation remains open; previous blocked history write was not retried.
+
+Three-phase display model host QA: valid zero is numeric, invalid/stale is --.- V, contradictory raw/confirmed state is pending. No LCD rendering or automatic monitor mode yet. Previous MicroSD blocker remains open.

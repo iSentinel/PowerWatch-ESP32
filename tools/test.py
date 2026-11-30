@@ -32,6 +32,16 @@ def main():
                 "tests/outage_policy_test.cpp", "-o", str(outage),
             ], cwd=ROOT, check=True)
             subprocess.run([str(outage)], check=True)
+            monitor = pathlib.Path(directory) / "monitor_model_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/board_geek/include",
+                "components/power_core/power_state.cpp",
+                "components/board_geek/monitor_model.cpp",
+                "tests/monitor_model_test.cpp", "-o", str(monitor),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(monitor)], check=True)
             button = pathlib.Path(directory) / "button_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

@@ -52,6 +52,8 @@
 - [ ] Real meter Digest/identity and worker hardware qualification, settings activation.
 - [x] Conservative outage transition and baseline policy with host QA.
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host QA).
+- [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).
+- [ ] LCD monitor rendering and physical display qualification.
 - [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 
 ## 0.4.0 — Telegram
