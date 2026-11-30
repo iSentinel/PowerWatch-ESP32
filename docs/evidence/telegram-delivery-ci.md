@@ -9,3 +9,12 @@
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46459155653
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46459689068
+
+## Text preparation increment
+- 31768e2, b5e2136 and 05f24ec958b6f0aa1cae8cd095cd7e37311f624d: target CI PASS.
+- 05f24ec958b6f0aa1cae8cd095cd7e37311f624d, run 46521138126: diagnostic artifact independently verified, application 1097744 bytes; SHA256 027a625e5fd8d94f26c94eccfb55ed209612449283e88015108058356eb8c0df. Temporary verification copy removed after collecting evidence.
+- b314b04: bounded Telegram create/edit request, strict UTF-8 and JSON escaping; host regression PASS.
+- 8f14662: bound measured voltage text and request-planning fixture; host regression PASS.
+- No real Telegram messages, tokens, new device configuration or physical qualification. Request encoder and projection are host-tested header code, not an active target sender.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46521138126
