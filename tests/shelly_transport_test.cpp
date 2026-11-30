@@ -7,8 +7,8 @@
 #include <string>
 
 enum class Scenario { good, bad, redirect, auth, oversized, truncated,
-                      chunked, late, lost, cleanup, init_failure, open_failure };
-struct MockClient {};
+                      chunked, late, lost, cleanup, init_failure, open_failure, digest, bad_realm, duplicate, basic, second_401, unexpected_200 };
+struct MockClient { esp_http_client_config_t config{}; };
 static MockClient client;
 static Scenario scenario;
 static std::int64_t micros;
@@ -16,6 +16,7 @@ static std::string body;
 static std::size_t offset;
 static int inits, closes;
 static bool online;
+static bool sent_auth;
 static std::atomic_bool cancel{false};
 static constexpr powerwatch::IPv4 target{192,168,1,10};
 
@@ -26,6 +27,7 @@ std::int64_t esp_timer_get_time() { return micros; }
 
 esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* c) {
     ++inits;
+    client.config = *c;
     assert(std::strcmp(c->url, "http://192.168.1.10/rpc/EM.GetStatus?id=0") == 0);
     assert(c->method == HTTP_METHOD_GET && c->transport_type == HTTP_TRANSPORT_OVER_TCP);
     assert(c->disable_auto_redirect && c->max_authorization_retries == -1);
@@ -36,12 +38,38 @@ esp_err_t esp_http_client_open(esp_http_client_handle_t, int size) {
     assert(size == 0);
     return scenario == Scenario::open_failure ? ESP_FAIL : ESP_OK;
 }
+esp_err_t esp_http_client_set_header(esp_http_client_handle_t, const char* key,
+                                     const char* value) {
+    assert(std::strcmp(key, "Authorization") == 0);
+    assert(inits == 2 && closes == 1);
+    assert(std::string_view(value).find("algorithm=SHA-256") != std::string_view::npos);
+    assert(std::string_view(value).find("fixture-pass") == std::string_view::npos);
+    sent_auth = true;
+    return ESP_OK;
+}
+static bool challenge_scenario() {
+    return scenario == Scenario::digest || scenario == Scenario::bad_realm ||
+        scenario == Scenario::duplicate || scenario == Scenario::basic ||
+        scenario == Scenario::second_401;
+}
 std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
+    if (challenge_scenario() && inits == 1) {
+        const char* text = scenario == Scenario::basic ? "Basic realm=wrong" :
+            scenario == Scenario::bad_realm ?
+            "Digest qop=auth, realm=wrong, nonce=abc, algorithm=SHA-256" :
+            "Digest qop=auth, realm=shellypro3em-fixture, nonce=abc, algorithm=SHA-256";
+        esp_http_client_event_t event{HTTP_EVENT_ON_HEADER, client.config.user_data,
+            nullptr, 0, const_cast<char*>("WWW-Authenticate"), const_cast<char*>(text)};
+        client.config.event_handler(&event);
+        if (scenario == Scenario::duplicate) client.config.event_handler(&event);
+        return 0;
+    }
     return scenario == Scenario::oversized ? 4097 : body.size();
 }
 int esp_http_client_get_status_code(esp_http_client_handle_t) {
     if (scenario == Scenario::redirect) return 302;
-    if (scenario == Scenario::auth) return 401;
+    if (scenario == Scenario::auth || (challenge_scenario() && inits == 1) ||
+        scenario == Scenario::second_401) return 401;
     return 200;
 }
 bool esp_http_client_is_chunked_response(esp_http_client_handle_t) {
@@ -66,7 +94,7 @@ esp_err_t esp_http_client_cleanup(esp_http_client_handle_t) {
 
 static void reset(Scenario s) {
     scenario = s; micros = 1000000; offset = 0; inits = closes = 0;
-    online = true; cancel.store(false);
+    online = true; sent_auth = false; cancel.store(false);
     body = s == Scenario::bad ? "not JSON" :
         R"({"id":0,"a_voltage":230,"b_voltage":231,"c_voltage":229})";
 }
@@ -95,5 +123,18 @@ int main() {
         assert(result.cleanup_ok == (s != Scenario::cleanup));
         assert(closes == (s == Scenario::init_failure ? 0 : 1));
     }
-    std::puts("Shelly read-only transport mocked SDK: PASS (12 scenario groups)");
+    ShellyAuth auth{"shellypro3em-fixture", "fixture-pass", true};
+    reset(Scenario::digest);
+    auto secured = read_shelly(target, true, cancel, auth);
+    assert(secured.error == ESP_OK && sent_auth && inits == 2 && closes == 2);
+    for (auto failure : {Scenario::bad_realm, Scenario::duplicate, Scenario::basic,
+                         Scenario::unexpected_200, Scenario::second_401}) {
+        reset(failure);
+        secured = read_shelly(target, true, cancel, auth);
+        assert(secured.error != ESP_OK && !secured.reading.observation.received);
+        assert(inits == (failure == Scenario::second_401 ? 2 : 1));
+        assert(closes == inits);
+        assert(sent_auth == (failure == Scenario::second_401));
+    }
+    std::puts("Shelly transport mocked SDK: PASS (12 LAN + 6 Digest scenario groups)");
 }

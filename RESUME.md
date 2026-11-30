@@ -47,3 +47,5 @@ Outage transition/baseline policy host QA PASS; no fabricated transition after l
 Initial fixed read-only Shelly GET transport implemented and tested with mocked SDK and actual cJSON. No auth or polling activation, no live traffic. Check target CI; next digest auth/identity, observation owner, then SD history.
 
 Ping Worker and Shelly decoder target CI/independent artifact PASS (7bf2f64, 2043cd5); latest verified app 1073872 bytes. Evidence: docs/evidence/ping-shelly-ci.md. Shelly transport host/mock QA PASS, target CI pending at observation. Next: verify CI, authenticated RPC and periodic ownership, then observation history. No physical boot or live network requests.
+
+SHA-256 Digest challenge/response and fixed transport wiring host/mock QA PASS. Target CI and real Shelly authentication remain open. Next periodic measurement ownership, state snapshots and SD history.

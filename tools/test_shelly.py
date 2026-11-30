@@ -34,8 +34,8 @@ def main():
             "-Icomponents/power_core/include", "-Icomponents/network_policy/include",
             "-Icomponents/shelly_rpc/include", "components/power_core/power_state.cpp",
             "components/shelly_rpc/shelly_decode.cpp",
-            "components/shelly_rpc/shelly_transport.cpp",
-            "tests/shelly_transport_test.cpp", str(obj), "-o", str(transport),
+            "components/shelly_rpc/shelly_transport.cpp", "components/shelly_rpc/shelly_digest.cpp",
+            "tests/shelly_transport_test.cpp", str(obj), "-l:libcrypto.so.3", "-o", str(transport),
         ], cwd=ROOT, check=True)
         subprocess.run([str(transport)], check=True, timeout=10)
         digest = pathlib.Path(tmp) / "shelly_digest_test"
