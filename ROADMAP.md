@@ -34,7 +34,8 @@
 - [x] Single-owner transport mailbox host QA; FreeRTOS worker target CI and independent artifact verified (9499721).
 - [x] Runtime supervisor with worker bridge and host regression tests; target CI PASS (f9972a1).
 - [x] Ping reachability policy with confirmation, freshness and unknown-state handling (host QA).
-- [ ] ICMP adapter, ping-to-Telegram and hardware QA.
+- [x] Private IPv4 ICMP packet policy and raw socket adapter implemented; host packet QA, target CI pending.
+- [ ] ICMP runtime cadence, subnet validation, hardware QA and ping-to-Telegram.
 - [x] Fresh STA readiness publication and host freshness policy; target CI pending.
 - [ ] Periodic configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.

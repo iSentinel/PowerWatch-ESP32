@@ -29,3 +29,5 @@ Ping freshness gap and local-error transition regressions fixed; 36 assertions p
 9499721 worker target CI and exact artifact PASS, 1059216 bytes; docs/evidence/worker-ci.md. Supervisor and Ping target CI pending at observation. Next: periodic readiness/configuration, ICMP adapter, real isolated hardware TLS. No live integrations.
 
 628fc5d and previous five target CI PASS. STA readiness publication implemented, host freshness tests pass; target CI pending. It is a local association/IP gate, not proof of Internet access. No live integrations.
+
+Private IPv4 ICMP packet policy and single-probe raw socket adapter added, boot admission closed. Target CI and actual hardware probe/cadence remain open. SDK esp_ping receive/send error semantics reviewed.

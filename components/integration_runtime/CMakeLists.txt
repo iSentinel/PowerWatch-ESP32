@@ -1,3 +1,3 @@
 idf_component_register(SRCS "integration_runtime.cpp" "transport_worker.cpp" INCLUDE_DIRS "include" "../integration_policy/include"
-    REQUIRES https_transport clock_service freertos)
+    REQUIRES https_transport clock_service freertos icmp_probe)
 target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_17)

@@ -151,6 +151,13 @@ def main():
                 "tests/network_readiness_test.cpp", "-o", str(readiness),
             ], cwd=ROOT, check=True)
             subprocess.run([str(readiness)], check=True)
+            icmp = pathlib.Path(directory) / "icmp_packet_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "tests/icmp_packet_test.cpp", "-o", str(icmp),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(icmp)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/tls_fixture_test.py"], cwd=ROOT, check=True)
