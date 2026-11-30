@@ -9,3 +9,5 @@ Do not flash, publish a release, enable external heartbeats, or touch the existi
 Current work: STA adapter compile and independent downloaded artifact PASS (3114956); host-only integration scheduler and HTTPS policy implemented/tested. No provisioning writer or actual external network transport yet. Continue with CI evidence, authenticated local onboarding, then ESP HTTPS adapter and mock integration tests.
 
 New work: versioned Wi-Fi profile and private offline generator implemented; SDK synthetic fixture and HTTPS GET adapter CI pending. No physical provisioning, on-device authenticated writer or active external services.
+
+833cae9 target build and independent artifact verification PASS. Heartbeat endpoint, power mode, throttle and Healthchecks reply policies host-tested; not wired to live dispatch. Next: qualify SDK fixture and HTTPS build, then real local transport fixture, actual scheduler integration, authenticated provisioning and hardware acceptance.

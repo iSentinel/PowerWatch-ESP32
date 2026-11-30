@@ -88,6 +88,13 @@ def main():
                 "tests/heartbeat_policy_test.cpp", "-o", str(heartbeat),
             ], cwd=ROOT, check=True)
             subprocess.run([str(heartbeat)], check=True)
+            reply = pathlib.Path(directory) / "reply_token_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/integration_policy/include",
+                "tests/reply_token_test.cpp", "-o", str(reply),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(reply)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
         except (OSError, subprocess.CalledProcessError) as exc:

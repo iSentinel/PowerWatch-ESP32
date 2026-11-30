@@ -1,6 +1,7 @@
 #include "https_transport.hpp"
 #include "https_policy.hpp"
 #include "retry_after.hpp"
+#include "reply_token.hpp"
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_timer.h"
@@ -14,6 +15,7 @@ namespace {
 constexpr std::int64_t budget_us = 10000000;
 struct Context {
     ResponseBudget body;
+    OkReply reply;
     std::uint64_t retry_ms = 0;
     bool redirect = false;
     bool complete = false;
@@ -25,6 +27,8 @@ esp_err_t on_event(esp_http_client_event_t* event) {
         if (event->data_len < 0 ||
             !context.body.accept(static_cast<std::size_t>(event->data_len)))
             return ESP_FAIL;
+        context.reply.consume(static_cast<const char*>(event->data),
+                              static_cast<std::size_t>(event->data_len));
     } else if (event->event_id == HTTP_EVENT_REDIRECT) {
         context.redirect = true;
     } else if (event->event_id == HTTP_EVENT_ON_FINISH) {
@@ -99,6 +103,8 @@ HttpsResult https_get(const char* url, bool network_ready, bool trusted_time,
     result.error = perform(client, context, cancel, start);
     result.status = esp_http_client_get_status_code(client);
     result.body_bytes = context.body.used();
+    result.body_exact_ok = context.complete && !context.body.failed() &&
+                           context.reply.matches();
     result.retry_after_ms = context.retry_ms;
     result.rejected = context.redirect || context.body.failed();
     if (result.error == ESP_OK && !context.complete)

@@ -11,6 +11,7 @@ struct HttpsResult {
     std::size_t body_bytes = 0;
     std::uint64_t retry_after_ms = 0;
     bool rejected = false;
+    bool body_exact_ok = false;
     bool cleanup_ok = false;
 };
 
