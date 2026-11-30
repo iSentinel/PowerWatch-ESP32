@@ -66,11 +66,16 @@ inline bool svitlobot_endpoint(Endpoint& out, bool opt_in,
 // A cold boot waits a full interval before the first request.
 class HeartbeatThrottle {
 public:
-    bool admit(Service service, std::uint64_t now) {
+    bool ready(Service service, std::uint64_t now) const {
         if (service != Service::svitlobot && service != Service::healthchecks)
             return false;
+        const auto last = service == Service::svitlobot ? svitlo_ : health_;
+        return now >= last && now - last >= minimum_ms;
+    }
+
+    bool admit(Service service, std::uint64_t now) {
+        if (!ready(service, now)) return false;
         auto& last = service == Service::svitlobot ? svitlo_ : health_;
-        if (now < last || now - last < minimum_ms) return false;
         last = now;
         return true;
     }

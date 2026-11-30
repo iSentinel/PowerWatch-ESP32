@@ -95,6 +95,13 @@ def main():
                 "tests/reply_token_test.cpp", "-o", str(reply),
             ], cwd=ROOT, check=True)
             subprocess.run([str(reply)], check=True)
+            dispatch = pathlib.Path(directory) / "dispatch_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/integration_policy/include",
+                "tests/dispatch_test.cpp", "-o", str(dispatch),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(dispatch)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
         except (OSError, subprocess.CalledProcessError) as exc:

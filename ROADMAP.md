@@ -16,14 +16,16 @@
 - [x] ESP-IDF STA adapter and NVS opt-in reader; target compile and retained artifact verified (3114956).
 - [ ] Physical STA/DHCP/reconnect qualification.
 - [x] Versioned single-blob Wi-Fi settings and private offline NVS image generator (host QA).
-- [ ] Real SDK generator qualification, physical provisioning, authenticated device-side onboarding and resource diagnostics.
+- [x] Real SDK synthetic NVS generator fixture (54f64b6).
+- [ ] Physical provisioning, authenticated device-side onboarding and resource diagnostics.
 
 ## 0.2.0 — Independent monitoring integrations
 - [x] Host-only single-owner service scheduling policy, independent retry/backoff and cancellation gate.
 - [x] Host-only HTTPS endpoint/status/response-budget policy.
-- [ ] ESP HTTPS GET adapter implemented; target compile pending.
+- [x] ESP HTTPS GET adapter target compile (54f64b6); not yet live.
 - [ ] Transport runtime TLS, real deadline, cancellation, SDK log redaction and memory qualification.
 - [x] Host-only Healthchecks UUID endpoint/health semantics and SvitloBot opt-in/supply/heartbeat throttle policy.
+- [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
 - [ ] Healthchecks actual transport integration; custom URL; ping and ping-to-Telegram.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 

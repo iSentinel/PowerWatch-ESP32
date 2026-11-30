@@ -1,0 +1,57 @@
+#include "dispatch.hpp"
+#include <cassert>
+#include <cstdio>
+#include <string_view>
+
+using namespace powerwatch;
+int main() {
+    DispatchController d;
+    DispatchSettings s{};
+    s.healthchecks = s.svitlobot = s.custom = true;
+    s.uuid = "01234567-89ab-cdef-0123-456789abcdef";
+    s.channel_key = "FAKE_KEY";
+    s.custom_url = "https://example.org/fixture";
+    s.supply = Supply::backup;
+    s.health = HealthSignal::healthy;
+    assert(!d.configure(Service::ping, true, 60000, 0));
+    assert(!d.configure(Service::healthchecks, true, 59999, 0));
+    assert(d.configure(Service::healthchecks, true, 60000, 0));
+    assert(d.configure(Service::svitlobot, true, 60000, 0));
+    assert(d.configure(Service::custom_url, true, 5000, 0));
+    assert(d.tick(s, 0, false, true).request.action == RequestAction::none);
+    assert(d.tick(s, 0, true, false).request.action == RequestAction::none);
+    auto req = d.tick(s, 0, true, true);
+    assert(req.request.service == Service::custom_url);
+    assert(std::string_view(req.endpoint.data()) == s.custom_url);
+    assert(d.finish(req.request.token, {true, true, false, false, 200}, 1));
+    req = d.tick(s, 60000, true, true);
+    assert(req.request.service == Service::healthchecks);
+    assert(!d.finish(req.request.token + 1, {true, true, false, true, 200}, 60001));
+    assert(d.finish(req.request.token, {false, true}, 60001));
+    req = d.tick(s, 61001, true, true);
+    assert(req.request.service == Service::custom_url);
+    assert(d.finish(req.request.token, {true, true, false, false, 200}, 61002));
+    s.custom = false;
+    assert(d.tick(s, 119999, true, true).request.action == RequestAction::none);
+    req = d.tick(s, 120000, true, true);
+    assert(req.request.service == Service::healthchecks);
+    s.healthchecks = false;
+    auto cancel = d.tick(s, 120001, true, true);
+    assert(cancel.request.action == RequestAction::cancel);
+    assert(cancel.request.token == req.request.token);
+    assert(d.tick(s, 120002, true, true).request.action == RequestAction::none);
+    assert(d.finish(req.request.token, {true, true, false, true, 200}, 120003));
+    s.supply = Supply::direct_mains;
+    req = d.tick(s, 120004, true, true);
+    assert(req.request.service == Service::svitlobot);
+    assert(d.finish(req.request.token, {true, true, false, false, 200}, 120005));
+    assert(d.tick(s, 200000, true, true).request.action == RequestAction::none);
+    s.custom = true;
+    req = d.tick(s, 200001, true, true);
+    assert(req.request.service == Service::custom_url);
+    assert(!d.finish(req.request.token, {true, false}, 200002));
+    assert(d.locked());
+    assert(d.tick(s, 300000, true, true).request.action == RequestAction::none);
+    assert(!d.configure(Service::custom_url, true, 5000, 300000));
+    std::puts("Dispatch: PASS (gates, throttle, cancellation, cleanup lock)");
+}

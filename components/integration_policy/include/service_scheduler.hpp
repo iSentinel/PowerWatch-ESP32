@@ -34,7 +34,8 @@ public:
         return true;
     }
 
-    Request tick(std::uint64_t now, bool network_ready, bool time_valid) {
+    Request tick(std::uint64_t now, bool network_ready, bool time_valid,
+                 std::uint32_t eligible = 0xffffffffU) {
         if (now < last_now_) return {};
         last_now_ = now;
         if (active_.service != Service::count) {
@@ -48,7 +49,8 @@ public:
         if (!network_ready || !time_valid) return {};
         for (std::size_t step = 0; step < size_; ++step) {
             const auto i = (cursor_ + step) % size_;
-            if (!slots_[i].enabled || now < slots_[i].due) continue;
+            if (!(eligible & (1U << i)) || !slots_[i].enabled ||
+                now < slots_[i].due) continue;
             if (token_ == std::numeric_limits<std::uint64_t>::max()) return {};
             cursor_ = (i + 1) % size_;
             active_ = {RequestAction::start, static_cast<Service>(i), ++token_};
