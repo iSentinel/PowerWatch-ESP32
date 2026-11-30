@@ -37,14 +37,14 @@
 - [x] Private IPv4 ICMP packet policy and raw socket adapter implemented; host packet QA and target CI PASS (283ac92).
 - [x] Same-subnet private unicast admission with fresh STA IP/netmask (host QA and target CI PASS, 0267def).
 - [x] Single-owner ping cadence and cancellation/cleanup policy (host QA).
-- [x] Opt-in periodic Ping Worker, expiring diagnostic snapshot (host QA, target CI pending).
+- [x] Opt-in periodic Ping Worker, expiring diagnostic snapshot (host and target QA PASS, artifact verified at 7bf2f64).
 - [ ] ICMP hardware QA, configuration and ping-to-Telegram.
 - [x] Fresh STA readiness publication and host freshness policy; target CI PASS (f942e08).
 - [ ] Periodic configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
-- [x] EM.GetStatus response decoder, actual SDK cJSON host QA; target CI pending.
+- [x] EM.GetStatus response decoder, actual SDK cJSON host QA and target CI PASS; artifact verified at 2043cd5.
 - [x] Fixed read-only LAN HTTP GET transport, bounded response and mocked SDK QA; target CI pending.
 - [ ] Digest authentication, measurement ownership/freshness and device identity, hardware QA.
 - [x] Conservative outage transition and baseline policy with host QA.
