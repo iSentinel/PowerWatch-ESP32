@@ -45,6 +45,13 @@ def main():
                 "tests/wifi_policy_test.cpp", "-o", str(wifi),
             ], cwd=ROOT, check=True)
             subprocess.run([str(wifi)], check=True)
+            credentials = pathlib.Path(directory) / "wifi_credentials_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "tests/wifi_credentials_test.cpp", "-o", str(credentials),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(credentials)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
         except (OSError, subprocess.CalledProcessError) as exc:

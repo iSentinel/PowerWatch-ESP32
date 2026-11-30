@@ -3,6 +3,7 @@
 #include "geek_display.hpp"
 #include "geek_storage.hpp"
 #include "settings_probe.hpp"
+#include "wifi_station.hpp"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -53,6 +54,8 @@ extern "C" void app_main() {
         ESP_LOGE(tag, "Button init failed");
         return;
     }
+    const auto wifi = powerwatch::start_station_if_configured(settings.state);
+    if (wifi != ESP_OK) ESP_LOGW(tag, "STA configuration rejected: %s", esp_err_to_name(wifi));
     powerwatch::ButtonDebounce button(40);
     bool lit = true;
     for (;;) {

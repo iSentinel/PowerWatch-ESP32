@@ -13,7 +13,8 @@
 - [x] CI artifact verification and independent download verification (a962de3).
 - [ ] Physical SD/NVS acceptance.
 - [x] Pure Wi-Fi connection policy (disabled default, bounded timeout/backoff, stale attempt rejection).
-- [ ] ESP-IDF Wi-Fi adapter, authenticated local onboarding, persistence and resource diagnostics.
+- [ ] ESP-IDF STA adapter and NVS opt-in reader implemented; target compile and hardware qualification pending.
+- [ ] Authenticated local onboarding, persistence and resource diagnostics.
 
 ## 0.2.0 — Independent monitoring integrations
 - [ ] Bounded HTTPS scheduler, certificate validation, retry/backoff, secret redaction.
