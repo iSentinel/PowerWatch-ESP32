@@ -288,6 +288,17 @@ def main():
                 "tests/paired_ping_test.cpp", "-o", str(pair),
             ], cwd=ROOT, check=True)
             subprocess.run([str(pair)], check=True)
+            hybrid = pathlib.Path(directory) / "hybrid_monitor_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include",
+                "-Icomponents/shelly_rpc/include",
+                "-Icomponents/integration_policy/include",
+                "components/power_core/power_state.cpp",
+                "tests/hybrid_monitor_test.cpp", "-o", str(hybrid),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(hybrid)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/tls_fixture_test.py"], cwd=ROOT, check=True)

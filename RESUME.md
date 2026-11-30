@@ -93,3 +93,5 @@ Decoder CI and exact artifact verified at 0c19439; see docs/evidence/telegram-de
 Owner requested Shelly reachability as a power signal. Added opt-in separate suspected-outage policy and dedicated Healthchecks signal mapping, host QA. Dual-target probing, topology configuration and hardware validation open. No live traffic.
 
 Paired ICMP policy/worker implemented and host-tested. One owner, two distinct targets, sequential probes, contrary-sample invalidation. No live probing. Next bind target identity and topology to health dispatch; target CI and physical acceptance pending.
+
+Hybrid evidence/configuration and dedicated power-check settings bridge host QA PASS. RPC target binding and single-owner startup reservation added. No automatic dispatch, stored topology or physical activation. aa8c5af and 3c0b224 target CI PASS.

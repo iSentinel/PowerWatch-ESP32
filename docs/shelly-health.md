@@ -37,3 +37,14 @@ the pair returns; the new state requires three confirmations. Snapshot
 publication expires after 3 s. The cooperative 3 s pair budget is checked
 at return, not a hard SDK deadline. Explicit topology and RPC identity
 binding remain separate prerequisites. Disabled boot smoke sends no packets.
+
+## Hybrid evidence binding
+A disabled-by-default configuration model binds the exact configured meter
+and reference IPs to both worker snapshots. A fresh RPC response must agree
+with the confirmed state; changing/invalid readings remain unknown instead
+of falling back to stale reachability evidence. The bound meter IP is not
+cryptographic identity. Fresh paired evidence may infer a suspected outage
+only when RPC data is unavailable and the topology requirements are met.
+The dedicated power-check settings bridge enables only Healthchecks, and
+only with a valid UUID and known signal. No periodic dispatch or persistent
+configuration is wired yet. Boot smoke exercises only disabled admission.
