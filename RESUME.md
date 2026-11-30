@@ -63,3 +63,5 @@ LCD monitor stripe renderer host QA PASS; existing boot color pattern unchanged.
 Evidence docs/evidence/measurement-monitor-ci.md: worker artifact independently verified, 0c1791a target CI PASS. Monitor model and stripe renderer host QA PASS, target CI pending at observation. Continue target verification, LCD mode qualification and remaining independent integration tasks. Prior history tool blocker unresolved; no SD writes or automatic network activation.
 
 Target CI 46438413268 failed on format-truncation; fixed bounded voltage formatter and added 400 V and rounding-boundary regressions. Recheck corrected target CI before LCD qualification.
+
+f0ea75c corrected target CI and artifact independently verified. Button-controlled monitor/diagnostic mode and refresh policy implemented; physical board not touched. Prior MicroSD tool blocker remains open.

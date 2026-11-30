@@ -53,6 +53,14 @@ def main():
                 "tests/monitor_raster_test.cpp", "-o", str(raster),
             ], cwd=ROOT, check=True)
             subprocess.run([str(raster)], check=True)
+            controls = pathlib.Path(directory) / "monitor_controls_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/board_geek/include",
+                "tests/monitor_controls_test.cpp", "-o", str(controls),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(controls)], check=True)
             button = pathlib.Path(directory) / "button_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

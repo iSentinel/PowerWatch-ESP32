@@ -1,5 +1,5 @@
 #include "board.hpp"
-#include "button.hpp"
+#include "monitor_controls.hpp"
 #include "geek_display.hpp"
 #include "monitor_model.hpp"
 #include "geek_storage.hpp"
@@ -18,6 +18,50 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
+
+namespace {
+void monitor_loop() {
+    using namespace powerwatch;
+    using namespace powerwatch::geek;
+    MonitorControls controls;
+    MonitorRefresh refresh;
+    bool lit = true, monitoring = false;
+    for (;;) {
+        const auto now = static_cast<std::uint64_t>(esp_timer_get_time()/1000);
+        const auto action = controls.update(button_pressed(),now);
+        esp_err_t rc = ESP_OK;
+        if (action == MonitorAction::backlight) {
+            lit = !lit;
+            if (!lit) rc = backlight_set(false);
+            refresh.invalidate();
+        } else if (action == MonitorAction::screen) {
+            monitoring = !monitoring;
+            refresh.invalidate();
+            if (lit && !monitoring) rc = display_pattern();
+        }
+        if (rc == ESP_OK && lit && action == MonitorAction::backlight && !monitoring)
+            rc = display_pattern();
+        if (rc == ESP_OK && lit && monitoring) {
+            const auto sample = shelly_worker_snapshot();
+            const auto time = static_cast<std::uint64_t>(esp_timer_get_time()/1000);
+            const auto model = monitor_model(sample.observation,sample.state,time,
+                                             !sample.locked,station_ready());
+            if (refresh.due(model,time)) {
+                rc = display_monitor(model);
+                if (rc == ESP_OK) refresh.displayed(model,time);
+            }
+        }
+        if (rc == ESP_OK && lit && action == MonitorAction::backlight)
+            rc = backlight_set(true);
+        if (rc != ESP_OK) {
+            backlight_set(false);
+            ESP_LOGE("powerwatch","LCD control failed: %s",esp_err_to_name(rc));
+            return;
+        }
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
+}
+}
 
 extern "C" void app_main() {
     constexpr char tag[] = "powerwatch";
@@ -89,17 +133,5 @@ extern "C" void app_main() {
     }
     const auto wifi = powerwatch::start_station_if_configured(settings.state);
     if (wifi != ESP_OK) ESP_LOGW(tag, "STA configuration rejected: %s", esp_err_to_name(wifi));
-    powerwatch::ButtonDebounce button(40);
-    bool lit = true;
-    for (;;) {
-        if (button.update(button_pressed(), esp_timer_get_time() / 1000)) {
-            lit = !lit;
-            if (backlight_set(lit) != ESP_OK) {
-                ESP_LOGE(tag, "Backlight toggle failed");
-                return;
-            }
-            ESP_LOGI(tag, "Backlight %s", lit ? "on" : "off");
-        }
-        vTaskDelay(pdMS_TO_TICKS(10));
-    }
+    monitor_loop();
 }
