@@ -61,6 +61,7 @@
 - [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 
 ## 0.4.0 — Telegram
+- [x] Host-only message intent policy: confirmed return, edit/create, sequence gaps and uncertain delivery.
 - [ ] Durable message identity, retry/429, rotation and single-writer ownership.
 
 ## 0.5.0 — V5 graphics

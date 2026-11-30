@@ -68,6 +68,14 @@ def main():
                 "tests/diagnostic_cadence_test.cpp", "-o", str(diagnostics),
             ], cwd=ROOT, check=True)
             subprocess.run([str(diagnostics)], check=True)
+            messages = pathlib.Path(directory) / "message_policy_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/telegram_policy/include",
+                "tests/message_policy_test.cpp", "-o", str(messages),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(messages)], check=True)
             button = pathlib.Path(directory) / "button_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

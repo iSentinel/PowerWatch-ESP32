@@ -71,3 +71,5 @@ Initial Ukrainian LCD labels and original Cyrillic bitmap glyphs implemented; ho
 456da8a and 7d82984 target CI PASS; exact 456da8a artifact verified, app 1086896 bytes. LCD-M01..M10 acceptance matrix published, physical acceptance pending. No new SD history or live integrations.
 
 Main-loop resource diagnostics added: internal/PSRAM heap, main task stack watermark, 60 s cadence and debug-only render duration. Host QA PASS; target CI and hardware measurements pending.
+
+Started independent 0.4.0 host message intent policy while SD history and physical acceptance remain blocked/open. No Telegram API, persistence, automatic delivery, token or production changes.
