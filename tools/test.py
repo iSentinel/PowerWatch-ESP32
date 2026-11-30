@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Compile and run host checks without installing dependencies."""
+import argparse
+import pathlib
+import subprocess
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def main():
+    """Run the pure C++ domain tests."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cxx", default="g++")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as directory:
+        executable = pathlib.Path(directory) / "power_state_test"
+        command = [
+            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+            "-pedantic", "-Icomponents/power_core/include",
+            "components/power_core/power_state.cpp",
+            "tests/power_state_test.cpp", "-o", str(executable),
+        ]
+        try:
+            subprocess.run(command, cwd=ROOT, check=True)
+            subprocess.run([str(executable)], check=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            parser.exit(1, f"Host QA: FAIL: {exc}\n")
+    print("Host QA: PASS")
+
+
+if __name__ == "__main__":
+    main()

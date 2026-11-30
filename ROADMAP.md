@@ -1,0 +1,39 @@
+# Roadmap
+
+## 0.1.0 — Foundation
+- [x] Architecture and GEEK schematic review; board profile.
+- [x] Pure C++ conservative mains-state model and host test harness.
+- [x] ESP-IDF boot diagnostics scaffold; no network or GPIO writes.
+- [ ] CI firmware build qualification; record immutable artifact identity.
+- [ ] Board backup/recovery and serial boot acceptance.
+- [ ] LCD, button, SD, NVS, Wi-Fi onboarding and resource diagnostics.
+
+## 0.2.0 — Independent monitoring integrations
+- [ ] Bounded HTTPS scheduler, certificate validation, retry/backoff, secret redaction.
+- [ ] Healthchecks.io device/health semantics; custom URL; ping and ping-to-Telegram.
+- [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
+
+## 0.3.0 — Shelly
+- [ ] Read-only EM.GetStatus, authentication, three-phase validation and freshness.
+- [ ] Explicit phase/power policy, debounced transitions, persistence, local SD journal.
+
+## 0.4.0 — Telegram
+- [ ] Durable message identity, retry/429, rotation and single-writer ownership.
+
+## 0.5.0 — V5 graphics
+- [ ] Streaming/indexed PNG, bounded memory, Ukrainian fonts, golden-image tests.
+
+## 0.6.0 — Energy schedules
+- [ ] YASNO/DTEK adapters, freshness and unknown-state behavior.
+
+## 0.7.0 — Local management
+- [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
+
+## 0.8.0 — Optional integrations and board profiles
+- [ ] Home Assistant, ESP-NOW, independently qualified 8 MiB PSRAM boards.
+
+## 0.9.0 — Reliability
+- [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
+
+## 1.0.0 — Acceptance
+- [ ] Owner hardware acceptance and safe migration from existing bots.
