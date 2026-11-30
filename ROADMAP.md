@@ -47,7 +47,7 @@
 - [x] EM.GetStatus response decoder, actual SDK cJSON host QA and target CI PASS; artifact verified at 2043cd5.
 - [x] Fixed read-only LAN HTTP GET transport, bounded response and mocked SDK QA; target CI PASS (a14d437).
 - [x] Strict SHA-256 Digest challenge/response policy and independent vector host QA.
-- [x] SHA-256 Digest transport wiring and mock SDK qualification (target CI pending).
+- [x] SHA-256 Digest transport wiring, mock SDK and target CI PASS; exact artifact verified (7ddcde0).
 - [x] Single-owner measurement cadence and expiring snapshot; periodic Digest-required worker implemented, target CI pending.
 - [ ] Real meter Digest/identity and worker hardware qualification, settings activation.
 - [x] Conservative outage transition and baseline policy with host QA.
