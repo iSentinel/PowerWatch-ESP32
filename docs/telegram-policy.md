@@ -114,3 +114,14 @@ method or endpoint. No network access, credentials or permission to
 send is supplied by this encoder. The actual sender must still prove
 exclusive ownership, committed pending state, time/network admission,
 TLS peer identity and one attempt per authorization.
+
+## Initial Ukrainian voltage text
+The projection requires fresh target-bound RPC evidence, a confirmed
+matching classification and consistent latest-event metadata. It emits
+a compact plain-text three-phase voltage message only for all-phase
+present. Confirmed partial/absent events may be acknowledged by the
+existing planner without publishing text. Inferred outages, unknown,
+stale, invalid and mismatched measurements do not generate voltage text.
+Values are rounded to one decimal place using the provisional 0–400 V
+range and 30 V presence threshold. The layout is provisional; V5 media
+and schedules are separate. No actual sender or durable event queue.

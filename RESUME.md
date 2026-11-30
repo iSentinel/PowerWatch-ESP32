@@ -121,3 +121,5 @@ HTTPS worker now rechecks STA/clock at dequeue; HYB-01..09 and HC-01..07 accepta
 Dual-configuration cb9e120 CI independently confirmed; default artifact verified, temporary copy removed after evidence. External lifecycle and dequeue gate commits published. Next: external trusted time/TLS qualification and independent Telegram request preparation. Preserve historical QA evidence; remove own scratch.
 
 31768e2 target CI PASS. Telegram bounded text request encoder host QA, numeric chat/message ID and strict UTF-8. No token, HTTP call, or device activation. Next link request and response to mock transport, then physical qualification.
+
+b5e2136 and 05f24ec target CI PASS. Ukrainian voltage text projection joins fresh bound measurement, latest event metadata and request planning in host QA. No text for partial/absent/unknown; no fabricated inferred zero. Transport, durable history/reconciliation and hardware open.
