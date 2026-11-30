@@ -99,3 +99,5 @@ Hybrid evidence/configuration and dedicated power-check settings bridge host QA 
 Hybrid profile codec and read-only NVS adapter host/mock QA PASS. cd9a6c2 target CI PASS. No live profile provisioned or read; boot only tests denied admission. Next periodic supervisor and private provisioning.
 
 1a717a7 target CI PASS. Hybrid supervisor and explicit target step bridge host QA PASS; no automatic task or network activation. Requires exclusive transport owner, trusted time and private provisioning. Next verify CI, qualify linked artifact, and implement offline provision/diagnostics.
+
+Hybrid binding 1a717a7 independent target artifact PASS; see docs/evidence/hybrid-monitor-ci.md. Profile and supervisor host QA PASS; check latest target CI before qualification. No live activation.
