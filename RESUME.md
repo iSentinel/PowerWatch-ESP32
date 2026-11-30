@@ -13,3 +13,5 @@ New work: versioned Wi-Fi profile and private offline generator implemented; SDK
 833cae9 target build and independent artifact verification PASS. Heartbeat endpoint, power mode, throttle and Healthchecks reply policies host-tested; not wired to live dispatch. Next: qualify SDK fixture and HTTPS build, then real local transport fixture, actual scheduler integration, authenticated provisioning and hardware acceptance.
 
 Latest: host dispatch controller PASS; SNTP/clock policy and offline linked target smoke implemented. All external services remain disabled; no hardware flash or authenticated time source. Verify current target CI and image sizes, then local fixture transport integration and physical acceptance.
+
+Dispatch/HTTPS bridge host mock QA PASS. SvitloBot remains hard-blocked at transport boundary until response qualification. Next: target CI, isolated real TLS, authenticated time/configuration and hardware runtime ownership.

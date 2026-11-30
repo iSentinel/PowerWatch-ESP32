@@ -53,5 +53,14 @@ int main() {
     assert(d.locked());
     assert(d.tick(s, 300000, true, true).request.action == RequestAction::none);
     assert(!d.configure(Service::custom_url, true, 5000, 300000));
+    DispatchController changed;
+    DispatchSettings config{};
+    config.custom = true;
+    config.custom_url = "https://example.org/a";
+    assert(changed.configure(Service::custom_url, true, 5000, 0));
+    auto active = changed.tick(config, 0, true, true);
+    config.custom_url = "https://example.org/b";
+    assert(changed.tick(config, 1, true, true).request.action == RequestAction::cancel);
+    assert(changed.finish(active.request.token, {false, true}, 2));
     std::puts("Dispatch: PASS (gates, throttle, cancellation, cleanup lock)");
 }

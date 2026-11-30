@@ -28,7 +28,8 @@
 - [x] Clock plausibility policy (host QA); explicit SNTP adapter and offline boot admission smoke implemented, target CI pending.
 - [x] Host-only Healthchecks UUID endpoint/health semantics and SvitloBot opt-in/supply/heartbeat throttle policy.
 - [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
-- [ ] Healthchecks actual transport integration; custom URL; ping and ping-to-Telegram.
+- [x] Dispatch-to-HTTPS bridge and Healthchecks response integration tested with mocked SDK.
+- [ ] Real runtime dispatch owner, local TLS fixture, Custom URL hardware QA, ping and ping-to-Telegram.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly

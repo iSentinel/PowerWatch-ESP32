@@ -115,6 +115,7 @@ def main():
                 "-pedantic", "-Itests/mock_sdk",
                 "-Icomponents/integration_policy/include",
                 "-Icomponents/https_transport/include",
+                "-Icomponents/integration_runtime/include",
                 "components/https_transport/https_transport.cpp",
                 "tests/https_adapter_test.cpp", "-o", str(adapter),
             ], cwd=ROOT, check=True)

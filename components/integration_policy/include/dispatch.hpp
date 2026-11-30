@@ -52,7 +52,8 @@ public:
                 mask |= bit(service);
         }
         const bool still_allowed = active_.service == Service::count ||
-            make_endpoint(endpoint, settings, active_.service);
+            (make_endpoint(endpoint, settings, active_.service) &&
+             endpoint == active_endpoint_);
         const auto request = scheduler_.tick(now, network && still_allowed,
                                              time_valid, mask);
         if (request.action != RequestAction::start) return {request, {}};
@@ -60,6 +61,7 @@ public:
         if (request.service != Service::custom_url)
             throttle_.admit(request.service, now);
         make_endpoint(endpoint, settings, request.service);
+        active_endpoint_ = endpoint;
         return {request, endpoint};
     }
 
@@ -74,6 +76,7 @@ public:
         const auto result = classify_report(active_.service, report);
         if (!scheduler_.finish(token, result, now, report.retry_ms)) return false;
         active_ = {};
+        active_endpoint_.fill(0);
         return true;
     }
 
@@ -121,6 +124,7 @@ private:
     ServiceScheduler scheduler_{};
     HeartbeatThrottle throttle_{};
     Request active_{};
+    Endpoint active_endpoint_{};
     bool locked_ = false;
 };
 }

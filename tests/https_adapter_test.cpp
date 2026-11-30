@@ -1,4 +1,5 @@
 #include "https_transport.hpp"
+#include "dispatch_transport.hpp"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
 #include "esp_timer.h"
@@ -124,4 +125,39 @@ int main() {
     r = run(Scenario::incomplete);
     assert(r.error == ESP_ERR_INVALID_RESPONSE && !r.body_exact_ok);
     std::puts("HTTPS adapter with mocked SDK: PASS (13 scenario groups)");
+
+    using namespace powerwatch;
+    DispatchController controller;
+    DispatchSettings settings{};
+    settings.healthchecks = true;
+    settings.health = HealthSignal::healthy;
+    settings.uuid = "01234567-89ab-cdef-0123-456789abcdef";
+    assert(controller.configure(Service::healthchecks, true, 60000, 0));
+    assert(controller.tick(settings, 59999, true, true).request.action ==
+           RequestAction::none);
+    auto command = controller.tick(settings, 60000, true, true);
+    assert(command.request.service == Service::healthchecks);
+    reset(Scenario::good);
+    auto report = execute_dispatch(command, true, true, cancel);
+    assert(report.transport_ok && report.cleanup_ok && report.exact_ok);
+    assert(controller.finish(command.request.token, report, 60001));
+    assert(controller.tick(settings, 120000, true, true).request.action ==
+           RequestAction::none);
+    command = controller.tick(settings, 120001, true, true);
+    reset(Scenario::malformed);
+    report = execute_dispatch(command, true, true, cancel);
+    assert(report.transport_ok && !report.exact_ok);
+    assert(controller.finish(command.request.token, report, 120002));
+    assert(controller.tick(settings, 240002, true, true).request.action ==
+           RequestAction::none);
+    Dispatch blocked{};
+    blocked.request = {RequestAction::start, Service::svitlobot, 1};
+    reset(Scenario::good);
+    report = execute_dispatch(blocked, true, true, cancel);
+    assert(report.rejected && report.cleanup_ok && inits == 0);
+    blocked.request.service = Service::custom_url;
+    blocked.endpoint.fill('X');
+    report = execute_dispatch(blocked, true, true, cancel);
+    assert(report.rejected && inits == 0);
+    std::puts("Dispatch-to-HTTPS mocked integration: PASS");
 }
