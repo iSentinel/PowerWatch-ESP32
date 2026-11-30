@@ -1,0 +1,127 @@
+#include "https_transport.hpp"
+#include "esp_http_client.h"
+#include "esp_crt_bundle.h"
+#include "esp_timer.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+
+enum class Scenario { good, redirect, oversized, pending, timeout,
+                      malformed, rate_limit, init_fail, cleanup_fail,
+                      cancel, incomplete };
+struct MockClient { esp_http_client_config_t config; };
+static MockClient client{};
+static Scenario scenario{};
+static int calls, inits, cleans;
+static std::int64_t micros;
+static std::atomic_bool cancel{false};
+
+static void reset(Scenario value) {
+    scenario = value;
+    calls = inits = cleans = 0;
+    micros = 0;
+    cancel.store(false);
+}
+
+esp_err_t esp_crt_bundle_attach(void*) { return ESP_OK; }
+std::int64_t esp_timer_get_time() { return micros; }
+void vTaskDelay(int ms) { micros += ms * 1000; }
+
+esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* cfg) {
+    ++inits;
+    assert(cfg->method == HTTP_METHOD_GET);
+    assert(cfg->transport_type == HTTP_TRANSPORT_OVER_SSL);
+    assert(cfg->crt_bundle_attach == esp_crt_bundle_attach);
+    assert(!cfg->skip_cert_common_name_check && cfg->disable_auto_redirect);
+    assert(cfg->max_authorization_retries == -1 && cfg->is_async);
+    assert(cfg->timeout_ms == 1000 && cfg->buffer_size == 1024);
+    client.config = *cfg;
+    return scenario == Scenario::init_fail ? nullptr : &client;
+}
+
+static void emit(int id, const char* data = nullptr, int len = 0,
+                 const char* key = nullptr, const char* value = nullptr) {
+    esp_http_client_event_t e{id, client.config.user_data,
+        const_cast<char*>(data), len, const_cast<char*>(key),
+        const_cast<char*>(value)};
+    // Deliberately ignore callback errors, as SDK parsers can do.
+    client.config.event_handler(&e);
+}
+
+esp_err_t esp_http_client_perform(esp_http_client_handle_t c) {
+    assert(c == &client);
+    ++calls;
+    if (scenario == Scenario::pending && calls == 1)
+        return ESP_ERR_HTTP_EAGAIN;
+    if (scenario == Scenario::timeout) {
+        micros += 10000001;
+        return ESP_OK;
+    }
+    if (scenario == Scenario::cancel) {
+        cancel.store(true);
+        return ESP_ERR_HTTP_EAGAIN;
+    }
+    if (scenario == Scenario::redirect) emit(HTTP_EVENT_REDIRECT);
+    if (scenario == Scenario::oversized) {
+        static char body[8193]{};
+        emit(HTTP_EVENT_ON_DATA, body, sizeof(body));
+    } else if (scenario == Scenario::malformed) {
+        emit(HTTP_EVENT_ON_DATA, "NO", 2);
+    } else {
+        emit(HTTP_EVENT_ON_DATA, "O", 1);
+        emit(HTTP_EVENT_ON_DATA, "K", 1);
+    }
+    if (scenario == Scenario::rate_limit)
+        emit(HTTP_EVENT_ON_HEADER, nullptr, 0, "retry-after", "120");
+    if (scenario != Scenario::incomplete) emit(HTTP_EVENT_ON_FINISH);
+    return ESP_OK;
+}
+int esp_http_client_get_status_code(esp_http_client_handle_t) {
+    if (scenario == Scenario::rate_limit) return 429;
+    if (scenario == Scenario::redirect) return 302;
+    return 200;
+}
+esp_err_t esp_http_client_cleanup(esp_http_client_handle_t c) {
+    assert(c == &client);
+    ++cleans;
+    return scenario == Scenario::cleanup_fail ? ESP_FAIL : ESP_OK;
+}
+
+static powerwatch::HttpsResult run(Scenario value) {
+    reset(value);
+    return powerwatch::https_get("https://example.invalid/fixture",
+                                 true, true, cancel);
+}
+
+int main() {
+    using powerwatch::https_get;
+    reset(Scenario::good);
+    assert(https_get("https://example.invalid", false, true, cancel).error
+           == ESP_ERR_INVALID_STATE);
+    assert(https_get("http://example.invalid", true, true, cancel).rejected);
+    assert(inits == 0 && calls == 0 && cleans == 0);
+    auto r = run(Scenario::good);
+    assert(r.error == ESP_OK && r.body_exact_ok && r.body_bytes == 2);
+    assert(cleans == 1 && r.cleanup_ok);
+    r = run(Scenario::pending);
+    assert(r.error == ESP_OK && calls == 2 && cleans == 1);
+    r = run(Scenario::redirect);
+    assert(r.rejected && r.error == ESP_ERR_INVALID_RESPONSE && cleans == 1);
+    r = run(Scenario::oversized);
+    assert(r.rejected && r.error == ESP_ERR_INVALID_RESPONSE && cleans == 1);
+    r = run(Scenario::timeout);
+    assert(r.error == ESP_ERR_TIMEOUT && cleans == 1);
+    r = run(Scenario::cancel);
+    assert(r.error == ESP_ERR_TIMEOUT && cleans == 1);
+    r = run(Scenario::malformed);
+    assert(r.error == ESP_OK && !r.body_exact_ok && cleans == 1);
+    r = run(Scenario::rate_limit);
+    assert(r.status == 429 && r.retry_after_ms == 120000 && cleans == 1);
+    r = run(Scenario::init_fail);
+    assert(r.error == ESP_ERR_NO_MEM && r.cleanup_ok && cleans == 0);
+    r = run(Scenario::cleanup_fail);
+    assert(!r.cleanup_ok && cleans == 1);
+    r = run(Scenario::incomplete);
+    assert(r.error == ESP_ERR_INVALID_RESPONSE && !r.body_exact_ok);
+    std::puts("HTTPS adapter with mocked SDK: PASS (13 scenario groups)");
+}

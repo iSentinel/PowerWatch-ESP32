@@ -109,6 +109,16 @@ def main():
                 "tests/clock_policy_test.cpp", "-o", str(clock),
             ], cwd=ROOT, check=True)
             subprocess.run([str(clock)], check=True)
+            adapter = pathlib.Path(directory) / "https_adapter_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_sdk",
+                "-Icomponents/integration_policy/include",
+                "-Icomponents/https_transport/include",
+                "components/https_transport/https_transport.cpp",
+                "tests/https_adapter_test.cpp", "-o", str(adapter),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(adapter)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
         except (OSError, subprocess.CalledProcessError) as exc:
