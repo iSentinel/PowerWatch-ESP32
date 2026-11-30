@@ -10,6 +10,8 @@
 #include "shelly_worker.hpp"
 #include "hybrid_monitor.hpp"
 #include "hybrid_nvs.hpp"
+#include "wifi_station.hpp"
+#include "esp_timer.h"
 #include <atomic>
 
 namespace powerwatch {
@@ -22,6 +24,15 @@ struct WorkerDriver {
     bool poll(Completion& result) { return poll_transport(result); }
 };
 }
+ShellyHealth step_power_check(HybridSupervisor& supervisor,bool trusted_time) {
+    WorkerDriver driver;
+    const auto meter=bound_shelly_snapshot();
+    const auto pair=paired_ping_snapshot();
+    const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
+    return supervisor.step(driver,meter,pair,now,station_ready(),
+                           trusted_time && clock_plausible());
+}
+
 bool integration_offline_smoke() {
     // Only test reserved invalid hostname and closed network/time gates.
     // No live service is configured or dispatched from app_main.
@@ -42,6 +53,8 @@ bool integration_offline_smoke() {
     const auto power = power_check_settings(config,health);
     const auto clock = start_clock(false, false);
     const auto worker = start_transport_worker(false);
+    HybridSupervisor power_supervisor;
+    const auto closed = step_power_check(power_supervisor,false);
     RuntimeSupervisor supervisor;
     WorkerDriver driver;
     supervisor.step(driver, {}, 0, false, false);
@@ -55,6 +68,7 @@ bool integration_offline_smoke() {
            pair == ESP_ERR_INVALID_STATE &&
            paired.meter_state == PingState::unknown &&
            paired.reference_state == PingState::unknown &&
+           closed == ShellyHealth::unknown && !power_supervisor.busy() &&
            !loaded && !profile.enabled && health == ShellyHealth::unknown && !power.healthchecks &&
            clock == ESP_ERR_INVALID_STATE && !clock_plausible() &&
            worker == ESP_ERR_INVALID_STATE && !supervisor.busy() &&

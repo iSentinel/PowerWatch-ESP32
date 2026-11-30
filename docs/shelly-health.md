@@ -60,3 +60,16 @@ not authentication or encryption. NVS namespace pw_hybrid, key profile,
 read-only access with explicit admission. Missing/invalid records do
 not activate anything. UUID is confidential and must not be logged.
 No writer, private provisioning, auto-start or physical NVS QA yet.
+
+## Supervisor bridge
+A single configured HybridSupervisor owns an immutable profile copy and
+the dedicated Healthchecks scheduler (60 s interval). Its step API accepts
+fresh paired/RPC snapshots and network/time admission, cancels on changed
+endpoint or lost gates, and drains the completion before another submit.
+Monotonic regression latches the supervisor and requests cancellation.
+The target step adapter collects real worker snapshots, checks STA readiness
+and requires both external trusted-time admission and local clock plausibility.
+No SNTP-only trust shortcut. Host QA uses the real mailbox with a synthetic
+driver and no API calls. The target boot smoke uses an unconfigured instance.
+Periodic task startup, worker provisioning and qualified time admission are
+still required. A cancellation cannot undo a request already received remotely.

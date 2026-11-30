@@ -53,9 +53,10 @@
 - [ ] Real meter Digest/identity and worker hardware qualification, settings activation.
 - [x] Opt-in Shelly reachability inference and dedicated power Healthchecks signal policy (host QA).
 - [x] Target-bound sequential dual-probe worker and paired freshness policy (host and target CI PASS, cd9a6c2).
-- [x] Hybrid configuration model, bound RPC/ping evidence and dedicated power-check dispatch settings (host QA, target CI pending).
+- [x] Hybrid configuration model, bound RPC/ping evidence and dedicated power-check dispatch settings (host and target CI PASS, 1a717a7).
 - [x] Versioned hybrid profile and explicit read-only NVS adapter (host/mock QA).
-- [ ] Private provisioning, periodic supervisor wiring and physical outage tests.
+- [x] Hybrid supervisor periodic-step API, dedicated HTTPS worker bridge, host integration QA.
+- [ ] Private provisioning, periodic task admission/activation, trusted time qualification and physical outage tests.
 - [x] Conservative outage transition and baseline policy with host QA.
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).

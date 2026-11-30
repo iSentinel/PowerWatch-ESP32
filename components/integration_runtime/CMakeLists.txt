@@ -1,3 +1,3 @@
 idf_component_register(SRCS "integration_runtime.cpp" "transport_worker.cpp" "hybrid_nvs.cpp" INCLUDE_DIRS "include" "../integration_policy/include"
-    REQUIRES https_transport clock_service freertos icmp_probe shelly_rpc nvs_flash)
+    REQUIRES https_transport clock_service freertos icmp_probe shelly_rpc nvs_flash wifi_station esp_timer)
 target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_17)

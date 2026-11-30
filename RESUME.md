@@ -97,3 +97,5 @@ Paired ICMP policy/worker implemented and host-tested. One owner, two distinct t
 Hybrid evidence/configuration and dedicated power-check settings bridge host QA PASS. RPC target binding and single-owner startup reservation added. No automatic dispatch, stored topology or physical activation. aa8c5af and 3c0b224 target CI PASS.
 
 Hybrid profile codec and read-only NVS adapter host/mock QA PASS. cd9a6c2 target CI PASS. No live profile provisioned or read; boot only tests denied admission. Next periodic supervisor and private provisioning.
+
+1a717a7 target CI PASS. Hybrid supervisor and explicit target step bridge host QA PASS; no automatic task or network activation. Requires exclusive transport owner, trusted time and private provisioning. Next verify CI, qualify linked artifact, and implement offline provision/diagnostics.
