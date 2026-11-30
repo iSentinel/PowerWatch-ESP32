@@ -53,3 +53,5 @@ SHA-256 Digest challenge/response and fixed transport wiring host/mock QA PASS. 
 Periodic Shelly worker/measurement runtime host QA PASS; target CI pending. Worker needs explicit admission and Digest configuration, no live activation or event journal. Next: verify target build, event persistence/SD history, configuration and physical meter QA.
 
 Digest transport target CI and exact artifact PASS at 7ddcde0; docs/evidence/shelly-digest-ci.md. Worker target CI pending at observation. History codec remains unimplemented after blocked tool execution; repository clean before evidence commit. Next: qualify worker, then history format and journal, hardware acceptance and configuration. No live activation.
+
+dd53b20 worker target CI and independent artifact PASS. Volatile supply-event publication added and host-tested, including loss of admission and expired samples. History implementation remains open; previous blocked history write was not retried.

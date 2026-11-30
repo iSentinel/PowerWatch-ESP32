@@ -37,5 +37,32 @@ int main() {
     assert(runtime.locked());
     assert(!runtime.begin(99999,true));
     assert(fresh_measurement(runtime.snapshot(33007),33007,true).state == MainsState::unknown);
-    std::puts("Shelly measurement runtime: PASS (cadence, baseline, freshness, ownership)");
+    MeasurementRuntime events;
+    for (const auto t : {1ULL,5002ULL,10003ULL}) {
+        assert(events.begin(t,true));
+        events.finish(reading(230,230,230,t),true,true,t+1,true);
+    }
+    auto last = events.snapshot(10004).last_event;
+    assert(last.sequence==1 && last.event.change==SupplyChange::baseline);
+    assert(!events.begin(10005,false));
+    last=events.snapshot(10005).last_event;
+    assert(last.sequence==2 && last.event.change==SupplyChange::unknown);
+    assert(last.event.continuity_lost);
+    assert(!events.begin(10006,false));
+    assert(events.snapshot(10006).last_event.sequence==2);
+    for (const auto t : {15004ULL,20005ULL,25006ULL}) {
+        assert(events.begin(t,true));
+        events.finish(reading(0,0,0,t),true,true,t+1,true);
+    }
+    last=events.snapshot(25007).last_event;
+    assert(last.sequence==3 && last.event.change==SupplyChange::baseline);
+    assert(last.event.current==MainsState::absent && last.event.continuity_lost);
+    assert(events.begin(40007,true));
+    auto expired=events.snapshot(40007);
+    assert(expired.last_event.sequence==4);
+    assert(expired.last_event.event.change==SupplyChange::unknown);
+    assert(!expired.observation.received);
+    events.finish(reading(230,230,230,40007),true,true,40008,true);
+    assert(events.snapshot(40008).last_event.sequence==4);
+    std::puts("Shelly measurement runtime: PASS (cadence, baseline, freshness, ownership, event publication)");
 }

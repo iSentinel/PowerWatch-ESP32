@@ -48,10 +48,11 @@
 - [x] Fixed read-only LAN HTTP GET transport, bounded response and mocked SDK QA; target CI PASS (a14d437).
 - [x] Strict SHA-256 Digest challenge/response policy and independent vector host QA.
 - [x] SHA-256 Digest transport wiring, mock SDK and target CI PASS; exact artifact verified (7ddcde0).
-- [x] Single-owner measurement cadence and expiring snapshot; periodic Digest-required worker implemented, target CI pending.
+- [x] Single-owner measurement cadence and expiring snapshot; periodic Digest-required worker target CI and independent artifact PASS (dd53b20).
 - [ ] Real meter Digest/identity and worker hardware qualification, settings activation.
 - [x] Conservative outage transition and baseline policy with host QA.
-- [ ] Integrate validated live observations, phase/power thresholds, persistence and local SD journal.
+- [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host QA).
+- [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 
 ## 0.4.0 — Telegram
 - [ ] Durable message identity, retry/429, rotation and single-writer ownership.
