@@ -6,6 +6,7 @@
 #include "transport_worker.hpp"
 #include "runtime_supervisor.hpp"
 #include "icmp_probe.hpp"
+#include "ping_worker.hpp"
 #include <atomic>
 
 namespace powerwatch {
@@ -28,6 +29,7 @@ bool integration_offline_smoke() {
     const auto action = controller.tick({}, 0, false, false);
     const auto report = execute_dispatch(action, false, false, cancelled);
     const auto ping = probe_icmp({192, 168, 1, 1}, false, cancelled);
+    const auto ping_worker = start_ping_worker({192, 168, 1, 1}, false);
     const auto clock = start_clock(false, false);
     const auto worker = start_transport_worker(false);
     RuntimeSupervisor supervisor;
@@ -38,6 +40,8 @@ bool integration_offline_smoke() {
            action.request.action == RequestAction::none &&
            report.cleanup_ok && report.rejected && !report.transport_ok &&
            ping.sample == PingSample::local_error && ping.cleanup_ok &&
+           ping_worker == ESP_ERR_INVALID_STATE &&
+           ping_worker_snapshot().state == PingState::unknown &&
            clock == ESP_ERR_INVALID_STATE && !clock_plausible() &&
            worker == ESP_ERR_INVALID_STATE && !supervisor.busy() &&
            !supervisor.locked();

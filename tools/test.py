@@ -172,6 +172,13 @@ def main():
                 "tests/ping_runtime_test.cpp", "-o", str(ping_runtime),
             ], cwd=ROOT, check=True)
             subprocess.run([str(ping_runtime)], check=True)
+            ping_snapshot = pathlib.Path(directory) / "ping_snapshot_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "tests/ping_snapshot_test.cpp", "-o", str(ping_snapshot),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(ping_snapshot)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/tls_fixture_test.py"], cwd=ROOT, check=True)

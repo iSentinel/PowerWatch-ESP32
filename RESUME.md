@@ -37,3 +37,5 @@ Same-subnet ICMP admission implemented: fresh STA IP and netmask, private unicas
 Ping cadence/ownership policy implemented and host-tested; f942e08 STA readiness target CI PASS. Next: confirm ICMP/subnet target CI, periodic ping worker wiring, device QA, Shelly read-only RPC. All integrations still inactive.
 
 Verified f942e08 firmware artifact: 1060912 bytes; see docs/evidence/network-readiness-ci.md. ICMP, subnet and cadence changes host-tested; verify target CI and wire a periodic single-owner worker next. No live network probes.
+
+All six previous CI passed at c2a3184. Ping Worker and expiring snapshot implemented, host QA PASS; target CI and hardware acceptance pending. No actual packets sent.
