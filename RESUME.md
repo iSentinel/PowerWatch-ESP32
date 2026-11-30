@@ -25,3 +25,5 @@ Exclusive worker mailbox (9499721) and supervisor host QA PASS; no real worker s
 Ping reachability policy host QA PASS; ICMP transport not implemented. Three consecutive replies/timeouts required, local errors and lost network invalidate state; no inference about mains. Continue with target CI and ICMP adapter.
 
 Ping freshness gap and local-error transition regressions fixed; 36 assertions pass. Worker and supervisor code committed; check latest target CI before physical use.
+
+9499721 worker target CI and exact artifact PASS, 1059216 bytes; docs/evidence/worker-ci.md. Supervisor and Ping target CI pending at observation. Next: periodic readiness/configuration, ICMP adapter, real isolated hardware TLS. No live integrations.

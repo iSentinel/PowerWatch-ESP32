@@ -31,7 +31,7 @@
 - [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
 - [x] Dispatch-to-HTTPS bridge and Healthchecks response integration tested with mocked SDK.
 - [x] Disposable loopback TLS fixture with real host certificate verification (7 tests).
-- [x] Single-owner transport mailbox host QA; FreeRTOS worker implemented, target CI pending.
+- [x] Single-owner transport mailbox host QA; FreeRTOS worker target CI and independent artifact verified (9499721).
 - [x] Runtime supervisor with worker bridge and host regression tests; target CI pending.
 - [x] Ping reachability policy with confirmation, freshness and unknown-state handling (host QA).
 - [ ] ICMP adapter, ping-to-Telegram and hardware QA.
