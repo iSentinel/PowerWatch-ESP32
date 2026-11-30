@@ -129,6 +129,14 @@ def main():
                 "tests/transport_mailbox_test.cpp", "-o", str(mailbox),
             ], cwd=ROOT, check=True)
             subprocess.run([str(mailbox)], check=True, timeout=20)
+            supervisor = pathlib.Path(directory) / "runtime_supervisor_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/integration_policy/include",
+                "-Icomponents/integration_runtime/include",
+                "tests/runtime_supervisor_test.cpp", "-o", str(supervisor),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(supervisor)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/tls_fixture_test.py"], cwd=ROOT, check=True)

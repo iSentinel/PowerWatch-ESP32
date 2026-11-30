@@ -4,9 +4,19 @@
 #include "https_transport.hpp"
 #include "clock_service.hpp"
 #include "transport_worker.hpp"
+#include "runtime_supervisor.hpp"
 #include <atomic>
 
 namespace powerwatch {
+namespace {
+struct WorkerDriver {
+    bool submit(const Dispatch& d, bool network, bool time_valid) {
+        return submit_transport(d, network, time_valid);
+    }
+    bool cancel(std::uint64_t token) { return cancel_transport(token); }
+    bool poll(Completion& result) { return poll_transport(result); }
+};
+}
 bool integration_offline_smoke() {
     // Only test reserved invalid hostname and closed network/time gates.
     // No live service is configured or dispatched from app_main.
@@ -18,11 +28,15 @@ bool integration_offline_smoke() {
     const auto report = execute_dispatch(action, false, false, cancelled);
     const auto clock = start_clock(false, false);
     const auto worker = start_transport_worker(false);
+    RuntimeSupervisor supervisor;
+    WorkerDriver driver;
+    supervisor.step(driver, {}, 0, false, false);
     return r.error == ESP_ERR_INVALID_STATE && r.cleanup_ok &&
            r.status == 0 && r.body_bytes == 0 &&
            action.request.action == RequestAction::none &&
            report.cleanup_ok && report.rejected && !report.transport_ok &&
            clock == ESP_ERR_INVALID_STATE && !clock_plausible() &&
-           worker == ESP_ERR_INVALID_STATE;
+           worker == ESP_ERR_INVALID_STATE && !supervisor.busy() &&
+           !supervisor.locked();
 }
 }
