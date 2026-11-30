@@ -105,3 +105,5 @@ Hybrid binding 1a717a7 independent target artifact PASS; see docs/evidence/hybri
 54df8e4 target CI PASS. Combined private Wi-Fi/Hybrid NVS generator host QA and cross-language fixture PASS; SDK fixture expanded, target CI pending. No live secrets or flash. Shelly credentials and activation still separate.
 
 52d0873 and a3f17b4 target CI PASS. Hybrid LCD projection/amber suspected outage glyphs host QA PASS; no activation, physical test pending. Next verify latest CI and wire admitted task lifecycle.
+
+52d0873 supervisor firmware independently verified, evidence updated. f8525d4 private offline provisioning and 4b9fe95 hybrid LCD host QA PASS. Next: configured worker lifecycle and separate Shelly credentials; check target CI.

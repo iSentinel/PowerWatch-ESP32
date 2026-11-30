@@ -8,3 +8,12 @@
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46461569226
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46462015171
+
+## Profile, supervisor and provisioning
+- 54df8e4, run 46462644970: target CI PASS.
+- 52d0873b0afe2c5c9aa429dab0cf45a435454d90, run 46462978107: target CI PASS; exact artifact independently verified. Application 1094160 bytes; SHA256 f80e3221fd48b5e3c5ead0c31eb345a893f78caef9ed1c9d65396d8912f25b8f.
+- f8525d4: combined offline provisioning, Python/C++ binary compatibility and host regression PASS.
+- 4b9fe95: six-state Ukrainian LCD and hybrid evidence projection host regression PASS.
+- No real credentials, board flash, ICMP or Healthchecks traffic. Actual configured task startup and hardware qualification remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46462978107
