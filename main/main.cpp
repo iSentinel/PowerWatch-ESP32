@@ -1,5 +1,7 @@
 #include "board.hpp"
 #include "monitor_controls.hpp"
+#include "delivery_nvs.hpp"
+#include "bot_reply.hpp"
 #include "diagnostic_cadence.hpp"
 #include "geek_display.hpp"
 #include "monitor_model.hpp"
@@ -132,6 +134,15 @@ extern "C" void app_main() {
         return;
     }
     ESP_LOGI(tag, "Offline monitor model smoke PASS");
+    powerwatch::DeliveryNvs delivery_store(false);
+    powerwatch::DeliveryRecord delivery_bytes{};
+    const auto reply = powerwatch::decode_bot_reply("{}", 200, false, {});
+    if (delivery_store.read(delivery_bytes) ||
+        reply.outcome != powerwatch::RetryResult::uncertain) {
+        ESP_LOGE(tag, "Offline Telegram admission smoke FAIL");
+        return;
+    }
+    ESP_LOGI(tag, "Offline Telegram admission smoke PASS");
     using namespace powerwatch::geek;
     const auto settings = powerwatch::probe_settings();
     ESP_LOGI(tag, "NVS state=%d result=%s (no automatic erase)",

@@ -79,3 +79,13 @@ implemented. The mocked store assumes atomic committed writes; no actual
 NVS behavior is claimed. One caller, one exclusive store, one call to send
 per returned authorization are mandatory runtime contracts. No real API
 traffic, automatic channel initialization or reboot reconciliation.
+
+## NVS adapter
+The adapter uses an existing pw_telegram/delivery_v1 blob, read-only load,
+then read/compare, set and commit under an exclusive owner. No automatic
+initialization, erasure or migration. The owner verifies exact readback
+before sending. Mock SDK tests exercise commit failures and restart with
+pending records. The comparison is not a cross-task/process CAS; exclusive
+ownership is mandatory. The disabled boot smoke opens no NVS handle and
+does not issue a request. Actual flash power-loss behavior, channel setup,
+persistent cooldown and runtime reconciliation remain unqualified.

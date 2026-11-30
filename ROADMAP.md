@@ -67,7 +67,8 @@
 - [x] Versioned 64-byte delivery state codec with CRC32 and pending operation recovery (host QA).
 - [x] Bot API response decoder with real SDK cJSON host QA; target compile pending.
 - [x] Storage-independent exclusive delivery owner and simulated atomic commit/readback/crash QA.
-- [ ] Actual NVS storage adapter, persistent cooldown, rotation and single-writer runtime wiring; authenticated HTTPS transport.
+- [x] Explicit NVS delivery adapter and mocked commit/readback QA; target compile pending.
+- [ ] Physical NVS power-loss qualification, initialization and reconciliation, persistent cooldown, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics
 - [ ] Streaming/indexed PNG, bounded memory, Ukrainian fonts, golden-image tests.
