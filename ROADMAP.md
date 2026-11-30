@@ -29,7 +29,8 @@
 - [x] Host-only Healthchecks UUID endpoint/health semantics and SvitloBot opt-in/supply/heartbeat throttle policy.
 - [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
 - [x] Dispatch-to-HTTPS bridge and Healthchecks response integration tested with mocked SDK.
-- [ ] Real runtime dispatch owner, local TLS fixture, Custom URL hardware QA, ping and ping-to-Telegram.
+- [x] Disposable loopback TLS fixture with real host certificate verification (7 tests).
+- [ ] Real runtime dispatch owner, ESP32 TLS fixture qualification, Custom URL hardware QA, ping and ping-to-Telegram.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly

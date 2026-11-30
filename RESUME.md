@@ -15,3 +15,5 @@ New work: versioned Wi-Fi profile and private offline generator implemented; SDK
 Latest: host dispatch controller PASS; SNTP/clock policy and offline linked target smoke implemented. All external services remain disabled; no hardware flash or authenticated time source. Verify current target CI and image sizes, then local fixture transport integration and physical acceptance.
 
 Dispatch/HTTPS bridge host mock QA PASS. SvitloBot remains hard-blocked at transport boundary until response qualification. Next: target CI, isolated real TLS, authenticated time/configuration and hardware runtime ownership.
+
+Loopback TLS fixture host qualification PASS; ESP32-side fixture trust and actual transport owner remain open. No external endpoint requests.
