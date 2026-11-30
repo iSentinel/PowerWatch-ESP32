@@ -33,3 +33,5 @@ Ping freshness gap and local-error transition regressions fixed; 36 assertions p
 Private IPv4 ICMP packet policy and single-probe raw socket adapter added, boot admission closed. Target CI and actual hardware probe/cadence remain open. SDK esp_ping receive/send error semantics reviewed.
 
 Same-subnet ICMP admission implemented: fresh STA IP and netmask, private unicast only, no broadcast/self/off-subnet targets. Host QA PASS; target CI pending.
+
+Ping cadence/ownership policy implemented and host-tested; f942e08 STA readiness target CI PASS. Next: confirm ICMP/subnet target CI, periodic ping worker wiring, device QA, Shelly read-only RPC. All integrations still inactive.
