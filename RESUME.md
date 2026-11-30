@@ -17,3 +17,5 @@ Latest: host dispatch controller PASS; SNTP/clock policy and offline linked targ
 Dispatch/HTTPS bridge host mock QA PASS. SvitloBot remains hard-blocked at transport boundary until response qualification. Next: target CI, isolated real TLS, authenticated time/configuration and hardware runtime ownership.
 
 Loopback TLS fixture host qualification PASS; ESP32-side fixture trust and actual transport owner remain open. No external endpoint requests.
+
+Linked HTTPS/clock target CI and independent artifact PASS at 672d4d0; app 1058176 bytes. Evidence: docs/evidence/linked-https-ci.md. Current next: runtime transport ownership and isolated device TLS tests, SvitloBot response contract, ICMP/Ping and physical onboarding. No active heartbeat.

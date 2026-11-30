@@ -25,7 +25,8 @@
 - [x] ESP HTTPS GET adapter target compile (54f64b6); not yet live.
 - [x] Actual HTTPS adapter source tested with mocked SDK (no network).
 - [ ] Transport runtime TLS, real deadline, cancellation, SDK log redaction and memory qualification.
-- [x] Clock plausibility policy (host QA); explicit SNTP adapter and offline boot admission smoke implemented, target CI pending.
+- [x] Clock plausibility policy (host QA); explicit SNTP adapter and linked offline boot admission smoke target compile and artifact verified (672d4d0).
+- [ ] Physical boot smoke and SNTP/time qualification.
 - [x] Host-only Healthchecks UUID endpoint/health semantics and SvitloBot opt-in/supply/heartbeat throttle policy.
 - [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
 - [x] Dispatch-to-HTTPS bridge and Healthchecks response integration tested with mocked SDK.
