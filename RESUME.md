@@ -117,3 +117,5 @@ cbaf174 SDK and target CI PASS; independent firmware verification recorded. Adde
 cb9e120: host, firmware, opt-in local compile PASS. External power-check lifecycle and target step adapter host QA; requires local-running, network, independently trusted time and transport qualification gates. Boot smoke remains disabled. No live startup.
 
 HTTPS worker now rechecks STA/clock at dequeue; HYB-01..09 and HC-01..07 acceptance matrix added. External time trust, physical qualification and periodic caller remain open.
+
+Dual-configuration cb9e120 CI independently confirmed; default artifact verified, temporary copy removed after evidence. External lifecycle and dequeue gate commits published. Next: external trusted time/TLS qualification and independent Telegram request preparation. Preserve historical QA evidence; remove own scratch.

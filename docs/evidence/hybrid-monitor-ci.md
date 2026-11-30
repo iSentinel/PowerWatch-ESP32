@@ -25,3 +25,11 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46462978107
 - No board flash, live credentials, actual probes or remote signals.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46508875124
+
+## Dual configuration and external lifecycle
+- cb9e120e70cf2f9ee84f6195120ce2ea277baa41, run 46509626033: host, firmware and local-hybrid-compile all PASS. Default diagnostic artifact independently verified, application 1096672 bytes, SHA256 38ca4bc9798aea87601adcac195990fa75dc6de9d796612e63b9c0a15a7fc096. Opt-in job compile-only; no separate binary artifact or hardware acceptance claimed.
+- 31768e2: external power-check lifecycle and live admission/cancel/drain host regression PASS.
+- b5e2136: dequeue-time network/clock recheck, hardware acceptance matrix HYB-01..09 and HC-01..07, pinned cJSON regression PASS.
+- New target CI pending at evidence collection. External time trust and physical TLS qualification open. No live endpoints or device flash.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46509626033
