@@ -5,3 +5,5 @@ Host tests: `python3 tools/test.py`.
 Firmware build: ESP-IDF v5.5.6, esp32s3, 16 MiB flash, quad PSRAM.
 Foundation target compile PASS at 6d667ea. LCD diagnostic build 7299248 passed; exact downloaded artifact verified. SD/NVS and artifact verifier CI and independent downloaded artifacts PASS at a639d4a and a962de3; pure Wi-Fi policy host-tested. Next: qualify ESP-IDF STA adapter compile and hardware, implement authenticated onboarding. Fresh firmware does not start radio; existing settings require explicit opt-in. SD metadata and NVS schema probes implemented without auto-format or auto-erase.
 Do not flash, publish a release, enable external heartbeats, or touch the existing server without the applicable acceptance step.
+
+Current work: STA adapter implemented, target CI pending at observation; host-only integration scheduler and HTTPS policy implemented/tested. No provisioning writer or actual external network transport yet. Continue with CI evidence, authenticated local onboarding, then ESP HTTPS adapter and mock integration tests.
