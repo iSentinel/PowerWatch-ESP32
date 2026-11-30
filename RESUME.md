@@ -7,3 +7,5 @@ Foundation target compile PASS at 6d667ea. LCD diagnostic build 7299248 passed; 
 Do not flash, publish a release, enable external heartbeats, or touch the existing server without the applicable acceptance step.
 
 Current work: STA adapter compile and independent downloaded artifact PASS (3114956); host-only integration scheduler and HTTPS policy implemented/tested. No provisioning writer or actual external network transport yet. Continue with CI evidence, authenticated local onboarding, then ESP HTTPS adapter and mock integration tests.
+
+New work: versioned Wi-Fi profile and private offline generator implemented; SDK synthetic fixture and HTTPS GET adapter CI pending. No physical provisioning, on-device authenticated writer or active external services.

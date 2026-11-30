@@ -20,6 +20,7 @@ jobs:
         shell: bash
         run: |
           . /opt/esp/idf/export.sh
+          python3 tests/sdk_provision_fixture.py
           idf.py set-target esp32s3
           idf.py build
           mkdir -p qa-firmware

@@ -1,0 +1,109 @@
+#include "https_transport.hpp"
+#include "https_policy.hpp"
+#include "retry_after.hpp"
+#include "esp_crt_bundle.h"
+#include "esp_http_client.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include <cstring>
+#include <strings.h>
+
+namespace powerwatch {
+namespace {
+constexpr std::int64_t budget_us = 10000000;
+struct Context {
+    ResponseBudget body;
+    std::uint64_t retry_ms = 0;
+    bool redirect = false;
+    bool complete = false;
+};
+
+esp_err_t on_event(esp_http_client_event_t* event) {
+    auto& context = *static_cast<Context*>(event->user_data);
+    if (event->event_id == HTTP_EVENT_ON_DATA) {
+        if (event->data_len < 0 ||
+            !context.body.accept(static_cast<std::size_t>(event->data_len)))
+            return ESP_FAIL;
+    } else if (event->event_id == HTTP_EVENT_REDIRECT) {
+        context.redirect = true;
+    } else if (event->event_id == HTTP_EVENT_ON_FINISH) {
+        context.complete = true;
+    } else if (event->event_id == HTTP_EVENT_ON_HEADER &&
+               event->header_key && event->header_value &&
+               strcasecmp(event->header_key, "Retry-After") == 0) {
+        const auto size = strnlen(event->header_value, 21);
+        const auto value = retry_after_ms({event->header_value, size});
+        if (value > context.retry_ms) context.retry_ms = value;
+    }
+    return ESP_OK;
+}
+
+bool expired(std::int64_t start) {
+    return esp_timer_get_time() - start >= budget_us;
+}
+
+bool pending(esp_err_t rc) {
+    return rc == ESP_ERR_HTTP_EAGAIN || rc == ESP_ERR_HTTP_CONNECTING;
+}
+
+esp_err_t perform(esp_http_client_handle_t client, Context& context,
+                  const std::atomic_bool& cancel, std::int64_t start) {
+    while (!cancel.load() && !expired(start)) {
+        const auto rc = esp_http_client_perform(client);
+        if (cancel.load() || expired(start)) return ESP_ERR_TIMEOUT;
+        if (context.body.failed() || context.redirect) return ESP_ERR_INVALID_RESPONSE;
+        if (!pending(rc)) return rc;
+        vTaskDelay(pdMS_TO_TICKS(20));
+    }
+    return ESP_ERR_TIMEOUT;
+}
+}
+
+HttpsResult https_get(const char* url, bool network_ready, bool trusted_time,
+                      const std::atomic_bool& cancel) {
+    HttpsResult result{};
+    if (!url || !network_ready || !trusted_time || cancel.load()) {
+        result.error = ESP_ERR_INVALID_STATE;
+        result.cleanup_ok = true;
+        return result;
+    }
+    const auto length = strnlen(url, 513);
+    if (!https_endpoint_valid({url, length})) {
+        result.error = ESP_ERR_INVALID_ARG;
+        result.rejected = result.cleanup_ok = true;
+        return result;
+    }
+    const auto start = esp_timer_get_time();
+    Context context{};
+    esp_http_client_config_t config{};
+    config.url = url;
+    config.method = HTTP_METHOD_GET;
+    config.transport_type = HTTP_TRANSPORT_OVER_SSL;
+    config.crt_bundle_attach = esp_crt_bundle_attach;
+    config.skip_cert_common_name_check = false;
+    config.disable_auto_redirect = true;
+    config.max_authorization_retries = -1;
+    config.is_async = true;
+    config.timeout_ms = 1000;
+    config.buffer_size = 1024;
+    config.buffer_size_tx = 1024;
+    config.event_handler = on_event;
+    config.user_data = &context;
+    auto client = esp_http_client_init(&config);
+    if (!client) {
+        result.error = ESP_ERR_NO_MEM;
+        result.cleanup_ok = true;
+        return result;
+    }
+    result.error = perform(client, context, cancel, start);
+    result.status = esp_http_client_get_status_code(client);
+    result.body_bytes = context.body.used();
+    result.retry_after_ms = context.retry_ms;
+    result.rejected = context.redirect || context.body.failed();
+    if (result.error == ESP_OK && !context.complete)
+        result.error = ESP_ERR_INVALID_RESPONSE;
+    result.cleanup_ok = esp_http_client_cleanup(client) == ESP_OK;
+    return result;
+}
+}
