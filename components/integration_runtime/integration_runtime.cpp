@@ -30,6 +30,8 @@ bool integration_offline_smoke() {
     const auto report = execute_dispatch(action, false, false, cancelled);
     const auto ping = probe_icmp({192, 168, 1, 1}, false, cancelled);
     const auto ping_worker = start_ping_worker({192, 168, 1, 1}, false);
+    const auto pair = start_paired_ping_worker({192,168,1,10},{192,168,1,1},false);
+    const auto paired = paired_ping_snapshot();
     const auto clock = start_clock(false, false);
     const auto worker = start_transport_worker(false);
     RuntimeSupervisor supervisor;
@@ -42,6 +44,9 @@ bool integration_offline_smoke() {
            ping.sample == PingSample::local_error && ping.cleanup_ok &&
            ping_worker == ESP_ERR_INVALID_STATE &&
            ping_worker_snapshot().state == PingState::unknown &&
+           pair == ESP_ERR_INVALID_STATE &&
+           paired.meter_state == PingState::unknown &&
+           paired.reference_state == PingState::unknown &&
            clock == ESP_ERR_INVALID_STATE && !clock_plausible() &&
            worker == ESP_ERR_INVALID_STATE && !supervisor.busy() &&
            !supervisor.locked();

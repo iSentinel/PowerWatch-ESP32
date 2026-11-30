@@ -8,10 +8,12 @@
 
 namespace powerwatch {
 namespace {
-IPv4 target{};
+IPv4 target{}, reference{};
 TaskHandle_t handle = nullptr;
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 PingSnapshot snapshot{};
+PairedPingSnapshot pair_snapshot{};
+bool reserved=false;
 
 std::uint64_t now_ms() {
     return static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
@@ -22,6 +24,32 @@ void publish(const PingRuntime& runtime) {
     portENTER_CRITICAL(&lock);
     snapshot = {runtime.state(), now, runtime.locked()};
     portEXIT_CRITICAL(&lock);
+}
+
+bool pair_admitted() {
+    return station_local_target(target) && station_local_target(reference);
+}
+
+void run_pair(void*) {
+    PairedPing runtime(target,reference);
+    const std::atomic_bool cancelled{false};
+    for (;;) {
+        if (runtime.begin(now_ms(),pair_admitted())) {
+            const auto first=probe_icmp(target,true,cancelled);
+            ProbeResult second{};
+            if (first.cleanup_ok && pair_admitted())
+                second=probe_icmp(reference,true,cancelled);
+            runtime.finish(first.sample,second.sample,
+                first.cleanup_ok && second.cleanup_ok,now_ms(),pair_admitted());
+        }
+        const auto value=runtime.snapshot(now_ms());
+        portENTER_CRITICAL(&lock);
+        pair_snapshot=value;
+        portEXIT_CRITICAL(&lock);
+        if (runtime.locked()) break;
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+    vTaskDelete(nullptr);
 }
 
 void run(void*) {
@@ -45,15 +73,41 @@ void run(void*) {
 }
 }
 
-esp_err_t start_ping_worker(const IPv4& address, bool opt_in) {
-    if (!opt_in || handle) return ESP_ERR_INVALID_STATE;
-    if (!private_target(address)) return ESP_ERR_INVALID_ARG;
+namespace {
+esp_err_t launch(const IPv4& address,const IPv4& other,bool paired) {
     portENTER_CRITICAL(&lock);
-    target = address;
+    if (reserved) {
+        portEXIT_CRITICAL(&lock);
+        return ESP_ERR_INVALID_STATE;
+    }
+    reserved=true;
+    target=address;
+    reference=other;
     portEXIT_CRITICAL(&lock);
-    if (xTaskCreate(run, "pw_ping", 4096, nullptr, 3, &handle) != pdPASS)
+    if (xTaskCreate(paired?run_pair:run,"pw_ping",4096,nullptr,3,&handle)!=pdPASS)
         return ESP_ERR_NO_MEM;
     return ESP_OK;
+}
+}
+
+esp_err_t start_ping_worker(const IPv4& address,bool opt_in) {
+    if (!opt_in) return ESP_ERR_INVALID_STATE;
+    if (!private_target(address)) return ESP_ERR_INVALID_ARG;
+    return launch(address,{},false);
+}
+
+esp_err_t start_paired_ping_worker(const IPv4& meter,const IPv4& other,bool opt_in) {
+    if (!opt_in) return ESP_ERR_INVALID_STATE;
+    if (!pair_valid(meter,other)) return ESP_ERR_INVALID_ARG;
+    return launch(meter,other,true);
+}
+
+PairedPingSnapshot paired_ping_snapshot() {
+    portENTER_CRITICAL(&lock);
+    const auto value=pair_snapshot;
+    portEXIT_CRITICAL(&lock);
+    return fresh_pair(value,now_ms(),station_local_target(value.meter) &&
+                      station_local_target(value.reference));
 }
 
 PingSnapshot ping_worker_snapshot() {

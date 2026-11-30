@@ -91,3 +91,5 @@ Decoder CI and exact artifact verified at 0c19439; see docs/evidence/telegram-de
 8ef8a73 target CI PASS. Persistent cooldown v2 and atomic verified 429 settlement host QA PASS; no migration, no live storage. Boot-scope reconciliation and physical power-loss qualification remain open.
 
 Owner requested Shelly reachability as a power signal. Added opt-in separate suspected-outage policy and dedicated Healthchecks signal mapping, host QA. Dual-target probing, topology configuration and hardware validation open. No live traffic.
+
+Paired ICMP policy/worker implemented and host-tested. One owner, two distinct targets, sequential probes, contrary-sample invalidation. No live probing. Next bind target identity and topology to health dispatch; target CI and physical acceptance pending.

@@ -26,3 +26,14 @@ safe topology configuration, integration dispatch, hardware tests and
 user-facing labels remain open. No actual network packets, credentials
 or external Healthchecks calls were used. Direct-mains topology must be
 verified by the owner; do not alter electrical wiring for software QA.
+
+## Paired worker increment
+One boot-lifetime task owns either single-target or paired probing, not
+both. The paired mode checks two distinct private same-subnet addresses
+sequentially, with 20 s spacing after each completed pair. Any local
+error invalidates both results; cleanup failure latches the owner.
+An opposite sample invalidates a previously confirmed state after
+the pair returns; the new state requires three confirmations. Snapshot
+publication expires after 3 s. The cooperative 3 s pair budget is checked
+at return, not a hard SDK deadline. Explicit topology and RPC identity
+binding remain separate prerequisites. Disabled boot smoke sends no packets.

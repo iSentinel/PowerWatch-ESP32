@@ -281,6 +281,13 @@ def main():
                 "tests/shelly_health_test.cpp", "-o", str(shelly_health),
             ], cwd=ROOT, check=True)
             subprocess.run([str(shelly_health)], check=True)
+            pair = pathlib.Path(directory) / "paired_ping_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "tests/paired_ping_test.cpp", "-o", str(pair),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(pair)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/tls_fixture_test.py"], cwd=ROOT, check=True)
