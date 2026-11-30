@@ -21,3 +21,5 @@ Loopback TLS fixture host qualification PASS; ESP32-side fixture trust and actua
 Linked HTTPS/clock target CI and independent artifact PASS at 672d4d0; app 1058176 bytes. Evidence: docs/evidence/linked-https-ci.md. Current next: runtime transport ownership and isolated device TLS tests, SvitloBot response contract, ICMP/Ping and physical onboarding. No active heartbeat.
 
 Exclusive worker mailbox (9499721) and supervisor host QA PASS; no real worker startup. Continue target CI, periodic readiness and config, hardware TLS and ping.
+
+Ping reachability policy host QA PASS; ICMP transport not implemented. Three consecutive replies/timeouts required, local errors and lost network invalidate state; no inference about mains. Continue with target CI and ICMP adapter.
