@@ -344,6 +344,17 @@ def main():
                 "tests/hybrid_supervisor_test.cpp", "-o", str(hybrid_runtime),
             ], cwd=ROOT, check=True)
             subprocess.run([str(hybrid_runtime)], check=True)
+            power_runtime = pathlib.Path(directory) / "power_check_runtime_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/integration_policy/include",
+                "-Icomponents/integration_runtime/include",
+                "components/power_core/power_state.cpp",
+                "tests/power_check_runtime_test.cpp", "-o", str(power_runtime),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(power_runtime)], check=True)
             hybrid_lcd = pathlib.Path(directory) / "hybrid_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

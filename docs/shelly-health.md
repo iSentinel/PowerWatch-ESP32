@@ -111,3 +111,14 @@ retry of task creation and no external Healthchecks/SNTP/Telegram.
 The default CI artifact keeps local hybrid disabled; the opt-in
 configuration must be built and separately qualified before hardware
 testing.
+
+## External lifecycle admission
+PowerCheckRuntime is a separate explicit, boot-lifetime supervisor owner.
+It starts the HTTPS worker once only after local runtime, network,
+independently trusted time and transport qualification gates are open.
+The target adapter additionally checks STA readiness and clock plausibility.
+Loss of admission cancels and drains existing work; monotonic regression
+or worker startup failure latches the runtime. Caller must continue stepping
+after gate loss. It does not establish trusted time or qualify TLS by itself.
+No automatic external startup is wired into the main loop; default smoke
+uses a disabled instance. No endpoint requests in host QA.

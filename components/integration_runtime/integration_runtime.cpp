@@ -10,6 +10,7 @@
 #include "shelly_worker.hpp"
 #include "hybrid_monitor.hpp"
 #include "hybrid_nvs.hpp"
+#include "power_check_runtime.hpp"
 #include "wifi_station.hpp"
 #include "esp_timer.h"
 #include <atomic>
@@ -53,6 +54,8 @@ bool integration_offline_smoke() {
     const auto power = power_check_settings(config,health);
     const auto clock = start_clock(false, false);
     const auto worker = start_transport_worker(false);
+    PowerCheckRuntime external;
+    step_external_power_check(external,{});
     HybridSupervisor power_supervisor;
     const auto closed = step_power_check(power_supervisor,false);
     RuntimeSupervisor supervisor;
@@ -68,6 +71,7 @@ bool integration_offline_smoke() {
            pair == ESP_ERR_INVALID_STATE &&
            paired.meter_state == PingState::unknown &&
            paired.reference_state == PingState::unknown &&
+           external.state()==PowerCheckState::disabled && !external.busy() &&
            closed == ShellyHealth::unknown && !power_supervisor.busy() &&
            !loaded && !profile.enabled && health == ShellyHealth::unknown && !power.healthchecks &&
            clock == ESP_ERR_INVALID_STATE && !clock_plausible() &&
