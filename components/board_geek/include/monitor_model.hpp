@@ -3,7 +3,7 @@
 #include <array>
 
 namespace powerwatch {
-enum class MonitorStatus { unknown, pending, present, partial, absent };
+enum class MonitorStatus { unknown, pending, present, partial, absent, suspected_outage };
 
 struct MonitorModel {
     std::array<std::array<char, 10>, 3> voltage{};

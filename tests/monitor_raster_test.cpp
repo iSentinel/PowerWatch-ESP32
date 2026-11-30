@@ -39,7 +39,8 @@ int main() {
                       std::pair{MonitorStatus::partial,U"ЧАСТКОВО"},
                       std::pair{MonitorStatus::absent,U"НЕМАЄ"},
                       std::pair{MonitorStatus::pending,U"ОЧІКУЄ"},
-                      std::pair{MonitorStatus::unknown,U"НЕВІДОМО"}}) {
+                      std::pair{MonitorStatus::unknown,U"НЕВІДОМО"},
+                      std::pair{MonitorStatus::suspected_outage,U"ЙМОВІРНО"}}) {
         model.status=item.first;
         const std::u32string_view label(item.second);
         for (std::size_t k=0;k<label.size();++k) {
@@ -54,5 +55,15 @@ int main() {
             assert(visible);
         }
     }
-    std::puts("Monitor raster: PASS (30 bands, guards, bounds, 5 localized statuses)");
+    model.status=MonitorStatus::suspected_outage;
+    assert(render_monitor_band(model,46,8,data.data()+1,count));
+    for (int k=0;k<12;++k) {
+        if(k==5) continue; // Word space.
+        bool visible=false;
+        for(int r=0;r<7;++r)
+            for(int x=8+6*k;x<13+6*k;++x)
+                visible=visible || data[1+r*monitor_width+x]!=0x0841;
+        assert(visible);
+    }
+    std::puts("Monitor raster: PASS (30 bands, guards, bounds, 6 localized statuses)");
 }

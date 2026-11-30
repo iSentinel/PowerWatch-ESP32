@@ -9,6 +9,7 @@
 #include "settings_probe.hpp"
 #include "wifi_station.hpp"
 #include "integration_runtime.hpp"
+#include "hybrid_display.hpp"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -128,7 +129,9 @@ extern "C" void app_main() {
     ESP_LOGI(tag, "Offline Shelly decoder smoke PASS");
     const auto monitor = powerwatch::monitor_model({}, powerwatch::MainsState::unknown,
                                                    0, false, false);
-    if (monitor.status != powerwatch::MonitorStatus::unknown ||
+    const auto hybrid = powerwatch::hybrid_display_model({}, {}, {}, 0, false);
+    if (hybrid.status != powerwatch::MonitorStatus::unknown ||
+        monitor.status != powerwatch::MonitorStatus::unknown ||
         monitor.voltage[0][0] != '-') {
         ESP_LOGE(tag, "Offline monitor model smoke FAIL");
         return;

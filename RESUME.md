@@ -103,3 +103,5 @@ Hybrid profile codec and read-only NVS adapter host/mock QA PASS. cd9a6c2 target
 Hybrid binding 1a717a7 independent target artifact PASS; see docs/evidence/hybrid-monitor-ci.md. Profile and supervisor host QA PASS; check latest target CI before qualification. No live activation.
 
 54df8e4 target CI PASS. Combined private Wi-Fi/Hybrid NVS generator host QA and cross-language fixture PASS; SDK fixture expanded, target CI pending. No live secrets or flash. Shelly credentials and activation still separate.
+
+52d0873 and a3f17b4 target CI PASS. Hybrid LCD projection/amber suspected outage glyphs host QA PASS; no activation, physical test pending. Next verify latest CI and wire admitted task lifecycle.

@@ -43,6 +43,7 @@ Glyph glyph(char32_t c) {
     case U'Е': return glyph('E');
     case U'Є': return {14,17,16,30,16,17,14};
     case U'І': return glyph('I');
+    case U'Й': return {10,4,17,19,21,25,17};
     case U'К': return glyph('K');
     case U'Л': return {7,9,9,9,9,9,17};
     case U'М': return {17,27,21,21,17,17,17};
@@ -87,6 +88,7 @@ std::u32string_view status_text(MonitorStatus status) {
     case MonitorStatus::partial:return U"ЧАСТКОВО";
     case MonitorStatus::absent:return U"НЕМАЄ";
     case MonitorStatus::pending:return U"ОЧІКУЄ";
+    case MonitorStatus::suspected_outage:return U"ЙМОВІРНО";
     default:return U"НЕВІДОМО";
     }
 }
@@ -94,6 +96,7 @@ std::uint16_t status_color(MonitorStatus status) {
     switch(status) {
     case MonitorStatus::present:return green;
     case MonitorStatus::partial:
+    case MonitorStatus::suspected_outage:
     case MonitorStatus::pending:return amber;
     case MonitorStatus::absent:return red;
     default:return muted;
@@ -110,6 +113,8 @@ bool render_monitor_band(const MonitorModel& m,int y,int rows,
     b.rect(0,0,monitor_width,monitor_height,bg);
     b.text(8,8,std::u32string_view(U"НАПРУГА"),2,white);
     b.text(8,30,status_text(m.status),2,status_color(m.status));
+    if (m.status==MonitorStatus::suspected_outage)
+        b.text(8,46,std::u32string_view(U"НЕМАЄ СВІТЛА"),1,amber);
     for(unsigned i=0;i<3;++i) {
         const int top=56+static_cast<int>(i)*48;
         const char label[]={'L',static_cast<char>('1'+i)};
