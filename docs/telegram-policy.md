@@ -125,3 +125,15 @@ stale, invalid and mismatched measurements do not generate voltage text.
 Values are rounded to one decimal place using the provisional 0–400 V
 range and 30 V presence threshold. The layout is provisional; V5 media
 and schedules are separate. No actual sender or durable event queue.
+
+## Synchronous delivery chain
+The template joins the measured projection, exclusive storage owner,
+request encoder and response decoder. The mock driver checks that
+pending state was committed before every POST. Verified acceptance
+settles the record; 429 settles cooldown atomically. Unknown response or
+write failure locks the chain. Identical accepted text is suppressed
+within the same event sequence and boot-local owner. This cache is
+volatile; it is not a persistent content hash. The chain assumes one
+synchronous caller and a non-reentrant driver which rechecks live
+admission before transmitting. No network driver, actual token, new
+boot reconciliation or durable event history is supplied here.

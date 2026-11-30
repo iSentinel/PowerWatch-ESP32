@@ -62,6 +62,17 @@ def main():
             "tests/bot_reply_test.cpp", str(obj), "-o", str(telegram),
         ], cwd=ROOT, check=True)
         subprocess.run([str(telegram)], check=True, timeout=10)
+        chain = pathlib.Path(tmp) / "delivery_chain_test"
+        subprocess.run([
+            "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-I" + str(source), "-Icomponents/power_core/include",
+            "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
+            "-Icomponents/telegram_policy/include",
+            "components/power_core/power_state.cpp",
+            "components/telegram_policy/bot_reply.cpp",
+            "tests/delivery_chain_test.cpp", str(obj), "-o", str(chain),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(chain)], check=True, timeout=10)
 
 
 if __name__ == "__main__":
