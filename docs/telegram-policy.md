@@ -104,3 +104,13 @@ requires explicit reconciliation; no automatic cross-boot send.
 A third consecutive 429 persists a latch. Unrepresentable delays,
 uncertain replies, clock regression or storage failure fail closed.
 Mock QA is not physical power-loss qualification.
+
+## Text request preparation
+The pure request encoder selects sendMessage or editMessageText from a
+valid pending delivery record. It uses numeric IDs within a conservative
+52-bit bound, strict UTF-8, JSON escaping and a fixed 2048-byte buffer
+with a 1024-byte input text limit. No parse_mode, inline mode, arbitrary
+method or endpoint. No network access, credentials or permission to
+send is supplied by this encoder. The actual sender must still prove
+exclusive ownership, committed pending state, time/network admission,
+TLS peer identity and one attempt per authorization.

@@ -107,6 +107,14 @@ def main():
                 "tests/delivery_owner_test.cpp", "-o", str(owner),
             ], cwd=ROOT, check=True)
             subprocess.run([str(owner)], check=True)
+            bot_request = pathlib.Path(directory) / "bot_request_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/telegram_policy/include",
+                "tests/bot_request_test.cpp", "-o", str(bot_request),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(bot_request)], check=True)
             delivery_nvs = pathlib.Path(directory) / "delivery_nvs_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

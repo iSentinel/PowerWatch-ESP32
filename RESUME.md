@@ -119,3 +119,5 @@ cb9e120: host, firmware, opt-in local compile PASS. External power-check lifecyc
 HTTPS worker now rechecks STA/clock at dequeue; HYB-01..09 and HC-01..07 acceptance matrix added. External time trust, physical qualification and periodic caller remain open.
 
 Dual-configuration cb9e120 CI independently confirmed; default artifact verified, temporary copy removed after evidence. External lifecycle and dequeue gate commits published. Next: external trusted time/TLS qualification and independent Telegram request preparation. Preserve historical QA evidence; remove own scratch.
+
+31768e2 target CI PASS. Telegram bounded text request encoder host QA, numeric chat/message ID and strict UTF-8. No token, HTTP call, or device activation. Next link request and response to mock transport, then physical qualification.
