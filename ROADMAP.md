@@ -83,8 +83,9 @@
 - [x] Explicit NVS delivery adapter, mocked commit/readback QA and target CI PASS (8ef8a73).
 - [x] Delivery record v2 and atomic persistent cooldown/429 settlement (host QA).
 - [x] Bounded Telegram text request encoding, UTF-8 and pending operation validation (host and target CI PASS, b314b04).
-- [x] Ukrainian three-phase voltage text projection, bound measured evidence and host QA.
+- [x] Ukrainian three-phase voltage text projection, bound measured evidence and host/target CI PASS (8f14662).
 - [x] Single-caller delivery chain with mock POST, committed pending-state check, change-only edits, 429 and ambiguous-result recovery tests.
+- [x] Manual fixed-endpoint HTTPS POST adapter with mocked SDK and disabled linked smoke (target CI pending).
 - [ ] Physical NVS power-loss qualification, initialization and boot reconciliation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

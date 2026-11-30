@@ -115,6 +115,15 @@ def main():
                 "tests/bot_request_test.cpp", "-o", str(bot_request),
             ], cwd=ROOT, check=True)
             subprocess.run([str(bot_request)], check=True)
+            bot_post = pathlib.Path(directory) / "bot_post_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_sdk", "-Icomponents/power_core/include",
+                "-Icomponents/telegram_policy/include",
+                "components/telegram_policy/bot_post.cpp",
+                "tests/bot_post_test.cpp", "-o", str(bot_post),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(bot_post)], check=True)
             voltage_text = pathlib.Path(directory) / "voltage_text_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

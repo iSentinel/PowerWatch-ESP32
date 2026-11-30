@@ -127,3 +127,5 @@ b5e2136 and 05f24ec target CI PASS. Ukrainian voltage text projection joins fres
 05f24ec diagnostic artifact independently verified; scratch removed. Telegram request/text increments b314b04 and 8f14662 published, host QA PASS. Next: exclusive mock delivery chain and HTTPS POST transport; hardware time/TLS and durable event recovery remain open.
 
 Telegram delivery chain host QA: fresh projection -> pending commit -> mock POST -> cJSON reply -> durable settlement; same-event identical accepted text suppressed in RAM. Failed/uncertain attempts latch; no actual transport or reboot reconciliation.
+
+8f14662/5849cf4 CI PASS. Manual Telegram HTTPS POST adapter and mock QA, fixed endpoint, CA bundle, no application retries, exact bounded Content-Length. Chunked responses unsupported; target CI, runtime wiring, SDK log redaction and physical TLS/deadline qualification pending.

@@ -137,3 +137,18 @@ volatile; it is not a persistent content hash. The chain assumes one
 synchronous caller and a non-reentrant driver which rechecks live
 admission before transmitting. No network driver, actual token, new
 boot reconciliation or durable event history is supplied here.
+
+## Manual HTTPS POST adapter
+The adapter accepts only the two generated text methods and a bounded
+token alphabet, constructs the fixed HTTPS Telegram endpoint, validates
+TLS via the SDK CA bundle and common-name checks, and issues one manual
+open/write/header/read/cleanup sequence. No application-level retry or
+redirect. Initial response profile requires exact positive Content-Length
+within a caller-owned buffer of at most 16 KiB. Chunked/oversize/truncated
+responses, cancellation, late calls and cleanup failures are uncertain;
+failed response buffers and local URL are cleared. The 10 s cooperative
+budget is checked between blocking SDK calls, not a proven hard deadline.
+The caller must validate admission and clear successful response buffers,
+and must use the decoder before settling. SDK internal copies/log redaction,
+real TLS/response framing and memory qualification remain open. The
+disabled boot smoke sends nothing; no actual token or endpoint traffic.

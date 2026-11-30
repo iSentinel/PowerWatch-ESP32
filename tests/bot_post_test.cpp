@@ -1,0 +1,95 @@
+#include "bot_post.hpp"
+#include "esp_http_client.h"
+#include "esp_crt_bundle.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <string>
+using namespace powerwatch;
+struct MockClient {};
+namespace {
+MockClient client;
+unsigned opens=0,writes=0,cleanups=0,inits=0;
+std::int64_t clock_us=0,length=0;
+int status=200;
+bool partial=false,chunked=false,complete=true,cleanup=true,late=false;
+std::string_view response=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
+std::size_t offset=0;
+void reset() {
+    opens=writes=cleanups=inits=0;
+    clock_us=0; length=static_cast<std::int64_t>(response.size());
+    status=200; partial=chunked=late=false; complete=cleanup=true; offset=0;
+}
+}
+std::int64_t esp_timer_get_time() { return clock_us; }
+esp_err_t esp_crt_bundle_attach(void*) { return ESP_OK; }
+esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* cfg) {
+    ++inits;
+    assert(cfg->method==HTTP_METHOD_POST && cfg->transport_type==HTTP_TRANSPORT_OVER_SSL);
+    assert(cfg->crt_bundle_attach && !cfg->skip_cert_common_name_check);
+    assert(cfg->disable_auto_redirect && cfg->max_authorization_retries==-1);
+    assert(std::string_view(cfg->url)=="https://api.telegram.org/bot1:fixture/sendMessage");
+    return &client;
+}
+esp_err_t esp_http_client_set_header(esp_http_client_handle_t,const char* key,const char* val) {
+    assert(std::string_view(key)=="Content-Type" && std::string_view(val)=="application/json");
+    return ESP_OK;
+}
+esp_err_t esp_http_client_open(esp_http_client_handle_t,int n) {
+    assert(n>0); ++opens; return ESP_OK;
+}
+int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
+    ++writes;
+    assert(std::string_view(data,n).find("chat_id")!=std::string_view::npos);
+    return partial?n-1:n;
+}
+std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
+    if (late) clock_us=10000000;
+    return length;
+}
+int esp_http_client_get_status_code(esp_http_client_handle_t) { return status; }
+bool esp_http_client_is_chunked_response(esp_http_client_handle_t) { return chunked; }
+int esp_http_client_read(esp_http_client_handle_t,char* data,int n) {
+    const auto left=response.size()-offset;
+    if (!left) return 0;
+    const auto count=left<static_cast<std::size_t>(n)?left:static_cast<std::size_t>(n);
+    std::memcpy(data,response.data()+offset,count); offset+=count;
+    return static_cast<int>(count);
+}
+bool esp_http_client_is_complete_data_received(esp_http_client_handle_t) { return complete; }
+esp_err_t esp_http_client_cleanup(esp_http_client_handle_t) {
+    ++cleanups; return cleanup?ESP_OK:ESP_FAIL;
+}
+int main() {
+    DeliveryState s{};
+    s.initialized=true; s.chat_id=-123; s.boot_id=1; s.attempt=1;
+    s.pending=MessageIntent::create; s.pending_sequence=1;
+    BotRequest r{};
+    assert(make_bot_request(s,"fixture",r));
+    char body[512]{};
+    const std::atomic_bool cancel{false};
+    reset();
+    assert(!bot_post(r,"1:fixture",body,sizeof(body),false,true,cancel).authenticated_complete);
+    assert(!bot_post(r,"1:bad/path",body,sizeof(body),true,true,cancel).authenticated_complete);
+    assert(!inits);
+    auto out=bot_post(r,"1:fixture",body,sizeof(body),true,true,cancel);
+    assert(out.authenticated_complete && out.size==response.size() && out.status==200);
+    assert(std::string_view(body,out.size)==response && writes==1 && cleanups==1);
+    for (unsigned fault=0;fault<8;++fault) {
+        reset();
+        partial=fault==0; chunked=fault==1; complete=fault!=2; cleanup=fault!=3;
+        if (fault==4) status=302;
+        if (fault==5) length=513;
+        if (fault==6) ++length;
+        late=fault==7;
+        std::memset(body,1,sizeof(body));
+        out=bot_post(r,"1:fixture",body,sizeof(body),true,true,cancel);
+        assert(!out.authenticated_complete && out.size==0);
+        assert(opens==1 && writes==1 && cleanups==1);
+        for (char c:body) assert(c==0);
+    }
+    reset(); status=429;
+    out=bot_post(r,"1:fixture",body,sizeof(body),true,true,cancel);
+    assert(out.authenticated_complete && out.status==429);
+    std::puts("Telegram POST adapter mock QA: PASS (TLS config, one write, bounds, uncertainty)");
+}
