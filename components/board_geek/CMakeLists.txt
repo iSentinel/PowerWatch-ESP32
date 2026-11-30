@@ -1,0 +1,5 @@
+idf_component_register(SRCS "geek_display.cpp"
+    INCLUDE_DIRS "include"
+    PRIV_INCLUDE_DIRS "../../boards/waveshare_s3_geek"
+    REQUIRES esp_lcd esp_driver_gpio esp_driver_spi freertos)
+target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_17)

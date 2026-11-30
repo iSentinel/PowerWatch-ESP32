@@ -24,6 +24,13 @@ def main():
         try:
             subprocess.run(command, cwd=ROOT, check=True)
             subprocess.run([str(executable)], check=True)
+            button = pathlib.Path(directory) / "button_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "tests/button_test.cpp", "-o", str(button),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(button)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
         except (OSError, subprocess.CalledProcessError) as exc:
             parser.exit(1, f"Host QA: FAIL: {exc}\n")

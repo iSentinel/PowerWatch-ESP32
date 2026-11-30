@@ -4,9 +4,11 @@
 - [x] Architecture and GEEK schematic review; board profile.
 - [x] Pure C++ conservative mains-state model and host test harness.
 - [x] ESP-IDF boot diagnostics scaffold; no network or GPIO writes.
-- [ ] CI firmware build qualification; record immutable artifact identity.
+- [x] Foundation target compile and app identity recorded (6d667ea; evidence/foundation-ci.md).
+- [ ] Retained QA binary artifact and current LCD target compile qualification.
 - [ ] Board backup/recovery and serial boot acceptance.
-- [ ] LCD, button, SD, NVS, Wi-Fi onboarding and resource diagnostics.
+- [ ] LCD diagnostic and button debounce implementation; target compile and hardware acceptance pending.
+- [ ] SD, NVS, Wi-Fi onboarding and resource diagnostics.
 
 ## 0.2.0 — Independent monitoring integrations
 - [ ] Bounded HTTPS scheduler, certificate validation, retry/backoff, secret redaction.

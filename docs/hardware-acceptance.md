@@ -17,5 +17,5 @@ Status: pending physical owner acceptance. Use only a positively identified GEEK
 - LCD/SD/Wi-Fi acceptance is a separate stage; a successful serial boot does not qualify them.
 
 ## Next hardware increment
-LCD geometry/colors/rotation, GPIO0 input after boot, optional read-only SD probe, NVS initialization and Wi-Fi onboarding with locally entered credentials.
+LCD diagnostic: five horizontal bands red/green/blue/white/black with a yellow one-pixel border; photograph all edges and colors. BOOT button toggles backlight once per press after boot. Holding during boot enters ROM download mode, not the app. Then optional read-only SD probe, NVS initialization and Wi-Fi onboarding with locally entered credentials.
 No live Telegram/SvitloBot/Healthchecks integration until mock tests and the specific endpoint configuration are accepted.

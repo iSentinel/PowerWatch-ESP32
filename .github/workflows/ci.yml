@@ -22,4 +22,15 @@ jobs:
           . /opt/esp/idf/export.sh
           idf.py set-target esp32s3
           idf.py build
-          sha256sum build/powerwatch.bin
+          mkdir -p qa-firmware
+          (cd build && cp --parents powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin ../qa-firmware/)
+          cp build/flasher_args.json qa-firmware/
+          printf '%s\n' "$GITHUB_SHA" > qa-firmware/SOURCE_COMMIT
+          (cd qa-firmware && sha256sum powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin flasher_args.json SOURCE_COMMIT > SHA256SUMS)
+          cat qa-firmware/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geek-qa-${{ github.sha }}
+          path: qa-firmware/
+          if-no-files-found: error
+          retention-days: 7

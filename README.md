@@ -2,7 +2,7 @@
 
 All-in-one ESP32-S3 power monitoring firmware. Initial target: Waveshare ESP32-S3-GEEK (16 MiB flash, 2 MiB PSRAM, ST7789V 135x240 LCD, microSD).
 
-**Development status:** 0.1.0-dev, foundation only. No live integrations, production deployment, or hardware qualification yet.
+**Development status:** 0.1.0-dev, foundation and LCD diagnostic implementation. No live integrations, production deployment, or hardware qualification yet.
 
 ## Planned capabilities
 

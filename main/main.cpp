@@ -1,4 +1,9 @@
 #include "board.hpp"
+#include "button.hpp"
+#include "geek_display.hpp"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "power_state.hpp"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
@@ -21,8 +26,34 @@ extern "C" void app_main() {
     if (flash_result != ESP_OK || flash != powerwatch::board::flash_bytes ||
         psram == 0 || psram > powerwatch::board::psram_bytes) {
         ESP_LOGE(tag, "Memory profile mismatch; hardware qualification required");
+        return;
     }
     const auto state = powerwatch::classify({}, 0, 15000, 30.0F);
     ESP_LOGI(tag, "Initial state=%s; integrations disabled",
              state == powerwatch::MainsState::unknown ? "unknown" : "invalid");
+    using namespace powerwatch::geek;
+    auto result = display_init();
+    if (result == ESP_OK) result = display_pattern();
+    if (result != ESP_OK) {
+        ESP_LOGE(tag, "LCD diagnostic failed: %s", esp_err_to_name(result));
+        return;
+    }
+    ESP_LOGI(tag, "LCD diagnostic submitted; visual acceptance pending");
+    if (button_init() != ESP_OK) {
+        ESP_LOGE(tag, "Button init failed");
+        return;
+    }
+    powerwatch::ButtonDebounce button(40);
+    bool lit = true;
+    for (;;) {
+        if (button.update(button_pressed(), esp_timer_get_time() / 1000)) {
+            lit = !lit;
+            if (backlight_set(lit) != ESP_OK) {
+                ESP_LOGE(tag, "Backlight toggle failed");
+                return;
+            }
+            ESP_LOGI(tag, "Backlight %s", lit ? "on" : "off");
+        }
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
 }
