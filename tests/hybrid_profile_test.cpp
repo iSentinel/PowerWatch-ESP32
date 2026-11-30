@@ -34,6 +34,8 @@ int main() {
     std::memcpy(p.uuid.data(),fixture,p.uuid.size());
     assert(encode_hybrid(p,stored) && decode_hybrid(stored,decoded));
     assert(decoded.config().power_check_uuid==fixture && decoded.meter==p.meter);
+    const HybridRecord python_fixture{80,87,72,67,1,7,0,0,192,168,1,10,192,168,1,1,48,49,50,51,52,53,54,55,45,56,57,97,98,45,99,100,101,102,45,48,49,50,51,45,52,53,54,55,56,57,97,98,99,100,101,102,15,227,26,26};
+    assert(stored==python_fixture);
     for(unsigned i=0;i<stored.size();++i) {
         auto bad=stored; bad[i]^=1;
         assert(!decode_hybrid(bad,decoded) && !decoded.enabled);

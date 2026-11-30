@@ -153,6 +153,7 @@ def main():
             ], cwd=ROOT, check=True)
             subprocess.run([str(record)], check=True)
             subprocess.run(["python3", "tests/provision_wifi_test.py"], cwd=ROOT, check=True)
+            subprocess.run(["python3", "tests/hybrid_provision_test.py"], cwd=ROOT, check=True)
             scheduler = pathlib.Path(directory) / "service_scheduler_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

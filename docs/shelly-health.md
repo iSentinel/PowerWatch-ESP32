@@ -73,3 +73,18 @@ No SNTP-only trust shortcut. Host QA uses the real mailbox with a synthetic
 driver and no API calls. The target boot smoke uses an unconfigured instance.
 Periodic task startup, worker provisioning and qualified time admission are
 still required. A cancellation cannot undo a request already received remotely.
+
+## Private offline provisioning
+For a fresh, unconfigured device only, on a trusted local workstation:
+```sh
+python3 tools/provision_wifi.py --idf-path /path/to/esp-idf --output private-provisioning --hybrid
+```
+Add --direct-mains and --independent-reference only after independently
+verifying the actual topology. Credentials, addresses and dedicated UUID
+are entered at hidden prompts, not arguments. Combined image contains
+Wi-Fi and hybrid blobs, is unencrypted, and is written only into a new
+0700 directory with 0600 image. Do not commit, upload or overwrite an
+existing device NVS partition. The generator never flashes a device.
+Same-subnet admission remains enforced at runtime; this tool cannot
+verify actual topology, device identity or independently trusted time.
+Shelly Digest credentials and runtime activation are not included.
