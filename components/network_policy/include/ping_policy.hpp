@@ -14,6 +14,8 @@ public:
 
     PingChange observe(PingSample sample, std::uint64_t now) {
         if (seen_ && now <= last_) return PingChange::none;
+        const auto gap_change = seen_ && now - last_ > freshness_ms
+                                ? invalidate() : PingChange::none;
         seen_ = true;
         last_ = now;
         if (sample == PingSample::local_error) return invalidate();
@@ -26,7 +28,7 @@ public:
             if (failures_ < confirmations) ++failures_;
             if (failures_ == confirmations) return transition(PingState::unreachable);
         }
-        return PingChange::none;
+        return gap_change;
     }
 
     PingChange tick(std::uint64_t now, bool network_ready) {

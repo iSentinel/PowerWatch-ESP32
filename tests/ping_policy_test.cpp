@@ -28,5 +28,14 @@ int main() {
     assert(p.tick(90016, true) == PingChange::none);
     assert(p.tick(90017, true) == PingChange::unknown);
     assert(p.state() == PingState::unknown);
-    std::puts("Ping policy: PASS (23 assertions; no network traffic)");
+    PingPolicy gap;
+    assert(gap.observe(PingSample::reply, 1) == PingChange::none);
+    assert(gap.observe(PingSample::reply, 2) == PingChange::none);
+    assert(gap.observe(PingSample::reply, 90003) == PingChange::none);
+    assert(gap.state() == PingState::unknown);
+    assert(gap.observe(PingSample::reply, 90004) == PingChange::none);
+    assert(gap.observe(PingSample::reply, 90005) == PingChange::reachable);
+    assert(gap.observe(PingSample::timeout, 180006) == PingChange::unknown);
+    assert(gap.state() == PingState::unknown);
+    std::puts("Ping policy: PASS (31 assertions; no network traffic)");
 }
