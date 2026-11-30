@@ -51,7 +51,7 @@
 - [x] Single-owner measurement cadence and expiring snapshot; periodic Digest-required worker target CI and independent artifact PASS (dd53b20).
 - [ ] Real meter Digest/identity and worker hardware qualification, settings activation.
 - [x] Conservative outage transition and baseline policy with host QA.
-- [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host QA).
+- [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).
 - [x] LCD stripe monitor renderer and explicit display adapter (host QA, target CI pending).
 - [ ] Monitor mode activation, physical LCD acceptance and Ukrainian localization.
