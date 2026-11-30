@@ -1,6 +1,7 @@
 #include "wifi_station.hpp"
 #include "wifi_record.hpp"
 #include "wifi_policy.hpp"
+#include "network_readiness.hpp"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -22,6 +23,14 @@ static EventGroupHandle_t events = nullptr;
 static esp_netif_t* netif = nullptr;
 static wifi_config_t config{};
 static bool launched = false;
+static portMUX_TYPE readiness_lock = portMUX_INITIALIZER_UNLOCKED;
+static NetworkSnapshot readiness{};
+
+void publish_readiness(bool online, std::uint64_t now) {
+    portENTER_CRITICAL(&readiness_lock);
+    readiness = {online, now};
+    portEXIT_CRITICAL(&readiness_lock);
+}
 
 void clear_secret(void* memory, std::size_t bytes) {
     auto* p = static_cast<volatile unsigned char*>(memory);
@@ -137,10 +146,12 @@ esp_err_t run_policy() {
     for (;;) {
         const auto action = policy.tick(now_ms());
         if (action == WifiAction::connect) {
+            publish_readiness(false, now_ms());
             dhcp_requested = false;
             const auto rc = begin_attempt();
             if (rc != ESP_OK) return rc;
         } else if (action == WifiAction::disconnect) {
+            publish_readiness(false, now_ms());
             const auto rc = end_attempt();
             if (rc != ESP_OK) return rc;
         }
@@ -156,11 +167,13 @@ esp_err_t run_policy() {
                 ESP_LOGI(tag, "STA online; external integrations disabled");
             }
         } else if (policy.state() == WifiState::online && !fresh_address()) {
+            publish_readiness(false, now_ms());
             policy.disconnected(policy.attempt(), now_ms());
             const auto rc = end_attempt();
             if (rc != ESP_OK) return rc;
             ESP_LOGW(tag, "STA lost; bounded reconnect pending");
         }
+        publish_readiness(policy.state() == WifiState::online && fresh_address(), now_ms());
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
@@ -169,6 +182,7 @@ void worker(void*) {
     auto rc = initialize();
     clear_secret(&config, sizeof(config));
     if (rc == ESP_OK) rc = run_policy();
+    publish_readiness(false, now_ms());
     ESP_LOGE(tag, "STA stopped: %s", esp_err_to_name(rc));
     // Fail closed: no retries after uncertain driver lifecycle.
     const auto stop_rc = esp_wifi_stop();
@@ -178,6 +192,13 @@ void worker(void*) {
     }
     vTaskDelete(nullptr);
 }
+}
+
+bool station_ready() {
+    portENTER_CRITICAL(&readiness_lock);
+    const auto snapshot = readiness;
+    portEXIT_CRITICAL(&readiness_lock);
+    return network_ready(snapshot, now_ms());
 }
 
 esp_err_t start_station_if_configured(SettingsState state) {

@@ -27,3 +27,5 @@ Ping reachability policy host QA PASS; ICMP transport not implemented. Three con
 Ping freshness gap and local-error transition regressions fixed; 36 assertions pass. Worker and supervisor code committed; check latest target CI before physical use.
 
 9499721 worker target CI and exact artifact PASS, 1059216 bytes; docs/evidence/worker-ci.md. Supervisor and Ping target CI pending at observation. Next: periodic readiness/configuration, ICMP adapter, real isolated hardware TLS. No live integrations.
+
+628fc5d and previous five target CI PASS. STA readiness publication implemented, host freshness tests pass; target CI pending. It is a local association/IP gate, not proof of Internet access. No live integrations.

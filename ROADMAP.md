@@ -32,10 +32,11 @@
 - [x] Dispatch-to-HTTPS bridge and Healthchecks response integration tested with mocked SDK.
 - [x] Disposable loopback TLS fixture with real host certificate verification (7 tests).
 - [x] Single-owner transport mailbox host QA; FreeRTOS worker target CI and independent artifact verified (9499721).
-- [x] Runtime supervisor with worker bridge and host regression tests; target CI pending.
+- [x] Runtime supervisor with worker bridge and host regression tests; target CI PASS (f9972a1).
 - [x] Ping reachability policy with confirmation, freshness and unknown-state handling (host QA).
 - [ ] ICMP adapter, ping-to-Telegram and hardware QA.
-- [ ] Periodic readiness/configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
+- [x] Fresh STA readiness publication and host freshness policy; target CI pending.
+- [ ] Periodic configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
