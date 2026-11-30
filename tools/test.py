@@ -91,6 +91,14 @@ def main():
                 "tests/delivery_retry_test.cpp", "-o", str(tg_retry),
             ], cwd=ROOT, check=True)
             subprocess.run([str(tg_retry)], check=True)
+            tg_record = pathlib.Path(directory) / "delivery_record_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/telegram_policy/include",
+                "tests/delivery_record_test.cpp", "-o", str(tg_record),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(tg_record)], check=True)
             button = pathlib.Path(directory) / "button_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

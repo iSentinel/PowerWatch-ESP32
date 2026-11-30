@@ -1,0 +1,39 @@
+#include "delivery_record.hpp"
+#include <cassert>
+#include <cstdio>
+using namespace powerwatch;
+int main() {
+    DeliveryRecord bytes{};
+    DeliveryState s{}, decoded{};
+    assert(!encode_delivery(s,bytes));
+    assert(!decode_delivery(bytes,decoded));
+    s.initialized=true; s.chat_id=-1001234567890LL; s.boot_id=9;
+    s.message_id=123; s.acknowledged=4; s.attempt=8;
+    assert(encode_delivery(s,bytes));
+    assert(decode_delivery(bytes,decoded));
+    assert(decoded.chat_id==s.chat_id && decoded.message_id==123);
+    assert(decoded.boot_id==9 && decoded.acknowledged==4 && decoded.attempt==8);
+    s.pending=MessageIntent::create; s.pending_sequence=5;
+    assert(encode_delivery(s,bytes) && decode_delivery(bytes,decoded));
+    assert(decoded.pending==MessageIntent::create && decoded.pending_sequence==5);
+    for(unsigned i=0;i<bytes.size();++i) {
+        auto damaged=bytes; damaged[i]^=1;
+        assert(!decode_delivery(damaged,decoded) && !decoded.initialized);
+    }
+    auto bad=bytes; bad[4]=2;
+    delivery_put(bad,60,4,delivery_crc(bad.data(),60));
+    assert(!decode_delivery(bad,decoded));
+    bad=bytes; bad[56]=1;
+    delivery_put(bad,60,4,delivery_crc(bad.data(),60));
+    assert(!decode_delivery(bad,decoded));
+    s.pending=MessageIntent::edit; s.message_id=0;
+    assert(!encode_delivery(s,bytes));
+    s.message_id=123; s.pending_sequence=7;
+    assert(!encode_delivery(s,bytes));
+    s.pending_sequence=4;
+    assert(encode_delivery(s,bytes) && decode_delivery(bytes,decoded));
+    assert(decoded.pending==MessageIntent::edit);
+    const std::uint8_t check[]={'1','2','3','4','5','6','7','8','9'};
+    assert(delivery_crc(check,sizeof(check))==0xcbf43926U);
+    std::puts("Telegram delivery record: PASS (64 byte corruptions, schema, pending recovery)");
+}

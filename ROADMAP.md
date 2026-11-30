@@ -64,6 +64,7 @@
 - [x] Host-only message intent policy: confirmed return, edit/create, sequence gaps and uncertain delivery.
 - [x] Logical delivery transaction, scoped identity, pending attempt and reconciliation policy (host QA).
 - [x] Host-only 429 cooldown, conservative retry budget and ambiguous-response lock.
+- [x] Versioned 64-byte delivery state codec with CRC32 and pending operation recovery (host QA).
 - [ ] Atomic persistent storage, Bot API response validation, persistent cooldown, rotation and single-writer runtime ownership.
 
 ## 0.5.0 — V5 graphics

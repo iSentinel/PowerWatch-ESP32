@@ -43,3 +43,15 @@ regression or unrepresentable deadlines fail closed. These defaults are
 provisional. The gate is boot-local, not a persistent cooldown or an API
 decoder. Reboot must not bypass a real server delay; persisted recovery and
 single-writer integration remain open.
+
+## Delivery record v1
+A byte-defined 64-byte little-endian record holds explicit initialized state:
+magic PWD1, version at offset 4, pending action at 5 (0 none, 1 create,
+2 edit), reserved zero bytes 6–7, signed chat ID at 8, nonnegative message ID
+at 16, boot ID at 24, acknowledged sequence at 32, attempt ID at 40,
+pending sequence at 48, reserved zero bytes 56–59, IEEE CRC32 at 60.
+All integer fields at offsets 8–48 are eight bytes. Missing or corrupt
+records must not silently initialize a new channel. CRC is not authentication.
+No credentials, storage operations or persistent cooldown in this version.
+Pending recovery requires reconciliation, not replay. A storage owner must
+atomically commit and verify the exact record before any send.
