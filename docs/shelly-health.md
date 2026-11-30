@@ -88,3 +88,13 @@ existing device NVS partition. The generator never flashes a device.
 Same-subnet admission remains enforced at runtime; this tool cannot
 verify actual topology, device identity or independently trusted time.
 Shelly Digest credentials and runtime activation are not included.
+
+## Shelly Digest configuration
+Add --shelly to --hybrid in the private fresh-device generator to include
+IP-bound Digest credentials. The 240-byte PWSH v1 record holds realm/password
+lengths at 5/6, reserved byte 7, IPv4 at 8, 96-byte realm at 12, 128-byte
+printable ASCII password at 108 and CRC32 at 236. Read-only NVS
+pw_shelly/profile rejects wrong target, malformed or missing records.
+RAM buffers are cleared on failure/destruction. This does not provide
+encryption at rest or guarantee secure erasure of flash. Never upload the
+combined private image. No automatic worker startup.

@@ -17,6 +17,7 @@
 #include "shelly_decode.hpp"
 #include "shelly_transport.hpp"
 #include "shelly_worker.hpp"
+#include "shelly_profile.hpp"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
 #include "esp_heap_caps.h"
@@ -117,7 +118,9 @@ extern "C" void app_main() {
     const std::atomic_bool cancelled{true};
     const auto rpc = powerwatch::read_shelly({192, 168, 1, 1}, false, cancelled);
     const auto meter_worker = powerwatch::start_shelly_worker({192,168,1,1}, false, {});
-    if (meter_worker != ESP_ERR_INVALID_STATE ||
+    powerwatch::ShellyProfile credentials;
+    if (powerwatch::load_shelly_profile(false,{192,168,1,1},credentials) ||
+        meter_worker != ESP_ERR_INVALID_STATE ||
         powerwatch::shelly_worker_snapshot().state != powerwatch::MainsState::unknown ||
         rpc.error != ESP_ERR_INVALID_STATE || rpc.reading.observation.received ||
         !rpc.cleanup_ok || fixture.result != powerwatch::ShellyDecode::ok ||

@@ -24,8 +24,10 @@ def encode_profile(ssid, password):
     return bytes((1, 1, len(ssid), len(password))) + ssid.ljust(32, b"\0") + password.ljust(63, b"\0")
 
 
-def generate(generator, output, profile, hybrid=None):
+def generate(generator, output, profile, hybrid=None, shelly=None):
     """Generate only into a new private directory; no existing image replaced."""
+    if shelly is not None and hybrid is None:
+        raise ValueError("Shelly profile requires hybrid profile")
     if not generator.is_file():
         raise ValueError("ESP-IDF NVS generator not found")
     output.mkdir(mode=0o700, parents=False, exist_ok=False)
@@ -45,6 +47,11 @@ def generate(generator, output, profile, hybrid=None):
                 writer.writerows([
                     ("pw_hybrid", "namespace", "", ""),
                     ("profile", "data", "hex2bin", hybrid.hex()),
+                ])
+            if shelly is not None:
+                writer.writerows([
+                    ("pw_shelly", "namespace", "", ""),
+                    ("profile", "data", "hex2bin", shelly.hex()),
                 ])
         result = subprocess.run(
             [sys.executable, str(generator), "generate", str(source),
@@ -68,7 +75,11 @@ def main():
                         help="Attest that Shelly is powered by monitored mains")
     parser.add_argument("--independent-reference", action="store_true",
                         help="Attest that reference remains on backup power")
+    parser.add_argument("--shelly", action="store_true",
+                        help="Include IP-bound Shelly Digest credentials")
     args = parser.parse_args()
+    if args.shelly and not args.hybrid:
+        parser.error("--shelly requires --hybrid")
     if not args.hybrid and (args.direct_mains or args.independent_reference):
         parser.error("Topology flags require --hybrid")
     os.umask(0o077)
@@ -77,7 +88,7 @@ def main():
             warnings.simplefilter("error", getpass.GetPassWarning)
             ssid = getpass.getpass("Wi-Fi SSID (hidden): ")
             password = getpass.getpass("Wi-Fi password (hidden): ")
-            hybrid = None
+            hybrid = shelly = None
             if args.hybrid:
                 from hybrid_profile import encode_hybrid
                 meter = getpass.getpass("Shelly IPv4 (hidden): ")
@@ -87,9 +98,14 @@ def main():
                     meter, reference, uuid, args.direct_mains,
                     args.independent_reference,
                 )
+            if args.shelly:
+                from shelly_profile import encode_shelly
+                realm = getpass.getpass("Shelly Digest realm (hidden): ")
+                secret = getpass.getpass("Shelly Digest password (hidden): ")
+                shelly = encode_shelly(meter, realm, secret)
         profile = encode_profile(ssid, password)
         generator = args.idf_path / "components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py"
-        generate(generator, args.output, profile, hybrid)
+        generate(generator, args.output, profile, hybrid, shelly)
     except (OSError, ValueError, UnicodeError, getpass.GetPassWarning) as exc:
         parser.exit(1, f"Provisioning: FAIL ({type(exc).__name__}); no flash attempted\n")
     print("Provisioning: PASS; private unencrypted NVS image created; no flash attempted")

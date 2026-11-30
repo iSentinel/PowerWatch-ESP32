@@ -107,3 +107,5 @@ Hybrid binding 1a717a7 independent target artifact PASS; see docs/evidence/hybri
 52d0873 and a3f17b4 target CI PASS. Hybrid LCD projection/amber suspected outage glyphs host QA PASS; no activation, physical test pending. Next verify latest CI and wire admitted task lifecycle.
 
 52d0873 supervisor firmware independently verified, evidence updated. f8525d4 private offline provisioning and 4b9fe95 hybrid LCD host QA PASS. Next: configured worker lifecycle and separate Shelly credentials; check target CI.
+
+9d25b1a and prior five CI PASS. Shelly Digest profile codec, read-only NVS and combined private image support; host QA. No real secrets or NVS access. Next explicit local worker admission and main UI binding. Remove only own disposable scratch files; preserve QA evidence, backups and private data.
