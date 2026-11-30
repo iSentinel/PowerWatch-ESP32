@@ -44,7 +44,8 @@
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
-- [ ] Read-only EM.GetStatus, authentication, three-phase validation and freshness.
+- [x] EM.GetStatus response decoder, actual SDK cJSON host QA; target CI pending.
+- [ ] Read-only RPC transport, authentication, measurement freshness and device identity.
 - [ ] Explicit phase/power policy, debounced transitions, persistence, local SD journal.
 
 ## 0.4.0 — Telegram

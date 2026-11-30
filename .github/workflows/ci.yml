@@ -21,6 +21,7 @@ jobs:
         run: |
           . /opt/esp/idf/export.sh
           python3 tests/sdk_provision_fixture.py
+          python3 tools/test_shelly.py --cjson-dir "$IDF_PATH/components/json/cJSON"
           idf.py set-target esp32s3
           idf.py build
           mkdir -p qa-firmware

@@ -9,6 +9,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "power_state.hpp"
+#include "shelly_decode.hpp"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
 #include "esp_heap_caps.h"
@@ -40,6 +41,15 @@ extern "C" void app_main() {
         return;
     }
     ESP_LOGI(tag, "Offline integration admission smoke PASS");
+    const auto fixture = powerwatch::decode_em_status(
+        R"({"id":0,"a_voltage":null,"b_voltage":0,"c_voltage":0})", 0);
+    if (fixture.result != powerwatch::ShellyDecode::ok ||
+        powerwatch::classify(fixture.observation, 0, 15000, 30) !=
+            powerwatch::MainsState::unknown) {
+        ESP_LOGE(tag, "Offline Shelly decoder smoke FAIL");
+        return;
+    }
+    ESP_LOGI(tag, "Offline Shelly decoder smoke PASS");
     using namespace powerwatch::geek;
     const auto settings = powerwatch::probe_settings();
     ESP_LOGI(tag, "NVS state=%d result=%s (no automatic erase)",

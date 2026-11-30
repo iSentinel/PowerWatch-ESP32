@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Host test against the same cJSON source as the pinned ESP-IDF."""
+import argparse
+import pathlib
+import subprocess
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def main():
+    """Compile actual cJSON and firmware decoder in an isolated directory."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cjson-dir", type=pathlib.Path, required=True)
+    args = parser.parse_args()
+    source = args.cjson_dir.resolve()
+    with tempfile.TemporaryDirectory() as tmp:
+        obj = pathlib.Path(tmp) / "cJSON.o"
+        exe = pathlib.Path(tmp) / "shelly_decode_test"
+        subprocess.run(["gcc", "-std=c99", "-c", str(source / "cJSON.c"),
+                        "-o", str(obj)], check=True)
+        subprocess.run([
+            "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-I" + str(source), "-Icomponents/power_core/include",
+            "-Icomponents/shelly_rpc/include", "components/power_core/power_state.cpp",
+            "components/shelly_rpc/shelly_decode.cpp", "tests/shelly_decode_test.cpp",
+            str(obj), "-o", str(exe),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(exe)], check=True, timeout=10)
+
+
+if __name__ == "__main__":
+    main()
