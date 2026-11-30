@@ -23,7 +23,8 @@
 - [x] Host-only HTTPS endpoint/status/response-budget policy.
 - [ ] ESP HTTPS GET adapter implemented; target compile pending.
 - [ ] Transport runtime TLS, real deadline, cancellation, SDK log redaction and memory qualification.
-- [ ] Healthchecks.io device/health semantics; custom URL; ping and ping-to-Telegram.
+- [x] Host-only Healthchecks UUID endpoint/health semantics and SvitloBot opt-in/supply/heartbeat throttle policy.
+- [ ] Healthchecks actual transport integration; custom URL; ping and ping-to-Telegram.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly

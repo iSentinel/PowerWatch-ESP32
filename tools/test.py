@@ -81,6 +81,13 @@ def main():
                 "tests/retry_after_test.cpp", "-o", str(retry),
             ], cwd=ROOT, check=True)
             subprocess.run([str(retry)], check=True)
+            heartbeat = pathlib.Path(directory) / "heartbeat_policy_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/integration_policy/include",
+                "tests/heartbeat_policy_test.cpp", "-o", str(heartbeat),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(heartbeat)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
         except (OSError, subprocess.CalledProcessError) as exc:
