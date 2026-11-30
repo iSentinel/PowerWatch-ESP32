@@ -8,7 +8,7 @@
 namespace powerwatch {
 enum class Service : std::uint8_t { svitlobot, healthchecks, custom_url, ping, count };
 enum class RequestAction { none, start, cancel };
-enum class RequestResult { success, transient_failure, rate_limited };
+enum class RequestResult { success, transient_failure, rate_limited, permanent_failure };
 struct Request {
     RequestAction action = RequestAction::none;
     Service service = Service::count;
@@ -68,6 +68,10 @@ public:
         if (result == RequestResult::success && !cancelled_ && now < deadline_) {
             slot.failures = 0;
             slot.due = add(now, slot.interval);
+        } else if (result == RequestResult::permanent_failure && !cancelled_ &&
+                   now < deadline_) {
+            // Resume only after an explicit owner reconfiguration.
+            slot.enabled = false;
         } else {
             if (slot.failures < 16) ++slot.failures;
             std::uint64_t delay = 1000ULL << (slot.failures - 1);

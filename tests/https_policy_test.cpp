@@ -13,6 +13,9 @@ int main() {
     assert(!https_endpoint_valid("https://"));
     assert(!https_endpoint_valid("https://localhost"));
     assert(!https_endpoint_valid("https://127.0.0.1/a"));
+    assert(!https_endpoint_valid("https://0x7f.0.0.0x1/a"));
+    assert(!https_endpoint_valid("https://example.123"));
+    assert(!https_endpoint_valid("https://example.x"));
     assert(!https_endpoint_valid("https://user@example.org"));
     assert(!https_endpoint_valid("https://example.org:8443/a"));
     assert(!https_endpoint_valid("https://example.org#fragment"));

@@ -34,7 +34,15 @@ constexpr bool https_endpoint_valid(std::string_view url) {
         }
         previous = c;
     }
-    return has_letter && label_size && previous != '-';
+    if (!has_letter || !label_size || previous == '-') return false;
+    // Require an alphabetic final DNS label (not a numeric/hex IP alias).
+    const auto tld = host.substr(host.rfind('.') + 1);
+    if (tld.size() < 2) return false;
+    for (const char c : tld) {
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')))
+            return false;
+    }
+    return true;
 }
 
 enum class HttpOutcome { success, retry, rate_limit, reject };

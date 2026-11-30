@@ -60,6 +60,15 @@ int main() {
         assert(cap.tick(now + delay - 1, true, true).action == RequestAction::none);
         now += delay;
     }
+    ServiceScheduler permanent;
+    assert(permanent.configure(Service::custom_url, true, 5000, 0));
+    auto rejected = permanent.tick(0, true, true);
+    assert(rejected.service == Service::custom_url);
+    assert(permanent.finish(rejected.token, RequestResult::permanent_failure, 1));
+    assert(permanent.tick(100000, true, true).action == RequestAction::none);
+    assert(permanent.configure(Service::custom_url, true, 5000, 100000));
+    assert(permanent.tick(100000, true, true).service == Service::custom_url);
+
     ServiceScheduler overflow;
     const auto max = std::numeric_limits<std::uint64_t>::max();
     assert(overflow.configure(Service::custom_url, true, 5000, max - 1000));
