@@ -60,6 +60,7 @@
 - [x] IP-bound Shelly Digest credential profile and private combined image support (host/mock and real SDK target CI PASS, cbaf174).
 - [x] Explicit default-off local hybrid lifecycle, NVS/STA admission and configured LCD wiring (host and target CI PASS, d713ff4).
 - [x] Explicit external power-check runtime lifecycle, live admission and cancellation/drain host QA.
+- [x] HTTPS dequeue-time STA/clock readiness recheck and hardware acceptance matrix.
 - [ ] External Healthchecks periodic activation, independently qualified time/transport, physical outage tests.
 - [x] Conservative outage transition and baseline policy with host QA.
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).

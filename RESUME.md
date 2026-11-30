@@ -115,3 +115,5 @@ Local Hybrid lifecycle and explicit CONFIG_POWERWATCH_LOCAL_HYBRID (default n) m
 cbaf174 SDK and target CI PASS; independent firmware verification recorded. Added compile-only opt-in CI and default-off assertion, plus failed provision-directory cleanup. CI pending. Verification scratch removed after evidence; preserve tracked files, historical QA, backup and private data.
 
 cb9e120: host, firmware, opt-in local compile PASS. External power-check lifecycle and target step adapter host QA; requires local-running, network, independently trusted time and transport qualification gates. Boot smoke remains disabled. No live startup.
+
+HTTPS worker now rechecks STA/clock at dequeue; HYB-01..09 and HC-01..07 acceptance matrix added. External time trust, physical qualification and periodic caller remain open.

@@ -52,3 +52,34 @@ Debug logging can report monitor render time in microseconds; it is not
 enabled by default. Do not enable verbose HTTP/SDK logs with live secrets.
 No acceptance threshold is declared until actual hardware data is collected.
 These are main-task/heap observations, not separate worker stack measurements.
+
+## Local hybrid and external power-check acceptance (pending)
+Use a separately qualified opt-in build and a dedicated test check, never
+the production check. Verify the board, backups, private configuration
+and backup-powered reference before enabling the local mode.
+Do not manipulate live mains wiring for this test. Use an approved
+isolated fixture or an existing safe disconnect method.
+
+| ID | Scenario | Expected |
+|---|---|---|
+| HYB-01 | Missing/corrupt profile or mismatched meter IP | No admitted startup |
+| HYB-02 | Both targets unreachable before STA readiness | Wait, no local probes |
+| HYB-03 | Valid profile and ready same-subnet targets | One worker of each kind |
+| HYB-04 | Fresh stable all-phase voltage | Present, measured values |
+| HYB-05 | Shelly unavailable, independent reference responds | Suspected outage after confirmation; unknown volts |
+| HYB-06 | Reference and Shelly unavailable | Unknown, never measured zero |
+| HYB-07 | Shelly returns ICMP reply before valid RPC | No measured recovery until confirmed RPC |
+| HYB-08 | Wi-Fi interruption and reconnection | Stale data rejected, no duplicate workers |
+| HYB-09 | Exercise LCD and backlight during polling | Responsive UI; record heap/stack and render latency |
+| HC-01 | External time or transport qualification absent | No HTTPS worker startup |
+| HC-02 | Qualified dedicated test check, stable outage | Fail signal, only after policy admission |
+| HC-03 | Confirmed measured recovery | Success signal, respecting cadence |
+| HC-04 | Network/time loss with queued or active request | No new request, cancellation/drain; remote receipt may already have occurred |
+| HC-05 | Test TLS peer with wrong hostname or untrusted CA | No accepted response or credential exposure |
+| HC-06 | Test server 429, malformed body, stalled response | Respect retry policy; bounded ownership; record actual deadline |
+| HC-07 | Repeated changes, at least 30 minutes | No concurrent transport, no watchdog, measure heap and stack |
+
+HC tests are not yet runnable end-to-end: independently trusted time,
+qualified target TLS and explicit external caller remain open.
+Record actual timestamps, evidence source (measured/inferred), artifact
+SHA and sanitized logs. Never include the check UUID or credentials.

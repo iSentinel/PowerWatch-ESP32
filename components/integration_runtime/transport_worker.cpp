@@ -1,5 +1,7 @@
 #include "transport_worker.hpp"
 #include "dispatch_transport.hpp"
+#include "wifi_station.hpp"
+#include "clock_service.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -13,9 +15,11 @@ void worker(void*) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         Dispatch request{};
         if (!mailbox.take(request)) continue;
-        // Readiness was checked on admission. Supervisor cancels if it changes.
+        // Recheck local readiness just before the SDK call. External trust
+        // is still the supervisor's obligation; cancellation is cooperative.
         const auto token = request.request.token;
-        const auto result = execute_dispatch(request, true, true,
+        const auto result = execute_dispatch(request, station_ready(),
+                                             clock_plausible(),
                                              mailbox.cancellation());
         request = {};
         mailbox.complete(token, result);

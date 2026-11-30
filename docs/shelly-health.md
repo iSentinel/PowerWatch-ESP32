@@ -122,3 +122,10 @@ or worker startup failure latches the runtime. Caller must continue stepping
 after gate loss. It does not establish trusted time or qualify TLS by itself.
 No automatic external startup is wired into the main loop; default smoke
 uses a disabled instance. No endpoint requests in host QA.
+
+The HTTPS worker independently rechecks local STA readiness and clock
+plausibility after dequeue, before starting the SDK call. This closes
+the stale-admission window at dequeue, not every race during a network
+operation. External time trust and transport qualification still belong
+to the exclusive supervisor. A request already received by the remote
+service cannot be undone by cancellation.
