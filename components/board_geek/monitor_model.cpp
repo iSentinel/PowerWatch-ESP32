@@ -1,17 +1,25 @@
 #include "monitor_model.hpp"
 #include <cmath>
-#include <cstdio>
 
 namespace powerwatch {
 namespace {
 void format_phase(std::array<char,10>& text, Phase phase, bool fresh) {
     if (!fresh || !phase.valid || !std::isfinite(phase.volts) ||
         phase.volts < 0 || phase.volts > 400) {
-        std::snprintf(text.data(),text.size(),"--.- V");
+        text = {'-', '-', '.', '-', ' ', 'V'};
         return;
     }
     const auto tenth = static_cast<unsigned>(std::lround(phase.volts*10));
-    std::snprintf(text.data(),text.size(),"%u.%u V",tenth/10,tenth%10);
+    const auto volts = tenth / 10;
+    text.fill(0);
+    unsigned pos = 0;
+    if (volts >= 100) text[pos++] = static_cast<char>('0' + volts/100);
+    if (volts >= 10) text[pos++] = static_cast<char>('0' + volts/10%10);
+    text[pos++] = static_cast<char>('0' + volts%10);
+    text[pos++] = '.';
+    text[pos++] = static_cast<char>('0' + tenth%10);
+    text[pos++] = ' ';
+    text[pos] = 'V';
 }
 }
 MonitorModel monitor_model(const Observation& sample, MainsState confirmed,

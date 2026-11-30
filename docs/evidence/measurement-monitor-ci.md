@@ -10,3 +10,5 @@
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46434737602
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46438122386
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46438703848
+
+Target CI 46438413268 FAILED: Xtensa GCC -Werror=format-truncation at monitor voltage snprintf. Fixed with bounded digit formatting, no warning suppression; boundary tests added. Corrected target CI pending.

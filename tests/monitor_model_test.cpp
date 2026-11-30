@@ -26,6 +26,11 @@ int main() {
         assert(view.status==MonitorStatus::unknown);
         assert(std::string_view(view.voltage[0].data())=="--.- V");
     }
+    o.phases={{{400,true},{9.96F,true},{99.96F,true}}};
+    view=monitor_model(o,MainsState::partial,100,true,true);
+    assert(std::string_view(view.voltage[0].data())=="400.0 V");
+    assert(std::string_view(view.voltage[1].data())=="10.0 V");
+    assert(std::string_view(view.voltage[2].data())=="100.0 V");
     o.phases={{{0,true},{0,true},{0,true}}};
     assert(monitor_model(o,MainsState::absent,15100,true,true).status==MonitorStatus::absent);
     for (auto invalid : {monitor_model(o,MainsState::absent,15101,true,true),

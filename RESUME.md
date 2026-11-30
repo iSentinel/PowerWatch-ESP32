@@ -61,3 +61,5 @@ Three-phase display model host QA: valid zero is numeric, invalid/stale is --.- 
 LCD monitor stripe renderer host QA PASS; existing boot color pattern unchanged. Explicit rendering API added, no automatic invocation. Physical orientation, colors, refresh behavior and Ukrainian localization open.
 
 Evidence docs/evidence/measurement-monitor-ci.md: worker artifact independently verified, 0c1791a target CI PASS. Monitor model and stripe renderer host QA PASS, target CI pending at observation. Continue target verification, LCD mode qualification and remaining independent integration tasks. Prior history tool blocker unresolved; no SD writes or automatic network activation.
+
+Target CI 46438413268 failed on format-truncation; fixed bounded voltage formatter and added 400 V and rounding-boundary regressions. Recheck corrected target CI before LCD qualification.
