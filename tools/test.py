@@ -120,6 +120,15 @@ def main():
                 "tests/https_adapter_test.cpp", "-o", str(adapter),
             ], cwd=ROOT, check=True)
             subprocess.run([str(adapter)], check=True)
+            mailbox = pathlib.Path(directory) / "transport_mailbox_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-pthread",
+                "-Icomponents/integration_policy/include",
+                "-Icomponents/integration_runtime/include",
+                "tests/transport_mailbox_test.cpp", "-o", str(mailbox),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(mailbox)], check=True, timeout=20)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/tls_fixture_test.py"], cwd=ROOT, check=True)

@@ -3,6 +3,7 @@
 #include "dispatch_transport.hpp"
 #include "https_transport.hpp"
 #include "clock_service.hpp"
+#include "transport_worker.hpp"
 #include <atomic>
 
 namespace powerwatch {
@@ -16,10 +17,12 @@ bool integration_offline_smoke() {
     const auto action = controller.tick({}, 0, false, false);
     const auto report = execute_dispatch(action, false, false, cancelled);
     const auto clock = start_clock(false, false);
+    const auto worker = start_transport_worker(false);
     return r.error == ESP_ERR_INVALID_STATE && r.cleanup_ok &&
            r.status == 0 && r.body_bytes == 0 &&
            action.request.action == RequestAction::none &&
            report.cleanup_ok && report.rejected && !report.transport_ok &&
-           clock == ESP_ERR_INVALID_STATE && !clock_plausible();
+           clock == ESP_ERR_INVALID_STATE && !clock_plausible() &&
+           worker == ESP_ERR_INVALID_STATE;
 }
 }
