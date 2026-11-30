@@ -38,6 +38,13 @@ def main():
             "tests/shelly_transport_test.cpp", str(obj), "-o", str(transport),
         ], cwd=ROOT, check=True)
         subprocess.run([str(transport)], check=True, timeout=10)
+        digest = pathlib.Path(tmp) / "shelly_digest_test"
+        subprocess.run([
+            "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Icomponents/shelly_rpc/include", "components/shelly_rpc/shelly_digest.cpp",
+            "tests/shelly_digest_test.cpp", "-l:libcrypto.so.3", "-o", str(digest),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(digest)], check=True, timeout=10)
 
 
 if __name__ == "__main__":
