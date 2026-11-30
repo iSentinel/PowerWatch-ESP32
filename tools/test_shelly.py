@@ -53,6 +53,15 @@ def main():
             "-o", str(runtime),
         ], cwd=ROOT, check=True)
         subprocess.run([str(runtime)], check=True, timeout=10)
+        telegram = pathlib.Path(tmp) / "bot_reply_test"
+        subprocess.run([
+            "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-I" + str(source), "-Icomponents/power_core/include",
+            "-Icomponents/telegram_policy/include",
+            "components/telegram_policy/bot_reply.cpp",
+            "tests/bot_reply_test.cpp", str(obj), "-o", str(telegram),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(telegram)], check=True, timeout=10)
 
 
 if __name__ == "__main__":

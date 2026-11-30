@@ -55,3 +55,14 @@ records must not silently initialize a new channel. CRC is not authentication.
 No credentials, storage operations or persistent cooldown in this version.
 Pending recovery requires reconciliation, not replay. A storage owner must
 atomically commit and verify the exact record before any send.
+
+## Bot API response decoder
+Use pinned SDK cJSON with a 16 KiB body limit and depth 16. Require caller
+confirmation of authenticated, complete response and cleanup. HTTP 200 must
+contain boolean ok=true and matching Message chat/message ID for the
+owned pending operation. HTTP 429 requires ok=false, matching error_code,
+description, and a positive integer retry_after; absent/malformed retry
+metadata is conservatively uncertain. Selected 4xx rejections are terminal.
+Unexpected, incomplete or contradictory responses are uncertain. No inline
+message mode, live transport, credentials or network calls. Decoder does
+not prove TLS or resource qualification; these are caller obligations.

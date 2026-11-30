@@ -79,3 +79,5 @@ Started independent 0.4.0 host message intent policy while SD history and physic
 13703bf and previous four CI PASS. Telegram 429 retry gate implemented and host-tested; no persistent cooldown or API activation.
 
 Delivery record v1 host QA PASS: 64-byte codec, CRC and schema/pending checks. No NVS write or device storage activation. Next: atomic persistence owner and persistent retry semantics.
+
+All five prior CI PASS at e42f659. Bot API reply decoder host QA with pinned cJSON PASS; target compile and actual transport pending. No live API calls.
