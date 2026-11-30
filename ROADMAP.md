@@ -35,7 +35,8 @@
 - [x] Runtime supervisor with worker bridge and host regression tests; target CI PASS (f9972a1).
 - [x] Ping reachability policy with confirmation, freshness and unknown-state handling (host QA).
 - [x] Private IPv4 ICMP packet policy and raw socket adapter implemented; host packet QA, target CI pending.
-- [ ] ICMP runtime cadence, subnet validation, hardware QA and ping-to-Telegram.
+- [x] Same-subnet private unicast admission with fresh STA IP/netmask (host QA, target CI pending).
+- [ ] ICMP runtime cadence, hardware QA and ping-to-Telegram.
 - [x] Fresh STA readiness publication and host freshness policy; target CI pending.
 - [ ] Periodic configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.

@@ -2,6 +2,7 @@
 #include "wifi_record.hpp"
 #include "wifi_policy.hpp"
 #include "network_readiness.hpp"
+#include "local_subnet.hpp"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -25,10 +26,21 @@ static wifi_config_t config{};
 static bool launched = false;
 static portMUX_TYPE readiness_lock = portMUX_INITIALIZER_UNLOCKED;
 static NetworkSnapshot readiness{};
+static IPv4 local_ip{}, local_mask{};
 
 void publish_readiness(bool online, std::uint64_t now) {
+    IPv4 ip{}, mask{};
+    esp_netif_ip_info_t info{};
+    online = online && netif && esp_netif_get_ip_info(netif, &info) == ESP_OK &&
+             info.ip.addr != 0;
+    if (online) {
+        std::memcpy(ip.data(), &info.ip.addr, ip.size());
+        std::memcpy(mask.data(), &info.netmask.addr, mask.size());
+    }
     portENTER_CRITICAL(&readiness_lock);
     readiness = {online, now};
+    local_ip = ip;
+    local_mask = mask;
     portEXIT_CRITICAL(&readiness_lock);
 }
 
@@ -199,6 +211,15 @@ bool station_ready() {
     const auto snapshot = readiness;
     portEXIT_CRITICAL(&readiness_lock);
     return network_ready(snapshot, now_ms());
+}
+
+bool station_local_target(const std::array<std::uint8_t, 4>& target) {
+    portENTER_CRITICAL(&readiness_lock);
+    const auto snapshot = readiness;
+    const auto ip = local_ip;
+    const auto mask = local_mask;
+    portEXIT_CRITICAL(&readiness_lock);
+    return network_ready(snapshot, now_ms()) && local_unicast(target, ip, mask);
 }
 
 esp_err_t start_station_if_configured(SettingsState state) {

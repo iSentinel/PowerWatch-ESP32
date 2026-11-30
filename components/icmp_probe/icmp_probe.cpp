@@ -12,14 +12,14 @@ namespace powerwatch {
 namespace {
 constexpr std::int64_t budget_us = 1000000;
 
-bool admitted(const std::atomic_bool& cancel) {
-    return !cancel.load() && station_ready();
+bool admitted(const IPv4& target, const std::atomic_bool& cancel) {
+    return !cancel.load() && station_local_target(target);
 }
 
 PingSample receive_reply(int fd, const IPv4& target, const EchoPacket& packet,
                          const std::atomic_bool& cancel, std::int64_t start) {
     std::array<std::uint8_t, 128> buffer{};
-    while (admitted(cancel)) {
+    while (admitted(target, cancel)) {
         const auto elapsed = esp_timer_get_time() - start;
         if (elapsed >= budget_us) return PingSample::timeout;
         fd_set readers;
@@ -37,7 +37,7 @@ PingSample receive_reply(int fd, const IPv4& target, const EchoPacket& packet,
             if (errno == EAGAIN || errno == EWOULDBLOCK) continue;
             return PingSample::local_error;
         }
-        if (!admitted(cancel)) return PingSample::local_error;
+        if (!admitted(target, cancel)) return PingSample::local_error;
         if (esp_timer_get_time() - start >= budget_us) return PingSample::timeout;
         if (length == sizeof(source) && source.sin_family == AF_INET &&
             std::memcmp(&source.sin_addr.s_addr, target.data(), target.size()) == 0 &&
@@ -49,7 +49,7 @@ PingSample receive_reply(int fd, const IPv4& target, const EchoPacket& packet,
 
 PingSample send_probe(int fd, const IPv4& target,
                       const std::atomic_bool& cancel) {
-    if (fd >= FD_SETSIZE || fcntl(fd, F_SETFL, O_NONBLOCK) < 0 || !admitted(cancel))
+    if (fd >= FD_SETSIZE || fcntl(fd, F_SETFL, O_NONBLOCK) < 0 || !admitted(target, cancel))
         return PingSample::local_error;
     sockaddr_in address{};
     address.sin_family = AF_INET;
@@ -66,11 +66,11 @@ PingSample send_probe(int fd, const IPv4& target,
 
 ProbeResult probe_icmp(const IPv4& target, bool opt_in,
                        const std::atomic_bool& cancel) {
-    if (!opt_in || !private_target(target) || !admitted(cancel)) return {};
+    if (!opt_in || !private_target(target) || !admitted(target, cancel)) return {};
     const int fd = socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
     if (fd < 0) return {};
     auto sample = send_probe(fd, target, cancel);
-    if (!admitted(cancel)) sample = PingSample::local_error;
+    if (!admitted(target, cancel)) sample = PingSample::local_error;
     const bool cleanup = close(fd) == 0;
     return {cleanup ? sample : PingSample::local_error, cleanup};
 }

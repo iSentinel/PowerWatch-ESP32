@@ -10,7 +10,7 @@ struct ProbeResult {
 };
 
 // Exclusive owner, one bounded private IPv4 echo, no DNS or public targets.
-// Caller must exclude subnet broadcasts and enforce probe cadence.
+// STA subnet admission rejects network/broadcast/self; caller enforces cadence.
 ProbeResult probe_icmp(const IPv4& target, bool opt_in,
                        const std::atomic_bool& cancel);
 }

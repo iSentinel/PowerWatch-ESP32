@@ -31,3 +31,5 @@ Ping freshness gap and local-error transition regressions fixed; 36 assertions p
 628fc5d and previous five target CI PASS. STA readiness publication implemented, host freshness tests pass; target CI pending. It is a local association/IP gate, not proof of Internet access. No live integrations.
 
 Private IPv4 ICMP packet policy and single-probe raw socket adapter added, boot admission closed. Target CI and actual hardware probe/cadence remain open. SDK esp_ping receive/send error semantics reviewed.
+
+Same-subnet ICMP admission implemented: fresh STA IP and netmask, private unicast only, no broadcast/self/off-subnet targets. Host QA PASS; target CI pending.
