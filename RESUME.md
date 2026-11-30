@@ -85,3 +85,5 @@ All five prior CI PASS at e42f659. Bot API reply decoder host QA with pinned cJS
 Delivery owner host QA PASS; simulated commit/readback before send, pending recovery and failed writes lock. Actual NVS, persistent 429 and runtime wiring open.
 
 NVS delivery adapter with mocked SDK and owner QA PASS; disabled boot smoke links decoder/adapter. Target CI pending; no device writes. Next persistent cooldown and physical NVS acceptance.
+
+Decoder CI and exact artifact verified at 0c19439; see docs/evidence/telegram-delivery-ci.md. NVS adapter and delivery owner host QA PASS. Latest target CI pending at observation. Persistent cooldown and reconciliation remain open. No physical writes or live messages.

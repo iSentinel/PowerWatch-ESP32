@@ -65,7 +65,7 @@
 - [x] Logical delivery transaction, scoped identity, pending attempt and reconciliation policy (host QA).
 - [x] Host-only 429 cooldown, conservative retry budget and ambiguous-response lock.
 - [x] Versioned 64-byte delivery state codec with CRC32 and pending operation recovery (host QA).
-- [x] Bot API response decoder with real SDK cJSON host QA; target compile pending.
+- [x] Bot API response decoder with real SDK cJSON host QA and target CI PASS (0c19439).
 - [x] Storage-independent exclusive delivery owner and simulated atomic commit/readback/crash QA.
 - [x] Explicit NVS delivery adapter and mocked commit/readback QA; target compile pending.
 - [ ] Physical NVS power-loss qualification, initialization and reconciliation, persistent cooldown, rotation and single-writer runtime wiring; authenticated HTTPS transport.
