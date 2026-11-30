@@ -18,3 +18,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46459689068
 - No real Telegram messages, tokens, new device configuration or physical qualification. Request encoder and projection are host-tested header code, not an active target sender.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46521138126
+
+## Mock chain and manual POST adapter
+- b314b04, 8f14662f0188e6e8e2a0ab39d6642ab4cba706fd, 5849cf4: CI PASS.
+- 8f14662f0188e6e8e2a0ab39d6642ab4cba706fd, run 46521926656: diagnostic artifact independently verified, application 1097744 bytes, SHA256 3a7686f8a1c7f0c65c948e0bf8d86dc0632d32f740f072d090580aecd75bb684. Verification scratch removed. Text projection was host-tested header code, not an active sender in this artifact.
+- ba5f8bc: host integration QA with SDK cJSON, mock POST, persisted pending record, volatile dedup, rotation, ambiguous response and 429.
+- 628c011: both host suites PASS, SDK mock manual POST adapter and disabled linked admission smoke. Target qualification must be confirmed separately. No live credentials, external requests or physical acceptance.
+- Initial POST response framing intentionally rejects chunked and unknown-length bodies; cooperative budget and SDK secret-log handling require hardware qualification.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46521926656
