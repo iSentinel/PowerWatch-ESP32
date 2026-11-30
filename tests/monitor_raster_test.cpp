@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdio>
+#include <string_view>
+#include <utility>
 
 using namespace powerwatch;
 using namespace powerwatch::geek;
@@ -31,5 +33,26 @@ int main() {
     auto stale=monitor_model(o,MainsState::partial,20000,true,true);
     assert(render_monitor_band(stale,32,8,unknown.data(),count));
     assert(partial!=unknown);
-    std::puts("Monitor raster: PASS (all 30 bands, guard words, bounds, state distinction)");
+    // Check that each localized status letter is visible at its expected position.
+    // Word spaces are deliberately skipped.
+    for (auto item : {std::pair{MonitorStatus::present,U"Є СВІТЛО"},
+                      std::pair{MonitorStatus::partial,U"ЧАСТКОВО"},
+                      std::pair{MonitorStatus::absent,U"НЕМАЄ"},
+                      std::pair{MonitorStatus::pending,U"ОЧІКУЄ"},
+                      std::pair{MonitorStatus::unknown,U"НЕВІДОМО"}}) {
+        model.status=item.first;
+        const std::u32string_view label(item.second);
+        for (std::size_t k=0;k<label.size();++k) {
+            if (label[k]==U' ') continue;
+            bool visible=false;
+            for (int y : {30,38}) {
+                assert(render_monitor_band(model,y,8,data.data()+1,count));
+                for (int r=0;r<8;++r)
+                    for (int x=8+12*static_cast<int>(k);x<18+12*static_cast<int>(k);++x)
+                        visible=visible || data[1+r*monitor_width+x]!=0x0841;
+            }
+            assert(visible);
+        }
+    }
+    std::puts("Monitor raster: PASS (30 bands, guards, bounds, 5 localized statuses)");
 }

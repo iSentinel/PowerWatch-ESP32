@@ -65,3 +65,5 @@ Evidence docs/evidence/measurement-monitor-ci.md: worker artifact independently 
 Target CI 46438413268 failed on format-truncation; fixed bounded voltage formatter and added 400 V and rounding-boundary regressions. Recheck corrected target CI before LCD qualification.
 
 f0ea75c corrected target CI and artifact independently verified. Button-controlled monitor/diagnostic mode and refresh policy implemented; physical board not touched. Prior MicroSD tool blocker remains open.
+
+Initial Ukrainian LCD labels and original Cyrillic bitmap glyphs implemented; host raster checks cover visible glyphs in all five states. Target CI and visual hardware acceptance pending.
