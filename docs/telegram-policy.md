@@ -30,3 +30,16 @@ network access. A confirmed absent-to-present edge can then rotate the message.
 A reboot, skipped event or unknown delivery requires explicit reconciliation.
 The host fixture simulates persistence only; no NVS codec, writer, actual
 network call, automatic recovery or live channel is implemented.
+
+## Rate-limit gate
+Bot API reference: https://core.telegram.org/bots/api#responseparameters
+A verified HTTP 429 with valid Bot API rejection may use parameters.retry_after
+(seconds). Development defaults: at least 60 s between completed attempts,
+respect any longer server delay, and latch after three consecutive rate-limit
+rejections. Missing retry_after uses the minimum only when rejection itself
+is proven; malformed/unverified or ambiguous replies must not be classified
+as proven rejection. Permanent or uncertain outcomes latch the gate. Clock
+regression or unrepresentable deadlines fail closed. These defaults are
+provisional. The gate is boot-local, not a persistent cooldown or an API
+decoder. Reboot must not bypass a real server delay; persisted recovery and
+single-writer integration remain open.

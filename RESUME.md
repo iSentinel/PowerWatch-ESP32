@@ -75,3 +75,5 @@ Main-loop resource diagnostics added: internal/PSRAM heap, main task stack water
 Started independent 0.4.0 host message intent policy while SD history and physical acceptance remain blocked/open. No Telegram API, persistence, automatic delivery, token or production changes.
 
 234cfe4 target CI and independent artifact PASS, app 1087360 bytes. Telegram delivery transaction model host QA added: explicit initialization, chat/boot scope, pending attempt, settle/reconcile. No actual persistence or API traffic.
+
+13703bf and previous four CI PASS. Telegram 429 retry gate implemented and host-tested; no persistent cooldown or API activation.
