@@ -9,7 +9,9 @@
 - [ ] Board backup/recovery and serial boot acceptance.
 - [x] LCD diagnostic and button debounce implementation and target compile.
 - [ ] Physical LCD/button acceptance.
-- [ ] SD metadata probe and read-only NVS schema probe implemented; compile and physical acceptance pending.
+- [x] SD metadata/NVS schema probes and target compile (a639d4a; docs/evidence/storage-ci.md).
+- [x] CI artifact verification and independent download verification (a962de3).
+- [ ] Physical SD/NVS acceptance.
 - [x] Pure Wi-Fi connection policy (disabled default, bounded timeout/backoff, stale attempt rejection).
 - [ ] ESP-IDF Wi-Fi adapter, authenticated local onboarding, persistence and resource diagnostics.
 
