@@ -57,3 +57,5 @@ Digest transport target CI and exact artifact PASS at 7ddcde0; docs/evidence/she
 dd53b20 worker target CI and independent artifact PASS. Volatile supply-event publication added and host-tested, including loss of admission and expired samples. History implementation remains open; previous blocked history write was not retried.
 
 Three-phase display model host QA: valid zero is numeric, invalid/stale is --.- V, contradictory raw/confirmed state is pending. No LCD rendering or automatic monitor mode yet. Previous MicroSD blocker remains open.
+
+LCD monitor stripe renderer host QA PASS; existing boot color pattern unchanged. Explicit rendering API added, no automatic invocation. Physical orientation, colors, refresh behavior and Ukrainian localization open.

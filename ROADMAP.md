@@ -53,7 +53,8 @@
 - [x] Conservative outage transition and baseline policy with host QA.
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host QA).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).
-- [ ] LCD monitor rendering and physical display qualification.
+- [x] LCD stripe monitor renderer and explicit display adapter (host QA, target CI pending).
+- [ ] Monitor mode activation, physical LCD acceptance and Ukrainian localization.
 - [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 
 ## 0.4.0 — Telegram

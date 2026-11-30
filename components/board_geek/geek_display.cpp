@@ -1,5 +1,6 @@
 #include "geek_display.hpp"
 #include "board.hpp"
+#include "monitor_raster.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -20,6 +21,7 @@ constexpr auto bus = SPI2_HOST;
 constexpr int rows = 8;
 constexpr int width = board::lcd_width;
 constexpr int height = board::lcd_height;
+static_assert(width == monitor_width && height == monitor_height && rows == monitor_band_rows);
 DMA_ATTR static std::uint16_t pixels[width * rows];
 static StaticSemaphore_t done_storage;
 static SemaphoreHandle_t done = nullptr;
@@ -115,6 +117,21 @@ esp_err_t display_pattern() {
         }
     }
     return backlight_set(true);
+}
+
+esp_err_t display_monitor(const MonitorModel& model) {
+    if (!ready) return ESP_ERR_INVALID_STATE;
+    for (int y = 0; y < height; y += rows) {
+        const int count = std::min(rows, height-y);
+        if (!render_monitor_band(model,y,count,pixels,width*rows))
+            return ESP_ERR_INVALID_ARG;
+        const auto result = esp_lcd_panel_draw_bitmap(panel,0,y,width,y+count,pixels);
+        if (result != ESP_OK || xSemaphoreTake(done,pdMS_TO_TICKS(500)) != pdTRUE) {
+            ready = false;
+            return result == ESP_OK ? ESP_ERR_TIMEOUT : result;
+        }
+    }
+    return ESP_OK;
 }
 
 esp_err_t button_init() {
