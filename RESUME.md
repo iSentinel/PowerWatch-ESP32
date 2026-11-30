@@ -69,3 +69,5 @@ f0ea75c corrected target CI and artifact independently verified. Button-controll
 Initial Ukrainian LCD labels and original Cyrillic bitmap glyphs implemented; host raster checks cover visible glyphs in all five states. Target CI and visual hardware acceptance pending.
 
 456da8a and 7d82984 target CI PASS; exact 456da8a artifact verified, app 1086896 bytes. LCD-M01..M10 acceptance matrix published, physical acceptance pending. No new SD history or live integrations.
+
+Main-loop resource diagnostics added: internal/PSRAM heap, main task stack watermark, 60 s cadence and debug-only render duration. Host QA PASS; target CI and hardware measurements pending.

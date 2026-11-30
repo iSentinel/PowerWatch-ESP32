@@ -42,3 +42,13 @@ Preserve the original private flash backup. Use an unconfigured board.
 Record commit, checksum, board revision, each result, photographs and sanitized
 serial diagnostics. These tests do not qualify live voltage, TLS or Wi-Fi.
 Do not force another DMA transfer after a timeout.
+
+## Resource diagnostics
+Builds including the resource diagnostic increment emit pw_resources at entry
+to the main loop and every 60 s. Record internal free/minimum/largest block,
+PSRAM free/largest block and main-task stack high-water mark (ESP-IDF bytes).
+Capture a baseline, after 20 screen switches, and after an idle 10-minute run.
+Debug logging can report monitor render time in microseconds; it is not
+enabled by default. Do not enable verbose HTTP/SDK logs with live secrets.
+No acceptance threshold is declared until actual hardware data is collected.
+These are main-task/heap observations, not separate worker stack measurements.

@@ -1,5 +1,6 @@
 #include "board.hpp"
 #include "monitor_controls.hpp"
+#include "diagnostic_cadence.hpp"
 #include "geek_display.hpp"
 #include "monitor_model.hpp"
 #include "geek_storage.hpp"
@@ -20,14 +21,29 @@
 #include "esp_system.h"
 
 namespace {
+void log_resources() {
+    constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    constexpr auto external = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+    ESP_LOGI("pw_resources",
+        "internal_free=%u internal_min=%u internal_largest=%u psram_free=%u psram_largest=%u main_stack_min=%u",
+        static_cast<unsigned>(heap_caps_get_free_size(internal)),
+        static_cast<unsigned>(heap_caps_get_minimum_free_size(internal)),
+        static_cast<unsigned>(heap_caps_get_largest_free_block(internal)),
+        static_cast<unsigned>(heap_caps_get_free_size(external)),
+        static_cast<unsigned>(heap_caps_get_largest_free_block(external)),
+        static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+}
+
 void monitor_loop() {
     using namespace powerwatch;
     using namespace powerwatch::geek;
     MonitorControls controls;
     MonitorRefresh refresh;
+    DiagnosticCadence diagnostics(60000);
     bool lit = true, monitoring = false;
     for (;;) {
         const auto now = static_cast<std::uint64_t>(esp_timer_get_time()/1000);
+        if (diagnostics.due(now)) log_resources();
         const auto action = controls.update(button_pressed(),now);
         esp_err_t rc = ESP_OK;
         if (action == MonitorAction::backlight) {
@@ -47,8 +63,13 @@ void monitor_loop() {
             const auto model = monitor_model(sample.observation,sample.state,time,
                                              !sample.locked,station_ready());
             if (refresh.due(model,time)) {
+                const auto started = esp_timer_get_time();
                 rc = display_monitor(model);
-                if (rc == ESP_OK) refresh.displayed(model,time);
+                if (rc == ESP_OK) {
+                    refresh.displayed(model,time);
+                    ESP_LOGD("pw_resources", "monitor_render_us=%lld",
+                        static_cast<long long>(esp_timer_get_time()-started));
+                }
             }
         }
         if (rc == ESP_OK && lit && action == MonitorAction::backlight)

@@ -17,7 +17,8 @@
 - [ ] Physical STA/DHCP/reconnect qualification.
 - [x] Versioned single-blob Wi-Fi settings and private offline NVS image generator (host QA).
 - [x] Real SDK synthetic NVS generator fixture (54f64b6).
-- [ ] Physical provisioning, authenticated device-side onboarding and resource diagnostics.
+- [x] Main-loop serial resource diagnostics and bounded cadence (host QA, target CI pending).
+- [ ] Physical provisioning, authenticated device-side onboarding and hardware resource qualification.
 
 ## 0.2.0 — Independent monitoring integrations
 - [x] Host-only single-owner service scheduling policy, independent retry/backoff and cancellation gate.

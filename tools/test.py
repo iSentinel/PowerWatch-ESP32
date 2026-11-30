@@ -61,6 +61,13 @@ def main():
                 "tests/monitor_controls_test.cpp", "-o", str(controls),
             ], cwd=ROOT, check=True)
             subprocess.run([str(controls)], check=True)
+            diagnostics = pathlib.Path(directory) / "diagnostic_cadence_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "tests/diagnostic_cadence_test.cpp", "-o", str(diagnostics),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(diagnostics)], check=True)
             button = pathlib.Path(directory) / "button_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
