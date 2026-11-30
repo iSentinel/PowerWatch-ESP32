@@ -45,6 +45,14 @@ def main():
             "tests/shelly_digest_test.cpp", "-l:libcrypto.so.3", "-o", str(digest),
         ], cwd=ROOT, check=True)
         subprocess.run([str(digest)], check=True, timeout=10)
+        runtime = pathlib.Path(tmp) / "measurement_runtime_test"
+        subprocess.run([
+            "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Icomponents/shelly_rpc/include", "-Icomponents/power_core/include",
+            "components/power_core/power_state.cpp", "tests/measurement_runtime_test.cpp",
+            "-o", str(runtime),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(runtime)], check=True, timeout=10)
 
 
 if __name__ == "__main__":

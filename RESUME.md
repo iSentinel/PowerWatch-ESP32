@@ -49,3 +49,5 @@ Initial fixed read-only Shelly GET transport implemented and tested with mocked 
 Ping Worker and Shelly decoder target CI/independent artifact PASS (7bf2f64, 2043cd5); latest verified app 1073872 bytes. Evidence: docs/evidence/ping-shelly-ci.md. Shelly transport host/mock QA PASS, target CI pending at observation. Next: verify CI, authenticated RPC and periodic ownership, then observation history. No physical boot or live network requests.
 
 SHA-256 Digest challenge/response and fixed transport wiring host/mock QA PASS. Target CI and real Shelly authentication remain open. Next periodic measurement ownership, state snapshots and SD history.
+
+Periodic Shelly worker/measurement runtime host QA PASS; target CI pending. Worker needs explicit admission and Digest configuration, no live activation or event journal. Next: verify target build, event persistence/SD history, configuration and physical meter QA.
