@@ -10,6 +10,10 @@
 #include "wifi_station.hpp"
 #include "integration_runtime.hpp"
 #include "hybrid_display.hpp"
+#include "local_hybrid.hpp"
+#include "hybrid_nvs.hpp"
+#include "ping_worker.hpp"
+#include "sdkconfig.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -38,7 +42,7 @@ void log_resources() {
         static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
 }
 
-void monitor_loop() {
+void monitor_loop(powerwatch::LocalHybrid& local) {
     using namespace powerwatch;
     using namespace powerwatch::geek;
     MonitorControls controls;
@@ -48,6 +52,10 @@ void monitor_loop() {
     for (;;) {
         const auto now = static_cast<std::uint64_t>(esp_timer_get_time()/1000);
         if (diagnostics.due(now)) log_resources();
+        const auto before=local.state();
+        const auto after=step_local_hybrid(local);
+        if (before!=after) ESP_LOGI("powerwatch","local_hybrid_state=%d",
+                                   static_cast<int>(after));
         const auto action = controls.update(button_pressed(),now);
         esp_err_t rc = ESP_OK;
         if (action == MonitorAction::backlight) {
@@ -62,10 +70,16 @@ void monitor_loop() {
         if (rc == ESP_OK && lit && action == MonitorAction::backlight && !monitoring)
             rc = display_pattern();
         if (rc == ESP_OK && lit && monitoring) {
-            const auto sample = shelly_worker_snapshot();
+            const auto bound = bound_shelly_snapshot();
+            const auto pair = paired_ping_snapshot();
+            const auto sample = bound.snapshot;
             const auto time = static_cast<std::uint64_t>(esp_timer_get_time()/1000);
-            const auto model = monitor_model(sample.observation,sample.state,time,
-                                             !sample.locked,station_ready());
+            const auto config=local.config();
+            const auto model = config.enabled ?
+                hybrid_display_model(config,bound,pair,time,station_ready()) :
+                monitor_model(sample.observation,sample.state,time,
+                              local.state()!=LocalHybridState::locked &&
+                              !sample.locked,station_ready());
             if (refresh.due(model,time)) {
                 const auto started = esp_timer_get_time();
                 rc = display_monitor(model);
@@ -171,5 +185,12 @@ extern "C" void app_main() {
     }
     const auto wifi = powerwatch::start_station_if_configured(settings.state);
     if (wifi != ESP_OK) ESP_LOGW(tag, "STA configuration rejected: %s", esp_err_to_name(wifi));
-    monitor_loop();
+    powerwatch::LocalHybrid local;
+#if defined(CONFIG_POWERWATCH_LOCAL_HYBRID) && CONFIG_POWERWATCH_LOCAL_HYBRID
+    powerwatch::HybridProfile profile{};
+    if (settings.state==powerwatch::SettingsState::supported &&
+        wifi==ESP_OK && powerwatch::load_hybrid_profile(true,profile))
+        local.configure(profile,true);
+#endif
+    monitor_loop(local);
 }

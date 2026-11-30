@@ -321,6 +321,18 @@ def main():
                 "tests/shelly_profile_test.cpp", "-o", str(credentials),
             ], cwd=ROOT, check=True)
             subprocess.run([str(credentials)], check=True)
+            local = pathlib.Path(directory) / "local_hybrid_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/integration_policy/include",
+                "-Icomponents/integration_runtime/include",
+                "components/shelly_rpc/shelly_profile.cpp",
+                "components/shelly_rpc/shelly_digest.cpp",
+                "tests/local_hybrid_test.cpp", "-o", str(local),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(local)], check=True)
             hybrid_runtime = pathlib.Path(directory) / "hybrid_supervisor_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

@@ -109,3 +109,5 @@ Hybrid binding 1a717a7 independent target artifact PASS; see docs/evidence/hybri
 52d0873 supervisor firmware independently verified, evidence updated. f8525d4 private offline provisioning and 4b9fe95 hybrid LCD host QA PASS. Next: configured worker lifecycle and separate Shelly credentials; check target CI.
 
 9d25b1a and prior five CI PASS. Shelly Digest profile codec, read-only NVS and combined private image support; host QA. No real secrets or NVS access. Next explicit local worker admission and main UI binding. Remove only own disposable scratch files; preserve QA evidence, backups and private data.
+
+Local Hybrid lifecycle and explicit CONFIG_POWERWATCH_LOCAL_HYBRID (default n) main-loop/LCD wiring host QA PASS. Partial startup locks lifecycle; an already-started worker may continue until reboot. External services remain disabled. Target CI and physical qualification pending.

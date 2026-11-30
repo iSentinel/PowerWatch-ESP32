@@ -98,3 +98,16 @@ pw_shelly/profile rejects wrong target, malformed or missing records.
 RAM buffers are cleared on failure/destruction. This does not provide
 encryption at rest or guarantee secure erasure of flash. Never upload the
 combined private image. No automatic worker startup.
+
+## Development local activation
+CONFIG_POWERWATCH_LOCAL_HYBRID defaults to n. A separately built opt-in
+firmware can load the profile after supported settings and admitted STA
+startup, then waits for both private same-subnet targets. Only after
+valid IP-bound credentials does it start paired ICMP and Shelly RPC.
+It uses the same hybrid LCD projection. The owner is boot-lifetime;
+a partial startup failure latches it and suppresses the hybrid display,
+but any already-started worker may continue until reboot. No automatic
+retry of task creation and no external Healthchecks/SNTP/Telegram.
+The default CI artifact keeps local hybrid disabled; the opt-in
+configuration must be built and separately qualified before hardware
+testing.

@@ -1,0 +1,12 @@
+menu "PowerWatch development options"
+
+config POWERWATCH_LOCAL_HYBRID
+    bool "Enable explicitly provisioned local Hybrid Monitor"
+    default n
+    help
+        Development hardware qualification only. Requires supported settings,
+        a valid hybrid NVS profile and matching Shelly Digest credentials.
+        Starts local ICMP and read-only RPC only. Does not start external
+        Healthchecks, Telegram or SNTP. Keep disabled for offline QA.
+
+endmenu

@@ -58,7 +58,8 @@
 - [x] Hybrid supervisor periodic-step API, dedicated HTTPS worker bridge, host and target CI PASS (52d0873).
 - [x] Combined private Wi-Fi/Hybrid offline NVS generator, Python/C++ byte compatibility and host/SDK CI PASS (f8525d4).
 - [x] IP-bound Shelly Digest credential profile and private combined image support (host/mock QA).
-- [ ] Periodic task admission/activation, trusted time qualification and physical outage tests.
+- [x] Explicit default-off local hybrid lifecycle, NVS/STA admission and configured LCD wiring (host QA).
+- [ ] External Healthchecks periodic activation, trusted time qualification and physical outage tests.
 - [x] Conservative outage transition and baseline policy with host QA.
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).
@@ -66,7 +67,7 @@
 - [x] Button-controlled diagnostic/monitor mode and change-only refresh (host and target CI PASS, 7d82984).
 - [x] Compact Ukrainian monitor labels/glyphs, host raster QA and target CI PASS; independent artifact verified (456da8a).
 - [x] Hybrid LCD projection and separate Ukrainian suspected-outage state (host and target CI PASS, 4b9fe95).
-- [ ] Wire configured hybrid mode into main UI and perform physical LCD acceptance.
+- [ ] Configured hybrid-mode target CI and physical LCD acceptance.
 - [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 
 ## 0.4.0 — Telegram
