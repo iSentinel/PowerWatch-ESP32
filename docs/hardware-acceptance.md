@@ -6,7 +6,7 @@ Status: pending physical owner acceptance. Use only a positively identified GEEK
 1. Record physical model and revision, current firmware version if available.
 2. Confirm USB serial identity by unplug/replug on the intended computer.
 3. Save the current 16 MiB flash image privately, verify checksum, and confirm recovery procedure. Do not commit backups or NVS contents: they may contain Wi-Fi/API secrets.
-4. Check the exact successful CI commit and firmware artifact hashes.
+4. Download the exact successful GitHub Actions QA artifact. From the repository, run `python3 tools/verify_qa_firmware.py /path/to/extracted-artifact --commit <full-40-character-sha>`. This validates hashes and flash layout, not cryptographic signing. Confirm the commit against the trusted GitHub run.
 5. Do not enable flash encryption, secure boot, eFuse changes, or erase-all in development.
 
 ## Foundation boot acceptance
