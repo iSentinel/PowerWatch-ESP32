@@ -37,5 +37,10 @@ int main() {
     assert(gap.observe(PingSample::reply, 90005) == PingChange::reachable);
     assert(gap.observe(PingSample::timeout, 180006) == PingChange::unknown);
     assert(gap.state() == PingState::unknown);
-    std::puts("Ping policy: PASS (31 assertions; no network traffic)");
+    assert(gap.observe(PingSample::reply, 180007) == PingChange::none);
+    assert(gap.observe(PingSample::reply, 180008) == PingChange::none);
+    assert(gap.observe(PingSample::reply, 180009) == PingChange::reachable);
+    assert(gap.observe(PingSample::local_error, 270010) == PingChange::unknown);
+    assert(gap.state() == PingState::unknown);
+    std::puts("Ping policy: PASS (36 assertions; no network traffic)");
 }

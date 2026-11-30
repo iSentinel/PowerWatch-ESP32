@@ -18,7 +18,10 @@ public:
                                 ? invalidate() : PingChange::none;
         seen_ = true;
         last_ = now;
-        if (sample == PingSample::local_error) return invalidate();
+        if (sample == PingSample::local_error) {
+            const auto change = invalidate();
+            return gap_change != PingChange::none ? gap_change : change;
+        }
         if (sample == PingSample::reply) {
             failures_ = 0;
             if (replies_ < confirmations) ++replies_;

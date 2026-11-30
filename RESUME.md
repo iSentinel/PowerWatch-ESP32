@@ -23,3 +23,5 @@ Linked HTTPS/clock target CI and independent artifact PASS at 672d4d0; app 10581
 Exclusive worker mailbox (9499721) and supervisor host QA PASS; no real worker startup. Continue target CI, periodic readiness and config, hardware TLS and ping.
 
 Ping reachability policy host QA PASS; ICMP transport not implemented. Three consecutive replies/timeouts required, local errors and lost network invalidate state; no inference about mains. Continue with target CI and ICMP adapter.
+
+Ping freshness gap and local-error transition regressions fixed; 36 assertions pass. Worker and supervisor code committed; check latest target CI before physical use.
