@@ -51,6 +51,8 @@
 - [x] SHA-256 Digest transport wiring, mock SDK and target CI PASS; exact artifact verified (7ddcde0).
 - [x] Single-owner measurement cadence and expiring snapshot; periodic Digest-required worker target CI and independent artifact PASS (dd53b20).
 - [ ] Real meter Digest/identity and worker hardware qualification, settings activation.
+- [x] Opt-in Shelly reachability inference and dedicated power Healthchecks signal policy (host QA).
+- [ ] Target-bound dual-probe worker (Shelly and independent backup-powered reference), freshness qualification, explicit topology setting, dedicated Healthchecks integration and physical outage tests.
 - [x] Conservative outage transition and baseline policy with host QA.
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).

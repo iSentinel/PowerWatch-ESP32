@@ -89,3 +89,5 @@ NVS delivery adapter with mocked SDK and owner QA PASS; disabled boot smoke link
 Decoder CI and exact artifact verified at 0c19439; see docs/evidence/telegram-delivery-ci.md. NVS adapter and delivery owner host QA PASS. Latest target CI pending at observation. Persistent cooldown and reconciliation remain open. No physical writes or live messages.
 
 8ef8a73 target CI PASS. Persistent cooldown v2 and atomic verified 429 settlement host QA PASS; no migration, no live storage. Boot-scope reconciliation and physical power-loss qualification remain open.
+
+Owner requested Shelly reachability as a power signal. Added opt-in separate suspected-outage policy and dedicated Healthchecks signal mapping, host QA. Dual-target probing, topology configuration and hardware validation open. No live traffic.
