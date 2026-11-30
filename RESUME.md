@@ -73,3 +73,5 @@ Initial Ukrainian LCD labels and original Cyrillic bitmap glyphs implemented; ho
 Main-loop resource diagnostics added: internal/PSRAM heap, main task stack watermark, 60 s cadence and debug-only render duration. Host QA PASS; target CI and hardware measurements pending.
 
 Started independent 0.4.0 host message intent policy while SD history and physical acceptance remain blocked/open. No Telegram API, persistence, automatic delivery, token or production changes.
+
+234cfe4 target CI and independent artifact PASS, app 1087360 bytes. Telegram delivery transaction model host QA added: explicit initialization, chat/boot scope, pending attempt, settle/reconcile. No actual persistence or API traffic.

@@ -17,7 +17,7 @@
 - [ ] Physical STA/DHCP/reconnect qualification.
 - [x] Versioned single-blob Wi-Fi settings and private offline NVS image generator (host QA).
 - [x] Real SDK synthetic NVS generator fixture (54f64b6).
-- [x] Main-loop serial resource diagnostics and bounded cadence (host QA, target CI pending).
+- [x] Main-loop serial resource diagnostics and bounded cadence (host and target CI PASS, artifact verified at 234cfe4).
 - [ ] Physical provisioning, authenticated device-side onboarding and hardware resource qualification.
 
 ## 0.2.0 — Independent monitoring integrations
@@ -62,7 +62,8 @@
 
 ## 0.4.0 — Telegram
 - [x] Host-only message intent policy: confirmed return, edit/create, sequence gaps and uncertain delivery.
-- [ ] Durable message identity, retry/429, rotation and single-writer ownership.
+- [x] Logical delivery transaction, scoped identity, pending attempt and reconciliation policy (host QA).
+- [ ] Atomic persistent storage, retry/429, rotation and single-writer runtime ownership.
 
 ## 0.5.0 — V5 graphics
 - [ ] Streaming/indexed PNG, bounded memory, Ukrainian fonts, golden-image tests.

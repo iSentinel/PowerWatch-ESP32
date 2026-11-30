@@ -18,3 +18,15 @@ An unknown identity is not proof that no message exists; initial create
 requires an explicitly initialized new channel state. This is not yet a
 durable protocol, Telegram client or working integration. No API traffic,
 tokens or production changes.
+
+## Delivery transaction model
+The pure planner requires explicit initialized chat and boot scope. It returns
+a proposed next state, not permission to send before successful atomic
+persistence. A pending operation survives an ambiguous result and requires
+reconciliation; a stale attempt or mismatched chat/message cannot acknowledge
+it. Proven rejection clears pending without consuming the supply sequence.
+A confirmed nonpublishing state can advance the acknowledged event without
+network access. A confirmed absent-to-present edge can then rotate the message.
+A reboot, skipped event or unknown delivery requires explicit reconciliation.
+The host fixture simulates persistence only; no NVS codec, writer, actual
+network call, automatic recovery or live channel is implemented.

@@ -1,0 +1,93 @@
+#pragma once
+#include "message_policy.hpp"
+#include <limits>
+
+namespace powerwatch {
+// Logical state only. Storage must atomically persist the entire record.
+// IDs are scoped to a configured chat and boot session; no implicit reset.
+struct DeliveryState {
+    std::int64_t chat_id = 0;
+    std::int64_t message_id = 0;
+    std::uint64_t boot_id = 0, acknowledged = 0, attempt = 0;
+    std::uint64_t pending_sequence = 0;
+    MessageIntent pending = MessageIntent::none;
+    bool initialized = false;
+};
+
+enum class DeliveryAction { none, persist_ack, persist_then_send, reconcile };
+struct DeliveryPlan {
+    DeliveryAction action = DeliveryAction::none;
+    DeliveryState next{};
+};
+
+constexpr bool delivery_valid(const DeliveryState& s) {
+    if (!s.initialized || !s.chat_id || !s.boot_id || s.message_id < 0)
+        return false;
+    if (s.pending == MessageIntent::none) return s.pending_sequence == 0;
+    return (s.pending == MessageIntent::create || s.pending == MessageIntent::edit) &&
+           s.attempt != 0 && s.pending_sequence != 0 &&
+           s.pending_sequence >= s.acknowledged &&
+           s.pending_sequence - s.acknowledged <= 1 &&
+           (s.pending != MessageIntent::edit || s.message_id > 0);
+}
+
+inline DeliveryPlan plan_delivery(const DeliveryState& s, MessageContext context,
+                                  std::uint64_t boot_id, std::int64_t chat_id) {
+    DeliveryPlan plan{DeliveryAction::none,s};
+    if (!context.admitted) return plan;
+    if (!delivery_valid(s) || s.boot_id != boot_id || s.chat_id != chat_id ||
+        s.pending != MessageIntent::none || context.delivery_uncertain ||
+        context.event_sequence < s.acknowledged ||
+        context.event_sequence - s.acknowledged > 1) {
+        plan.action=DeliveryAction::reconcile;
+        return plan;
+    }
+    if (context.event_sequence == 0) return plan;
+    if (context.current != MainsState::present && context.observation_fresh &&
+        context.event_sequence > s.acknowledged &&
+        context.event.current == context.current &&
+        (context.event.change == SupplyChange::baseline ||
+         context.event.change == SupplyChange::transition) &&
+        !context.event.continuity_lost) {
+        plan.next.acknowledged=context.event_sequence;
+        plan.action=DeliveryAction::persist_ack;
+        return plan;
+    }
+    context.previous_sequence=s.acknowledged;
+    context.identity_known=s.message_id>0;
+    const auto intent=message_intent(context);
+    if (intent==MessageIntent::reconcile ||
+        (intent!=MessageIntent::none &&
+         s.attempt==std::numeric_limits<std::uint64_t>::max())) {
+        plan.action=DeliveryAction::reconcile;
+    } else if (intent==MessageIntent::create || intent==MessageIntent::edit) {
+        plan.next.pending=intent;
+        plan.next.pending_sequence=context.event_sequence;
+        ++plan.next.attempt;
+        plan.action=DeliveryAction::persist_then_send;
+    }
+    return plan;
+}
+
+enum class DeliveryOutcome { accepted, proven_rejected, uncertain };
+
+// Only a verified reply from the owned attempt can clear pending.
+// False leaves the original pending record unchanged for reconciliation.
+inline bool settle_delivery(DeliveryState& s, std::uint64_t attempt,
+                            DeliveryOutcome outcome, std::int64_t reply_chat,
+                            std::int64_t reply_message) {
+    if (!delivery_valid(s) || s.pending==MessageIntent::none ||
+        attempt!=s.attempt || outcome==DeliveryOutcome::uncertain) return false;
+    if (outcome==DeliveryOutcome::accepted) {
+        if (reply_chat!=s.chat_id || reply_message<=0 ||
+            (s.pending==MessageIntent::edit && reply_message!=s.message_id) ||
+            (s.pending==MessageIntent::create && reply_message<=s.message_id))
+            return false;
+        s.message_id=reply_message;
+        s.acknowledged=s.pending_sequence;
+    } else if (outcome!=DeliveryOutcome::proven_rejected) return false;
+    s.pending=MessageIntent::none;
+    s.pending_sequence=0;
+    return true;
+}
+}
