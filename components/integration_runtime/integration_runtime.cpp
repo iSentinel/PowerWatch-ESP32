@@ -1,0 +1,22 @@
+#include "integration_runtime.hpp"
+#include "dispatch.hpp"
+#include "https_transport.hpp"
+#include "clock_service.hpp"
+#include <atomic>
+
+namespace powerwatch {
+bool integration_offline_smoke() {
+    // Only test reserved invalid hostname and closed network/time gates.
+    // No live service is configured or dispatched from app_main.
+    const std::atomic_bool cancelled{true};
+    const auto r = https_get("https://example.invalid/fixture", false,
+                             false, cancelled);
+    DispatchController controller;
+    const auto action = controller.tick({}, 0, false, false);
+    const auto clock = start_clock(false, false);
+    return r.error == ESP_ERR_INVALID_STATE && r.cleanup_ok &&
+           r.status == 0 && r.body_bytes == 0 &&
+           action.request.action == RequestAction::none &&
+           clock == ESP_ERR_INVALID_STATE && !clock_plausible();
+}
+}

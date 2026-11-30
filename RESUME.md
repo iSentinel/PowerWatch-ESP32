@@ -11,3 +11,5 @@ Current work: STA adapter compile and independent downloaded artifact PASS (3114
 New work: versioned Wi-Fi profile and private offline generator implemented; SDK synthetic fixture and HTTPS GET adapter CI pending. No physical provisioning, on-device authenticated writer or active external services.
 
 833cae9 target build and independent artifact verification PASS. Heartbeat endpoint, power mode, throttle and Healthchecks reply policies host-tested; not wired to live dispatch. Next: qualify SDK fixture and HTTPS build, then real local transport fixture, actual scheduler integration, authenticated provisioning and hardware acceptance.
+
+Latest: host dispatch controller PASS; SNTP/clock policy and offline linked target smoke implemented. All external services remain disabled; no hardware flash or authenticated time source. Verify current target CI and image sizes, then local fixture transport integration and physical acceptance.

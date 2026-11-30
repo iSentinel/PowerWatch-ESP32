@@ -4,6 +4,7 @@
 #include "geek_storage.hpp"
 #include "settings_probe.hpp"
 #include "wifi_station.hpp"
+#include "integration_runtime.hpp"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -34,6 +35,11 @@ extern "C" void app_main() {
     const auto state = powerwatch::classify({}, 0, 15000, 30.0F);
     ESP_LOGI(tag, "Initial state=%s; integrations disabled",
              state == powerwatch::MainsState::unknown ? "unknown" : "invalid");
+    if (!powerwatch::integration_offline_smoke()) {
+        ESP_LOGE(tag, "Offline integration admission smoke FAIL");
+        return;
+    }
+    ESP_LOGI(tag, "Offline integration admission smoke PASS");
     using namespace powerwatch::geek;
     const auto settings = powerwatch::probe_settings();
     ESP_LOGI(tag, "NVS state=%d result=%s (no automatic erase)",

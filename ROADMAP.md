@@ -24,6 +24,7 @@
 - [x] Host-only HTTPS endpoint/status/response-budget policy.
 - [x] ESP HTTPS GET adapter target compile (54f64b6); not yet live.
 - [ ] Transport runtime TLS, real deadline, cancellation, SDK log redaction and memory qualification.
+- [x] Clock plausibility policy (host QA); explicit SNTP adapter and offline boot admission smoke implemented, target CI pending.
 - [x] Host-only Healthchecks UUID endpoint/health semantics and SvitloBot opt-in/supply/heartbeat throttle policy.
 - [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
 - [ ] Healthchecks actual transport integration; custom URL; ping and ping-to-Telegram.
