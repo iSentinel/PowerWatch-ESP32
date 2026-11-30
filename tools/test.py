@@ -299,6 +299,17 @@ def main():
                 "tests/hybrid_monitor_test.cpp", "-o", str(hybrid),
             ], cwd=ROOT, check=True)
             subprocess.run([str(hybrid)], check=True)
+            profile = pathlib.Path(directory) / "hybrid_profile_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/integration_policy/include",
+                "-Icomponents/integration_runtime/include",
+                "components/integration_runtime/hybrid_nvs.cpp",
+                "tests/hybrid_profile_test.cpp", "-o", str(profile),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(profile)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/tls_fixture_test.py"], cwd=ROOT, check=True)

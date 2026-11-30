@@ -9,6 +9,7 @@
 #include "ping_worker.hpp"
 #include "shelly_worker.hpp"
 #include "hybrid_monitor.hpp"
+#include "hybrid_nvs.hpp"
 #include <atomic>
 
 namespace powerwatch {
@@ -34,7 +35,9 @@ bool integration_offline_smoke() {
     const auto ping_worker = start_ping_worker({192, 168, 1, 1}, false);
     const auto pair = start_paired_ping_worker({192,168,1,10},{192,168,1,1},false);
     const auto paired = paired_ping_snapshot();
-    const HybridConfig config{};
+    HybridProfile profile{};
+    const bool loaded = load_hybrid_profile(false,profile);
+    const auto config=profile.config();
     const auto health = hybrid_health(config,bound_shelly_snapshot(),paired,0,false);
     const auto power = power_check_settings(config,health);
     const auto clock = start_clock(false, false);
@@ -52,7 +55,7 @@ bool integration_offline_smoke() {
            pair == ESP_ERR_INVALID_STATE &&
            paired.meter_state == PingState::unknown &&
            paired.reference_state == PingState::unknown &&
-           health == ShellyHealth::unknown && !power.healthchecks &&
+           !loaded && !profile.enabled && health == ShellyHealth::unknown && !power.healthchecks &&
            clock == ESP_ERR_INVALID_STATE && !clock_plausible() &&
            worker == ESP_ERR_INVALID_STATE && !supervisor.busy() &&
            !supervisor.locked();

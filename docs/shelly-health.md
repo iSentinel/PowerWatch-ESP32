@@ -48,3 +48,15 @@ only when RPC data is unavailable and the topology requirements are met.
 The dedicated power-check settings bridge enables only Healthchecks, and
 only with a valid UUID and known signal. No periodic dispatch or persistent
 configuration is wired yet. Boot smoke exercises only disabled admission.
+
+## Persistent profile v1
+56-byte little-endian PW HC record (magic PWHC), version at byte 4,
+flags at 5 (enabled/direct mains/independent reference), zero reserved
+bytes 6–7, meter IP at 8, reference IP at 12, 36 ASCII UUID bytes at 16,
+CRC32 at 52. Disabled profile must have zero flags and payload. Enabled
+profile requires distinct private IPv4 targets and a valid UUID; topology
+flags are explicit owner attestations, not hardware detection. CRC is
+not authentication or encryption. NVS namespace pw_hybrid, key profile,
+read-only access with explicit admission. Missing/invalid records do
+not activate anything. UUID is confidential and must not be logged.
+No writer, private provisioning, auto-start or physical NVS QA yet.
