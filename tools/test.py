@@ -24,6 +24,14 @@ def main():
         try:
             subprocess.run(command, cwd=ROOT, check=True)
             subprocess.run([str(executable)], check=True)
+            outage = pathlib.Path(directory) / "outage_policy_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "components/power_core/power_state.cpp",
+                "tests/outage_policy_test.cpp", "-o", str(outage),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(outage)], check=True)
             button = pathlib.Path(directory) / "button_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

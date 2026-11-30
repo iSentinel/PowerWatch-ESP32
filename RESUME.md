@@ -41,3 +41,5 @@ Verified f942e08 firmware artifact: 1060912 bytes; see docs/evidence/network-rea
 All six previous CI passed at c2a3184. Ping Worker and expiring snapshot implemented, host QA PASS; target CI and hardware acceptance pending. No actual packets sent.
 
 Shelly EM.GetStatus decoder implemented, actual pinned SDK cJSON host fixture PASS; target CI pending. Boot uses only a synthetic response. No Shelly RPC traffic. Next: read-only transport and outage debounce.
+
+Outage transition/baseline policy host QA PASS; no fabricated transition after lost observation continuity. Next: validated Shelly GET transport and measurement ownership, hardware tests, persistence.
