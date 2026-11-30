@@ -17,7 +17,8 @@
 - [ ] Authenticated local onboarding, persistence and resource diagnostics.
 
 ## 0.2.0 — Independent monitoring integrations
-- [ ] Bounded HTTPS scheduler, certificate validation, retry/backoff, secret redaction.
+- [x] Host-only single-owner service scheduling policy, independent retry/backoff and cancellation gate.
+- [ ] ESP HTTPS transport, certificate validation, response limits and secret redaction.
 - [ ] Healthchecks.io device/health semantics; custom URL; ping and ping-to-Telegram.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 

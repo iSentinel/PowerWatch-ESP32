@@ -52,6 +52,13 @@ def main():
                 "tests/wifi_credentials_test.cpp", "-o", str(credentials),
             ], cwd=ROOT, check=True)
             subprocess.run([str(credentials)], check=True)
+            scheduler = pathlib.Path(directory) / "service_scheduler_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/integration_policy/include",
+                "tests/service_scheduler_test.cpp", "-o", str(scheduler),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(scheduler)], check=True)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
         except (OSError, subprocess.CalledProcessError) as exc:
