@@ -57,7 +57,7 @@
 - [x] Versioned hybrid profile and explicit read-only NVS adapter (host/mock and target CI PASS, 54df8e4).
 - [x] Hybrid supervisor periodic-step API, dedicated HTTPS worker bridge, host and target CI PASS (52d0873).
 - [x] Combined private Wi-Fi/Hybrid offline NVS generator, Python/C++ byte compatibility and host/SDK CI PASS (f8525d4).
-- [x] IP-bound Shelly Digest credential profile and private combined image support (host/mock QA).
+- [x] IP-bound Shelly Digest credential profile and private combined image support (host/mock and real SDK target CI PASS, cbaf174).
 - [x] Explicit default-off local hybrid lifecycle, NVS/STA admission and configured LCD wiring (host QA).
 - [ ] External Healthchecks periodic activation, trusted time qualification and physical outage tests.
 - [x] Conservative outage transition and baseline policy with host QA.
@@ -67,6 +67,7 @@
 - [x] Button-controlled diagnostic/monitor mode and change-only refresh (host and target CI PASS, 7d82984).
 - [x] Compact Ukrainian monitor labels/glyphs, host raster QA and target CI PASS; independent artifact verified (456da8a).
 - [x] Hybrid LCD projection and separate Ukrainian suspected-outage state (host and target CI PASS, 4b9fe95).
+- [x] Separate default-off and opt-in compile-only CI checks; scratch cleanup on exit (workflow implemented, run pending).
 - [ ] Configured hybrid-mode target CI and physical LCD acceptance.
 - [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 

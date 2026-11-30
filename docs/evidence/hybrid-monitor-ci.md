@@ -17,3 +17,11 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46462015171
 - No real credentials, board flash, ICMP or Healthchecks traffic. Actual configured task startup and hardware qualification remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46462978107
+
+## Local monitor development admission
+- f8525d4, 4b9fe95 and 9d25b1a: target CI PASS.
+- cbaf1748ae7af67a43f029a72d6391caa94480b0, run 46508875124: host, real SDK combined NVS fixture and target CI PASS; exact artifact independently verified. Application 1095904 bytes; SHA256 3c3795b1a7f48ea26f6875d39ae60788abc95bafed2f8ef268a53a0aebeaa59a. Temporary downloaded verification copy removed after evidence collection.
+- d713ff4: local lifecycle/default-off main-loop and LCD wiring, host QA PASS. Target CI pending at evidence collection.
+- No board flash, live credentials, actual probes or remote signals.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46508875124

@@ -24,6 +24,7 @@ jobs:
           python3 tools/test_shelly.py --cjson-dir "$IDF_PATH/components/json/cJSON"
           idf.py set-target esp32s3
           idf.py build
+          grep -qx '# CONFIG_POWERWATCH_LOCAL_HYBRID is not set' sdkconfig
           mkdir -p qa-firmware
           (cd build && cp --parents powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin ../qa-firmware/)
           cp build/flasher_args.json qa-firmware/
@@ -37,3 +38,22 @@ jobs:
           path: qa-firmware/
           if-no-files-found: error
           retention-days: 7
+
+  local-hybrid-compile:
+    runs-on: ubuntu-24.04
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile opt-in local monitor (no artifact publication)
+        shell: bash
+        run: |
+          set -e
+          . /opt/esp/idf/export.sh
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          cp sdkconfig.defaults "$work/defaults"
+          printf '\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\n' >> "$work/defaults"
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
+          grep -qx 'CONFIG_POWERWATCH_LOCAL_HYBRID=y' "$work/sdkconfig"
+          test -s "$work/build/powerwatch.bin"

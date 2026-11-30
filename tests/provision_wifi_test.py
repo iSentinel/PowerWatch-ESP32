@@ -32,6 +32,21 @@ class ProvisionTests(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 TOOL["generate"](generator, root, b"fixture")
 
+    def test_failure_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            generator = root / "fake.py"
+            generator.write_text(
+                "import pathlib, sys\n"
+                "pathlib.Path(sys.argv[3]).write_bytes(b'partial')\n"
+                "sys.exit(1)\n"
+            )
+            dest = root / "out"
+            with self.assertRaises(ValueError):
+                TOOL["generate"](generator, dest, b"fixture")
+            self.assertFalse(dest.exists())
+            self.assertTrue(generator.exists())
+
     def test_private_output(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

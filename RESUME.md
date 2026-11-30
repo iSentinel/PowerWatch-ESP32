@@ -111,3 +111,5 @@ Hybrid binding 1a717a7 independent target artifact PASS; see docs/evidence/hybri
 9d25b1a and prior five CI PASS. Shelly Digest profile codec, read-only NVS and combined private image support; host QA. No real secrets or NVS access. Next explicit local worker admission and main UI binding. Remove only own disposable scratch files; preserve QA evidence, backups and private data.
 
 Local Hybrid lifecycle and explicit CONFIG_POWERWATCH_LOCAL_HYBRID (default n) main-loop/LCD wiring host QA PASS. Partial startup locks lifecycle; an already-started worker may continue until reboot. External services remain disabled. Target CI and physical qualification pending.
+
+cbaf174 SDK and target CI PASS; independent firmware verification recorded. Added compile-only opt-in CI and default-off assertion, plus failed provision-directory cleanup. CI pending. Verification scratch removed after evidence; preserve tracked files, historical QA, backup and private data.

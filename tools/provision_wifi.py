@@ -24,44 +24,53 @@ def encode_profile(ssid, password):
     return bytes((1, 1, len(ssid), len(password))) + ssid.ljust(32, b"\0") + password.ljust(63, b"\0")
 
 
+def write_settings(source, profile, hybrid, shelly):
+    """Write the private temporary SDK CSV."""
+    with source.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerows([
+            ("key", "type", "encoding", "value"),
+            ("powerwatch", "namespace", "", ""),
+            ("schema", "data", "u32", "1"),
+            ("pw_wifi", "namespace", "", ""),
+            ("profile", "data", "hex2bin", profile.hex()),
+        ])
+        for namespace, blob in (("pw_hybrid", hybrid), ("pw_shelly", shelly)):
+            if blob is not None:
+                writer.writerows([
+                    (namespace, "namespace", "", ""),
+                    ("profile", "data", "hex2bin", blob.hex()),
+                ])
+
+
 def generate(generator, output, profile, hybrid=None, shelly=None):
-    """Generate only into a new private directory; no existing image replaced."""
+    """Generate into a new private directory; remove failed scratch output."""
     if shelly is not None and hybrid is None:
         raise ValueError("Shelly profile requires hybrid profile")
     if not generator.is_file():
         raise ValueError("ESP-IDF NVS generator not found")
     output.mkdir(mode=0o700, parents=False, exist_ok=False)
-    with tempfile.TemporaryDirectory(prefix=".nvs-", dir=output) as work:
-        source = pathlib.Path(work) / "settings.csv"
-        image = pathlib.Path(work) / "nvs.bin"
-        with source.open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.writer(stream)
-            writer.writerows([
-                ("key", "type", "encoding", "value"),
-                ("powerwatch", "namespace", "", ""),
-                ("schema", "data", "u32", "1"),
-                ("pw_wifi", "namespace", "", ""),
-                ("profile", "data", "hex2bin", profile.hex()),
-            ])
-            if hybrid is not None:
-                writer.writerows([
-                    ("pw_hybrid", "namespace", "", ""),
-                    ("profile", "data", "hex2bin", hybrid.hex()),
-                ])
-            if shelly is not None:
-                writer.writerows([
-                    ("pw_shelly", "namespace", "", ""),
-                    ("profile", "data", "hex2bin", shelly.hex()),
-                ])
-        result = subprocess.run(
-            [sys.executable, str(generator), "generate", str(source),
-             str(image), hex(NVS_SIZE)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
-        )
-        if result.returncode or not image.is_file() or image.stat().st_size != NVS_SIZE:
-            raise ValueError("NVS generator failed or returned unexpected size")
-        os.chmod(image, 0o600)
-        image.rename(output / "nvs.bin")
+    try:
+        with tempfile.TemporaryDirectory(prefix=".nvs-", dir=output) as work:
+            source = pathlib.Path(work) / "settings.csv"
+            image = pathlib.Path(work) / "nvs.bin"
+            write_settings(source, profile, hybrid, shelly)
+            result = subprocess.run(
+                [sys.executable, str(generator), "generate", str(source),
+                 str(image), hex(NVS_SIZE)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+            )
+            if result.returncode or not image.is_file() or image.stat().st_size != NVS_SIZE:
+                raise ValueError("NVS generator failed or returned unexpected size")
+            os.chmod(image, 0o600)
+            image.rename(output / "nvs.bin")
+    except BaseException:
+        # Only our newly created empty directory; never recurse over user data.
+        try:
+            output.rmdir()
+        except OSError:
+            pass
+        raise
 
 
 def main():
