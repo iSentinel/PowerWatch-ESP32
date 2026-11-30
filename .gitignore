@@ -8,3 +8,7 @@ __pycache__/
 secrets.*
 *.pem
 *.key
+
+# Private local provisioning images and flash dumps
+*.bin
+private-provisioning/

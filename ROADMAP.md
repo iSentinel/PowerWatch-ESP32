@@ -15,7 +15,8 @@
 - [x] Pure Wi-Fi connection policy (disabled default, bounded timeout/backoff, stale attempt rejection).
 - [x] ESP-IDF STA adapter and NVS opt-in reader; target compile and retained artifact verified (3114956).
 - [ ] Physical STA/DHCP/reconnect qualification.
-- [ ] Authenticated local onboarding, persistence and resource diagnostics.
+- [x] Versioned single-blob Wi-Fi settings and private offline NVS image generator (host QA).
+- [ ] Real SDK generator qualification, physical provisioning, authenticated device-side onboarding and resource diagnostics.
 
 ## 0.2.0 — Independent monitoring integrations
 - [x] Host-only single-owner service scheduling policy, independent retry/backoff and cancellation gate.

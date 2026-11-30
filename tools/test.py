@@ -52,6 +52,14 @@ def main():
                 "tests/wifi_credentials_test.cpp", "-o", str(credentials),
             ], cwd=ROOT, check=True)
             subprocess.run([str(credentials)], check=True)
+            record = pathlib.Path(directory) / "wifi_record_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "tests/wifi_record_test.cpp", "-o", str(record),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(record)], check=True)
+            subprocess.run(["python3", "tests/provision_wifi_test.py"], cwd=ROOT, check=True)
             scheduler = pathlib.Path(directory) / "service_scheduler_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

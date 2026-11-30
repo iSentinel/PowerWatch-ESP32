@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Prepare a PRIVATE fresh-device NVS image; never connect or flash a device."""
+import argparse
+import csv
+import getpass
+import os
+import pathlib
+import subprocess
+import sys
+import tempfile
+import warnings
+
+NVS_SIZE = 0x6000
+
+
+def encode_profile(ssid, password):
+    """Encode one atomic, versioned Wi-Fi blob."""
+    ssid = ssid.encode("utf-8")
+    password = password.encode("ascii")
+    if not 1 <= len(ssid) <= 32 or b"\0" in ssid:
+        raise ValueError("SSID must be 1–32 non-NUL UTF-8 bytes")
+    if not 8 <= len(password) <= 63 or any(not 32 <= b <= 126 for b in password):
+        raise ValueError("Password must be 8–63 printable ASCII bytes")
+    return bytes((1, 1, len(ssid), len(password))) + ssid.ljust(32, b"\0") + password.ljust(63, b"\0")
+
+
+def generate(generator, output, profile):
+    """Generate only into a new private directory; no existing image replaced."""
+    if not generator.is_file():
+        raise ValueError("ESP-IDF NVS generator not found")
+    output.mkdir(mode=0o700, parents=False, exist_ok=False)
+    with tempfile.TemporaryDirectory(prefix=".nvs-", dir=output) as work:
+        source = pathlib.Path(work) / "settings.csv"
+        image = pathlib.Path(work) / "nvs.bin"
+        with source.open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.writer(stream)
+            writer.writerows([
+                ("key", "type", "encoding", "value"),
+                ("powerwatch", "namespace", "", ""),
+                ("schema", "data", "u32", "1"),
+                ("pw_wifi", "namespace", "", ""),
+                ("profile", "data", "hex2bin", profile.hex()),
+            ])
+        result = subprocess.run(
+            [sys.executable, str(generator), "generate", str(source),
+             str(image), hex(NVS_SIZE)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
+        if result.returncode or not image.is_file() or image.stat().st_size != NVS_SIZE:
+            raise ValueError("NVS generator failed or returned unexpected size")
+        os.chmod(image, 0o600)
+        image.rename(output / "nvs.bin")
+
+
+def main():
+    """Read secrets without echo, and generate an unencrypted local image."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--idf-path", type=pathlib.Path, required=True)
+    parser.add_argument("--output", type=pathlib.Path, required=True)
+    args = parser.parse_args()
+    os.umask(0o077)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            ssid = getpass.getpass("Wi-Fi SSID (hidden): ")
+            password = getpass.getpass("Wi-Fi password (hidden): ")
+        profile = encode_profile(ssid, password)
+        generator = args.idf_path / "components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py"
+        generate(generator, args.output, profile)
+    except (OSError, ValueError, UnicodeError, getpass.GetPassWarning) as exc:
+        parser.exit(1, f"Provisioning: FAIL ({type(exc).__name__}); no flash attempted\n")
+    print("Provisioning: PASS; private unencrypted NVS image created; no flash attempted")
+
+
+if __name__ == "__main__":
+    main()

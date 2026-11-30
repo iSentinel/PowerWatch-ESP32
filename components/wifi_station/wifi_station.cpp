@@ -1,5 +1,5 @@
 #include "wifi_station.hpp"
-#include "wifi_credentials.hpp"
+#include "wifi_record.hpp"
 #include "wifi_policy.hpp"
 #include "esp_event.h"
 #include "esp_log.h"
@@ -34,32 +34,24 @@ esp_err_t read_credentials(bool& enabled) {
     auto rc = nvs_open("pw_wifi", NVS_READONLY, &h);
     if (rc == ESP_ERR_NVS_NOT_FOUND) return ESP_OK;
     if (rc != ESP_OK) return rc;
-    std::uint8_t opt_in = 0;
-    rc = nvs_get_u8(h, "enabled", &opt_in);
-    if (rc == ESP_ERR_NVS_NOT_FOUND || (rc == ESP_OK && opt_in == 0)) {
-        nvs_close(h);
-        return ESP_OK;
-    }
-    if (rc != ESP_OK || opt_in != 1) {
-        nvs_close(h);
-        return rc == ESP_OK ? ESP_ERR_INVALID_ARG : rc;
-    }
-    char ssid[33]{}, pass[64]{};
-    std::size_t sl = sizeof(ssid), pl = sizeof(pass);
-    rc = nvs_get_str(h, "ssid", ssid, &sl);
-    if (rc == ESP_OK) rc = nvs_get_str(h, "password", pass, &pl);
+    WifiRecord record{};
+    std::size_t length = record.size();
+    rc = nvs_get_blob(h, "profile", record.data(), &length);
     nvs_close(h);
-    if (rc == ESP_OK && (!sl || !pl ||
-        !wifi_credentials_valid(sl - 1, pl - 1))) rc = ESP_ERR_INVALID_ARG;
-    if (rc == ESP_OK) {
-        std::memcpy(config.sta.ssid, ssid, sl - 1);
-        std::memcpy(config.sta.password, pass, pl - 1);
-        config.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
-        config.sta.pmf_cfg.capable = true;
-        enabled = true;
+    if (rc == ESP_ERR_NVS_NOT_FOUND) rc = ESP_OK;
+    else if (rc == ESP_OK) {
+        const auto state = length == record.size()
+                           ? inspect_wifi_record(record) : WifiRecordState::invalid;
+        if (state == WifiRecordState::invalid) rc = ESP_ERR_INVALID_ARG;
+        else if (state == WifiRecordState::enabled) {
+            std::memcpy(config.sta.ssid, record.data() + 4, record[2]);
+            std::memcpy(config.sta.password, record.data() + 36, record[3]);
+            config.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
+            config.sta.pmf_cfg.capable = true;
+            enabled = true;
+        }
     }
-    clear_secret(ssid, sizeof(ssid));
-    clear_secret(pass, sizeof(pass));
+    clear_secret(record.data(), record.size());
     return rc;
 }
 
