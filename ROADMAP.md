@@ -54,8 +54,8 @@
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).
 - [x] LCD stripe monitor renderer and explicit display adapter (host QA, corrected target CI PASS, f0ea75c).
-- [x] Button-controlled diagnostic/monitor mode and change-only refresh (host QA, target CI pending).
-- [x] Compact Ukrainian monitor labels/glyphs, host raster QA (target CI pending).
+- [x] Button-controlled diagnostic/monitor mode and change-only refresh (host and target CI PASS, 7d82984).
+- [x] Compact Ukrainian monitor labels/glyphs, host raster QA and target CI PASS; independent artifact verified (456da8a).
 - [ ] Physical LCD acceptance.
 - [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 

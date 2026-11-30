@@ -17,5 +17,28 @@ Status: pending physical owner acceptance. Use only a positively identified GEEK
 - LCD/SD/Wi-Fi acceptance is a separate stage; a successful serial boot does not qualify them.
 
 ## Next hardware increment
-LCD diagnostic: five horizontal bands red/green/blue/white/black with a yellow one-pixel border; photograph all edges and colors. BOOT button toggles backlight once per press after boot. Holding during boot enters ROM download mode, not the app. SD metadata probe (no filesystem mount, format or block writes): first test with no card, then a spare card; reboot between tests. NVS initialization may write internal metadata, but no erase or settings write is requested. Check fresh/unconfigured and error diagnostics. Wi-Fi onboarding is a later stage.
+LCD diagnostic: five horizontal bands red/green/blue/white/black with a yellow one-pixel border; photograph all edges and colors. BOOT short press toggles backlight on release; long press (at least 1 s) selects monitor/diagnostic mode on release. Holding during boot enters ROM download mode, not the app. SD metadata probe (no filesystem mount, format or block writes): first test with no card, then a spare card; reboot between tests. NVS initialization may write internal metadata, but no erase or settings write is requested. Check fresh/unconfigured and error diagnostics. Wi-Fi onboarding is a later stage.
 No live Telegram/SvitloBot/Healthchecks integration until mock tests and the specific endpoint configuration are accepted.
+
+
+## Offline monitor hardware acceptance
+
+Use verified successful build 456da8a or a later independently checked build.
+Preserve the original private flash backup. Use an unconfigured board.
+
+| ID | Action | Expected |
+|---|---|---|
+| LCD-M01 | Boot normally | Diagnostic color bands and full yellow border |
+| LCD-M02 | Short press and release | Backlight off once |
+| LCD-M03 | Short press again | Diagnostic image visible |
+| LCD-M04 | Hold BOOT for 2 s, release | Monitor displayed, integrations disabled |
+| LCD-M05 | Check three phases | --.- В and НЕВІДОМО, not zero or outage |
+| LCD-M06 | Inspect Ukrainian labels | Legible, no clipping or mirrored glyphs |
+| LCD-M07 | Observe unchanged screen for 60 s | No visible flicker or unexpected reset |
+| LCD-M08 | Backlight off, long press, backlight on | Correct selected screen |
+| LCD-M09 | Long press while visible | Toggle diagnostic/monitor screen |
+| LCD-M10 | Switch screen 20 times | No DMA timeout or watchdog |
+
+Record commit, checksum, board revision, each result, photographs and sanitized
+serial diagnostics. These tests do not qualify live voltage, TLS or Wi-Fi.
+Do not force another DMA transfer after a timeout.

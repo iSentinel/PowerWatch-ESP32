@@ -67,3 +67,5 @@ Target CI 46438413268 failed on format-truncation; fixed bounded voltage formatt
 f0ea75c corrected target CI and artifact independently verified. Button-controlled monitor/diagnostic mode and refresh policy implemented; physical board not touched. Prior MicroSD tool blocker remains open.
 
 Initial Ukrainian LCD labels and original Cyrillic bitmap glyphs implemented; host raster checks cover visible glyphs in all five states. Target CI and visual hardware acceptance pending.
+
+456da8a and 7d82984 target CI PASS; exact 456da8a artifact verified, app 1086896 bytes. LCD-M01..M10 acceptance matrix published, physical acceptance pending. No new SD history or live integrations.
