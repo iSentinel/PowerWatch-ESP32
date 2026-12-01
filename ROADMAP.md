@@ -109,8 +109,9 @@
 - [x] Exact PNG stream length for future bounded media transport, linked denied diagnostic smoke (host and target CI PASS, 5e442d7).
 - [x] Elapsed-time chart axis, explicit gap cutoff, same-column handling and independent golden-pixel QA, target CI PASS (bfb45c5).
 - [x] Offline sendPhoto multipart stream, fixed caption, exact length and independent MIME/PNG decode, target CI PASS (bafc086).
-- [x] Offline editMessageMedia multipart with exact message ID and InputMediaPhoto attachment, independent MIME QA.
-- [x] Delivery record v4 explicit text/photo kind, text runtime isolation and offline media request binding to exact pending record.
+- [x] Offline editMessageMedia multipart with exact message ID and InputMediaPhoto attachment, independent MIME QA and target CI PASS (68525be).
+- [x] Delivery record v4 explicit text/photo kind, text runtime isolation and offline media request binding to exact pending record; target CI PASS (6e6b0a2).
+- [x] Photo response type validation, strict integer lexemes and contradictory-success rejection (host QA).
 - [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules

@@ -50,9 +50,36 @@ bool integer(const cJSON* value,std::int64_t& out) {
     return true;
 }
 
+bool nonempty_string(const cJSON* value) {
+    return cJSON_IsString(value) && value->valuestring && value->valuestring[0];
+}
+
+bool photo_result(const cJSON* result) {
+    const auto* photos=field(result,"photo");
+    if (!cJSON_IsArray(photos) || field(result,"text") ||
+        field(result,"document") || field(result,"video") ||
+        field(result,"animation") || field(result,"audio")) return false;
+    unsigned count=0;
+    for (auto* item=photos->child;item;item=item->next) {
+        std::int64_t w=0,h=0,size=0;
+        const auto* file_size=field(item,"file_size");
+        if (++count>16 || !unique(item) ||
+            !nonempty_string(field(item,"file_id")) ||
+            !nonempty_string(field(item,"file_unique_id")) ||
+            !integer(field(item,"width"),w) || w<=0 ||
+            !integer(field(item,"height"),h) || h<=0 ||
+            (file_size && (!integer(file_size,size) || size<0))) return false;
+    }
+    return count>0;
+}
+
 BotReply success(const cJSON* root,const DeliveryState& pending) {
     const auto* result=field(root,"result");
-    if (!unique(result)||field(root,"error_code")) return {};
+    if (!unique(result)||field(root,"error_code")||field(root,"description")||
+        field(root,"parameters")) return {};
+    if (pending.kind==DeliveryKind::photo) {
+        if (!photo_result(result)) return {};
+    } else if (field(result,"photo")) return {};
     const auto* chat=field(result,"chat");
     if (!unique(chat)) return {};
     std::int64_t id=0,message=0;
@@ -171,7 +198,7 @@ std::uint64_t preflight_retry_after(std::string_view body,int status,
 BotReply decode_bot_reply(std::string_view body,int status,bool authenticated_complete,
                           const DeliveryState& pending) {
     if (!authenticated_complete||!delivery_valid(pending)||
-        pending.pending==MessageIntent::none||!bounded(body)) return {};
+        pending.pending==MessageIntent::none||!bounded(body)||!canonical_numbers(body)) return {};
     auto root=parse_reply(body);
     if (!root) return {};
     const auto* ok=field(root.get(),"ok");

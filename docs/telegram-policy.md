@@ -348,3 +348,13 @@ record before streaming. It also checks method and length. This is
 not proof that the provided record was actually committed or that the
 report matches the current observation. A future exclusive media owner
 must establish both before POST. No live media path is enabled.
+
+## Photo response verification
+A successful photo transaction requires a nonempty array of at most
+16 PhotoSize objects, with unique fields, nonempty file_id/file_unique_id,
+positive integer dimensions and optional nonnegative file_size. Text
+mode rejects a photo result. This verifies the response shape, not
+the image contents. Delivery replies now also reject noncanonical numeric
+lexemes and contradictory success/error fields. The integer-only
+profile is deliberately conservative: future legitimate fractional
+metadata may cause reconciliation rather than acceptance.

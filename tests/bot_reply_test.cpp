@@ -85,8 +85,34 @@ void startup_rate_limit() {
         R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":0}})",429,true));
     std::puts("Telegram preflight 429 decoder: PASS (5 assertions)");
 }
+void photo_reply() {
+    DeliveryState s{};
+    s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1;
+    s.attempt=1; s.pending_sequence=1; s.pending=MessageIntent::create;
+    s.kind=DeliveryKind::photo;
+    constexpr auto good=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123},"photo":[{"file_id":"fixture","file_unique_id":"unique","width":720,"height":480,"file_size":181551}]}})";
+    assert(decode_bot_reply(good,200,true,s).outcome==RetryResult::accepted);
+    assert(decode_bot_reply(good,200,false,s).outcome==RetryResult::uncertain);
+    for(auto bad : {
+        R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})",
+        R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123},"photo":[]}})",
+        R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123},"photo":[{}]}})",
+        R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123},"photo":[{"file_id":"fixture","file_unique_id":"unique","width":0,"height":480}]}})",
+        R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123},"photo":[{"file_id":"fixture","file_unique_id":"unique","width":720,"height":480,"height":1}]}})",
+        R"({"ok":true,"result":{"message_id":10.00000000000000001,"chat":{"id":-123},"photo":[{"file_id":"fixture","file_unique_id":"unique","width":720,"height":480}]}})",
+        R"({"ok":true,"description":"contradiction","result":{"message_id":10,"chat":{"id":-123},"photo":[{"file_id":"fixture","file_unique_id":"unique","width":720,"height":480}]}})",
+        R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123},"text":"not photo","photo":[{"file_id":"fixture","file_unique_id":"unique","width":720,"height":480}]}})"
+    }) assert(decode_bot_reply(bad,200,true,s).outcome==RetryResult::uncertain);
+    s.pending=MessageIntent::edit; s.message_id=10;
+    assert(decode_bot_reply(good,200,true,s).outcome==RetryResult::accepted);
+    s.message_id=9;
+    assert(decode_bot_reply(good,200,true,s).outcome==RetryResult::uncertain);
+    s.kind=DeliveryKind::text; s.message_id=10;
+    assert(decode_bot_reply(good,200,true,s).outcome==RetryResult::uncertain);
+    std::puts("Telegram photo response type: PASS (13 assertions)");
+}
 int main() {
-    identity(); member(); preflight(); startup_rate_limit();
+    identity(); member(); preflight(); startup_rate_limit(); photo_reply();
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-1001234567890LL; s.boot_id=7;
     s.attempt=1; s.pending=MessageIntent::create; s.pending_sequence=1;
