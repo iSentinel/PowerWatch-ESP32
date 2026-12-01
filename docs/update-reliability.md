@@ -149,3 +149,22 @@ qualification or successful device rollback. Any future adapter must
 bind failed-candidate evidence to its exact identity/slot and implement
 durable, independently verified write/readback ordering. No eFuse
 anti-rollback or secure boot changes are authorized.
+
+
+### Capability result
+
+Run 46739297963 (6332dfb), native job 142971701308: pinned native
+mbedTLS 3.6.7 verified the P-256/SHA256 fixtures (7 cases PASS).
+The Ed25519 PSA import returned -135 (invalid argument); this
+does not qualify Ed25519 and is not a general proof that all
+Ed25519 implementations are unavailable. All five CI jobs passed,
+including effective target ECDSA and secp256r1 configuration.
+P-256/SHA256 is the provisional candidate for further target
+qualification. No automatic fallback or existing v1 profile change.
+A separate reviewed profile, exact curve/key and signature encoding,
+pinned trust anchor and target execution are still required.
+
+The pinned bootloader Kconfig.app_rollback declares both app rollback
+and app anti-rollback default n. They remain unchanged. Application
+release sequence is distinct from the eFuse security version and the
+SDK OTA selection sequence. Neither is substituted for the other.
