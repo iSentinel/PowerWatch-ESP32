@@ -145,3 +145,20 @@ No weekly fallback, inferred address/group, JSON parser, network access,
 credential or live adapter is implemented. Failed normalization must
 invalidate the cache in any future caller. Official access/schema
 qualification and source freshness remain prerequisites.
+
+## Coherent multi-day offline batch
+The batch adapter accepts one to three contiguous normalized days
+sharing an exact scope and one publication timestamp, with the first
+day containing receipt time. It limits the combined interval count
+to 96 and horizon to 72 hours. No future-day waiting or emergency
+record is merged with planned intervals; a standalone current-day
+emergency is accepted. A failed batch clears the entire output.
+Cache integration uses the existing qualified replacement path,
+including monotonic admission, stale/conflict rejection and hiding
+the view on failure. Rollover at midnight needs no fabricated data.
+Independent per-day revisions cannot be represented by a single
+publication timestamp; changing the batch window at an unchanged
+revision also conflicts. Both require a separately qualified contract
+rather than silently taking the newest timestamp. The additional
+bounded Schedule and interval arrays are stack allocations; target
+stack sizing remains open. No HTTP or actual provider data.

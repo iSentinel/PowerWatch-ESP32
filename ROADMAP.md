@@ -124,8 +124,9 @@
 - [x] Rolling 24-hour schedule timeline, 48 half-hour buckets, full-coverage/mixed/gap policy and publication age expiry, target CI PASS (05f85df).
 - [x] Independent 135x240 schedule LCD raster, shared glyphs, 48 cells and three golden RGB565 fixtures, target CI PASS (926adf6).
 - [x] Shared LCD DMA transfer path and opt-in unavailable-only schedule diagnostic page, default page cycle unchanged, target CI PASS (5abe623).
-- [x] Independent 720x320 indexed forecast PNG, qualified cache snapshot, explicit forecast label, 48 cells and three golden fixtures (host QA).
-- [x] Community-format research and offline typed YASNO daily minute adapter, conservative waiting/emergency/DST policy (host QA).
+- [x] Independent 720x320 indexed forecast PNG, qualified cache snapshot, explicit forecast label, 48 cells and three golden fixtures, target CI PASS (690de15).
+- [x] Community-format research and offline typed YASNO daily minute adapter, conservative waiting/emergency/DST policy, target CI PASS (182420c).
+- [x] Offline coherent 1–3-day YASNO batch and cache replacement, midnight/invalid revision/failure QA.
 - [ ] Official provider contract qualification, JSON/HTTP source adapters, live LCD/report integration and physical UI acceptance.
 
 ## 0.7.0 — Local management
