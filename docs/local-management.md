@@ -55,3 +55,16 @@ The plan status codes and content types are not a complete HTTP
 implementation. Future listener qualification must enforce exact raw
 target/method semantics, bounded requests, secure sessions and
 no-store/security headers, as well as correct error framing.
+
+## Bounded diagnostic snapshot handoff
+One publishing owner supplies an already projected DeviceStatus.
+The mailbox uses a nonblocking atomic flag to serialize the small
+by-value copy, never holding it across rendering or a sink callback.
+Readers receive a coherent copy or an unavailable result. The initial
+capture TTL is one second, additional to each source's age at capture.
+Equal timestamps cannot replace a snapshot; publisher clock rollback
+permanently disables the instance. A failed invalidation under contention
+must be retried by the owner; readers still enforce the capture TTL.
+No pointers into live configuration or mutable cache are published.
+This is RAM-only, not a boot identity or actual FreeRTOS worker.
+The caller must ensure a valid monotonic clock and handle contention.

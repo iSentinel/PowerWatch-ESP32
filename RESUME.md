@@ -247,3 +247,5 @@ c98c53e diagnostic artifact independently verified; scratch removed. 0451192 coh
 d143fd2 offline Ukrainian HTML published. Added pure read_route/read_body for exact GET / and /api/v1/status, all four external admission gates, no listener/auth implementation or write handlers. Host route matrix and full regression; target CI pending.
 
 0841e0c diagnostic artifact independently verified; scratch removed. d143fd2 offline HTML and 8ee867f read-route policy published; full host QA PASS. Next confirm target CI, bounded local management snapshot ownership and secure response framing design; live listener and actual authentication remain unqualified. No prior blocked operation retried.
+
+b6f4f1c/d143fd2/8ee867f CI PASS. Added nonblocking StatusSnapshot single-publisher/multiple-reader copy with 1s capture TTL, explicit invalidation, rollback latch and concurrent host QA. No worker/server wiring.

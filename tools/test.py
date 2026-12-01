@@ -513,6 +513,16 @@ def main():
                 "tests/read_route_test.cpp", "-o", str(route),
             ], cwd=ROOT, check=True)
             subprocess.run([str(route)], check=True)
+            snapshot = pathlib.Path(directory) / "status_snapshot_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-pthread", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "components/local_management/status_snapshot.cpp",
+                "tests/status_snapshot_test.cpp", "-o", str(snapshot),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(snapshot)], check=True, timeout=20)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
