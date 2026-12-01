@@ -135,3 +135,5 @@ Telegram delivery chain host QA: fresh projection -> pending commit -> mock POST
 628c011 and d1055aa CI PASS. Explicit chunked response framing and bounded decoded drain mock QA; actual SDK parser/TLS on board remains unqualified. No external calls.
 
 TelegramRuntime explicit synchronous step wired to NVS owner and BotPostDriver; one attempt per driver, admission rechecked around allocation/POST, heap buffer wiped on destruction. No task, automatic startup, token profile or independently qualified live gate. Host QA and disabled linked smoke; target CI pending.
+
+628c011 diagnostic artifact verified; scratch removed. 6080a78 explicit chunked response and 8a5b9d8 admitted POST runtime bridge published; host QA PASS. Next qualify target CI, bot identity and private configuration, explicit boot reconciliation and dedicated task ownership. No live traffic.

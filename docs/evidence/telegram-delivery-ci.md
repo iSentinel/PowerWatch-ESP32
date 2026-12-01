@@ -27,3 +27,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46521138126
 - Initial POST response framing intentionally rejects chunked and unknown-length bodies; cooperative budget and SDK secret-log handling require hardware qualification.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46521926656
+
+## Chunked framing and admitted driver bridge
+- 628c0112cb8fe5c5add8a6d35b2bcdffed05d733, run 46522943389: all three CI jobs PASS; independently verified diagnostic artifact, application 1099248 bytes; SHA256 85af4882a4d3f788d198a4e02c8609d3ccc31c782d6103beef767f221fac3d99. Scratch removed.
+- d1055aa: all three CI jobs PASS.
+- 6080a78: explicit chunked framing, cached body drain/overflow and contradictory header mock tests; full host regression PASS.
+- 8a5b9d8: one-shot POST driver and explicit NVS delivery runtime step, live gate checks and response buffer cleanup; both host regression suites PASS. Target CI pending at evidence collection.
+- No actual Telegram traffic, credentials, device activation or physical qualification. Boot reconciliation, immutable bot identity binding, secret-log qualification, actual SDK parser tests and hard deadline remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46522943389
