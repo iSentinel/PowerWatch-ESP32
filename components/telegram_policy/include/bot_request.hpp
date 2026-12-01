@@ -65,4 +65,22 @@ inline bool make_bot_request(const DeliveryState& pending,std::string_view text,
     out.method=edit?"editMessageText":"sendMessage";
     return true;
 }
+// Fixed read-only methods, no arbitrary chat or method string.
+inline BotRequest make_get_me() {
+    BotRequest r{};
+    r.method="getMe"; r.json[0]='{'; r.json[1]='}'; r.size=2;
+    return r;
+}
+inline bool make_get_member(std::int64_t chat,std::uint64_t bot,BotRequest& out) {
+    out={};
+    if (chat>=0 || chat < -static_cast<std::int64_t>(bot_id_max) ||
+        !bot || bot>bot_id_max) return false;
+    const int n=std::snprintf(out.json.data(),out.json.size(),
+        "{\"chat_id\":%lld,\"user_id\":%llu}",
+        static_cast<long long>(chat),static_cast<unsigned long long>(bot));
+    if (n<=0 || static_cast<std::size_t>(n)>=out.json.size()) { out={}; return false; }
+    out.method="getChatMember"; out.size=static_cast<std::size_t>(n);
+    return true;
+}
+
 }

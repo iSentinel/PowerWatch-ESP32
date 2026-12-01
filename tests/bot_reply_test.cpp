@@ -28,8 +28,24 @@ void identity() {
         200,true,bot_id_max));
     std::puts("Telegram getMe identity: PASS (17 assertions, no network)");
 }
+void member() {
+    constexpr auto good=R"({"ok":true,"result":{"status":"administrator","user":{"id":123,"is_bot":true},"can_post_messages":true,"can_edit_messages":true}})";
+    assert(verify_channel_member(good,200,true,123));
+    assert(!verify_channel_member(good,200,false,123));
+    assert(!verify_channel_member(good,403,true,123));
+    assert(!verify_channel_member(good,200,true,124));
+    for (auto bad : {
+        R"({"ok":true,"result":{"status":"member","user":{"id":123,"is_bot":true},"can_post_messages":true,"can_edit_messages":true}})",
+        R"({"ok":true,"result":{"status":"administrator","user":{"id":123,"is_bot":true},"can_post_messages":false,"can_edit_messages":true}})",
+        R"({"ok":true,"result":{"status":"administrator","user":{"id":123,"is_bot":true},"can_post_messages":true}})",
+        R"({"ok":true,"result":{"status":"administrator","user":{"id":123,"is_bot":false},"can_post_messages":true,"can_edit_messages":true}})",
+        R"({"ok":true,"result":{"status":"administrator","user":{"id":123.0000000000000001,"is_bot":true},"can_post_messages":true,"can_edit_messages":true}})",
+        R"({"ok":true,"result":{"status":"administrator","user":{"id":123,"is_bot":true},"can_post_messages":true,"can_edit_messages":true,"can_edit_messages":false}})"
+    }) assert(!verify_channel_member(bad,200,true,123));
+    std::puts("Telegram channel member: PASS (10 assertions)");
+}
 int main() {
-    identity();
+    identity(); member();
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-1001234567890LL; s.boot_id=7;
     s.attempt=1; s.pending=MessageIntent::create; s.pending_sequence=1;

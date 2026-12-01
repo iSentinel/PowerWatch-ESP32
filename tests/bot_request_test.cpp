@@ -10,6 +10,14 @@ int main() {
     for(auto bad: {"0:fixture","01:fixture","4503599627370496:fixture",
                    "1:","1:bad/path","x:fixture","1:bad:fixture"})
         assert(!bot_token_id(bad));
+    const auto me=make_get_me();
+    assert(me.method=="getMe" && std::string_view(me.json.data(),me.size)=="{}");
+    BotRequest member{};
+    assert(make_get_member(-123,1,member));
+    assert(member.method=="getChatMember" &&
+           std::string_view(member.json.data(),member.size)=="{\"chat_id\":-123,\"user_id\":1}");
+    assert(!make_get_member(123,1,member));
+    assert(!make_get_member(-123,0,member));
     DeliveryState s{};
     BotRequest r{};
     assert(!make_bot_request(s,"test",r));

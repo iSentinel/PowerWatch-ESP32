@@ -13,7 +13,8 @@ void wipe(char* ptr,std::size_t n) {
     while (n--) *p++=0;
 }
 bool request_valid(const BotRequest& r) {
-    return (r.method=="sendMessage"||r.method=="editMessageText") &&
+    return (r.method=="sendMessage"||r.method=="editMessageText"||
+            r.method=="getMe"||r.method=="getChatMember") &&
            r.size>0 && r.size<r.json.size() && r.json[r.size]==0 &&
            std::memchr(r.json.data(),0,r.size)==nullptr;
 }

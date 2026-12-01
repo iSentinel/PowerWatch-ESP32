@@ -91,9 +91,10 @@
 - [x] Delivery record v3 bot-ID scope, immutable runtime token and mismatch rejection (host and target CI PASS, 72c195a).
 - [x] Private Telegram profile, read-only NVS and combined offline provisioning (host and SDK target CI PASS, 4fd6e6e).
 - [x] Review-bound boot-rebind proposal retaining message identity and cooldown, rejecting pending/latched states (host and target CI PASS, c4d3063).
-- [x] Explicit reviewed boot rebind NVS commit/readback, retired maintenance owner and failure QA (mock).
-- [x] Explicit fresh-device initialization, absent-key-only commit/readback and mock failure QA.
-- [x] Authenticated getMe response identity verifier (host fixture, no live request).
+- [x] Explicit reviewed boot rebind NVS commit/readback, retired maintenance owner and failure QA (mock and target CI PASS, bc41c83).
+- [x] Explicit fresh-device initialization, absent-key-only commit/readback and mock/target CI PASS (d5e8eb4).
+- [x] Authenticated getMe response identity verifier (host and target CI PASS, 4758835; no live request).
+- [x] Read-only getMe/getChatMember request builders, channel administrator permission decoder (host QA).
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

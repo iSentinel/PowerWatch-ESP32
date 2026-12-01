@@ -153,3 +153,5 @@ c4d3063/e7b4f1e target CI PASS. Fresh-device initialization API requires externa
 getMe identity response verifier added using bounded SDK cJSON parser, strict canonical integer lexemes, expected bot ID and is_bot. Synthetic host QA only, no getMe transport or channel permission verification. Bot API 10.5 BotFullInfo retains required identity fields.
 
 4fd6e6e diagnostic artifact independently verified; scratch removed. bc41c83 reviewed rebind, d5e8eb4 fresh init and 4758835 getMe verifier published with host QA. Next check CI, implement read-only identity/permissions transport and exclusive worker admission; physical maintenance requires separate approval.
+
+7d63944 and preceding five CI PASS. Read-only identity/member requests and strict channel permission decoder host QA. No live API calls or permission changes. Next bind both responses to a one-shot admission exchange.

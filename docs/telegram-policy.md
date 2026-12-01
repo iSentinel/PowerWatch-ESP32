@@ -251,3 +251,15 @@ rounding ambiguity. Unknown future fractional fields fail closed.
 The decoder is not a transport, admission source or proof of rights in
 a channel. No live request is made. See https://core.telegram.org/bots/api#getme
 and https://core.telegram.org/bots/api#botfullinfo.
+
+## Read-only channel permission check
+The fixed endpoint allowlist includes getMe and getChatMember.
+The member builder uses a negative numeric chat ID and expected bot ID.
+The response verifier requires administrator status, exact bot identity,
+and explicit can_post_messages and can_edit_messages booleans.
+This is a conservative channel-only product policy, not a claim that
+Telegram requires edit-other-users permission for all bot edits.
+The response itself does not carry the chat ID; the caller must bind it
+to the exact authenticated request. No permissions are modified.
+See https://core.telegram.org/bots/api#getchatmember and
+https://core.telegram.org/bots/api#chatmemberadministrator.

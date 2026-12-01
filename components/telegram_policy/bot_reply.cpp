@@ -136,6 +136,28 @@ bool verify_bot_identity(std::string_view body,int status,
         static_cast<std::uint64_t>(id)==expected;
 }
 
+bool verify_channel_member(std::string_view body,int status,
+                           bool authenticated_complete,std::uint64_t expected) {
+    if (!authenticated_complete || status!=200 || !expected || expected>bot_id_max ||
+        !bounded(body) || !canonical_numbers(body)) return false;
+    auto root=parse_reply(body);
+    if (!root || !cJSON_IsTrue(field(root.get(),"ok")) ||
+        field(root.get(),"error_code") || field(root.get(),"description") ||
+        field(root.get(),"parameters")) return false;
+    const auto* result=field(root.get(),"result");
+    if (!unique(result)) return false;
+    const auto* role=field(result,"status");
+    const auto* user=field(result,"user");
+    std::int64_t id=0;
+    return cJSON_IsString(role) && role->valuestring &&
+        std::strcmp(role->valuestring,"administrator")==0 &&
+        cJSON_IsTrue(field(result,"can_post_messages")) &&
+        cJSON_IsTrue(field(result,"can_edit_messages")) &&
+        unique(user) && cJSON_IsTrue(field(user,"is_bot")) &&
+        integer(field(user,"id"),id) && id>0 &&
+        static_cast<std::uint64_t>(id)==expected;
+}
+
 BotReply decode_bot_reply(std::string_view body,int status,bool authenticated_complete,
                           const DeliveryState& pending) {
     if (!authenticated_complete||!delivery_valid(pending)||
