@@ -125,3 +125,19 @@ framing. Bytes already accepted cannot be recalled, and a blocking
 driver cannot be preempted by these checks. No actual driver, TLS
 validation, request parsing, real deadline or socket cleanup is
 qualified. The reset is ordinary buffer clearing, not secure erasure.
+
+## Bounded request profile
+The offline parser consumes one complete ASCII HTTP/1.1 frame (at most
+4096 bytes), exactly GET / or GET /api/v1/status. It requires one Host
+matching trusted configured authority exactly; the preliminary authority
+character profile is DNS/IPv4-style, not a general authority parser.
+At most 32 unique case-insensitive field names and 1024-byte lines are
+accepted. No folding, controls, transfer encoding, nonzero content
+length, trailing data, pipelining, upgrade, forwarding metadata,
+cookies or authorization fields are supported. Unknown inert headers
+are ignored, not passed to authentication. Rejection yields no target;
+the future listener must close without forwarding a malformed frame.
+This is a strict subset, not a general HTTP server or incremental
+network parser. The listener must qualify bounded read accumulation,
+deadlines, exact configured authority, admission and closure; it must
+not treat an isolated valid prefix as proof that later bytes are absent.

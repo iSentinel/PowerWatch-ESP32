@@ -259,3 +259,5 @@ b6f4f1c diagnostic artifact independently verified; scratch removed. fd97382 sna
 48f19db authorization lifecycle published/host PASS. Read exchange template connects session claim to snapshot response, sends at most 512 bytes per mock write, revalidates peer/time before and after each write, 250ms successful-response budget from capture, no replay, resets workspace. Host regression; no network or TLS adapter.
 
 4c56db3 diagnostic artifact independently verified; scratch removed. 48f19db session and 94ef926 mock exchange published, full host PASS. Next verify target CI and qualify mTLS peer evidence with isolated synthetic certificates/loopback or offline tests, plus exact bounded HTTP request parsing. No actual listener or production activation; earlier blocked Media HTTPS/MicroSD operations not retried.
+
+59ab267/94ef926/48f19db target CI PASS. Added offline complete-frame parser for exact GET / and /api/v1/status, 4096-byte cap, 32 unique headers, exact configured Host, no body/pipeline/ambiguous framing. Host fixture; no actual read or listener.

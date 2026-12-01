@@ -550,6 +550,14 @@ def main():
                 "tests/read_exchange_test.cpp", "-o", str(exchange),
             ], cwd=ROOT, check=True)
             subprocess.run([str(exchange)], check=True)
+            request = pathlib.Path(directory) / "read_request_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/local_management/include",
+                "components/local_management/read_request.cpp",
+                "tests/read_request_test.cpp", "-o", str(request),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(request)], check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

@@ -137,8 +137,9 @@
 - [x] Offline exact GET route allowlist and explicit disabled/local/secure/authenticated admission policy, target CI PASS (8ee867f).
 - [x] Bounded nonblocking diagnostic snapshot handoff, expiry and concurrent reader QA, target CI PASS (fd97382).
 - [x] Offline bounded HTTP response preparation, fresh snapshot admission, exact Content-Length and restrictive headers, target CI PASS (d5509df).
-- [x] Offline one-request connection admission and revalidation lifecycle, bound principal/policy revision and expiry (host QA).
-- [x] Offline single-exchange adapter contract, revalidation around bounded writes, cooperative response budget and workspace reset (host QA).
+- [x] Offline one-request connection admission and revalidation lifecycle, bound principal/policy revision and expiry, target CI PASS (48f19db).
+- [x] Offline single-exchange adapter contract, revalidation around bounded writes, cooperative response budget and workspace reset, target CI PASS (94ef926).
+- [x] Offline bounded exact HTTP/1.1 GET request parser with Host binding and ambiguity rejection (host QA).
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles
