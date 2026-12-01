@@ -15,3 +15,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46586740055
 - No browser visual acceptance (Node.js/Chromium absent on host), live HTTP listener, actual authentication or configuration writes. Admission flags are caller obligations. Earlier blocked Media HTTPS and MicroSD actions not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46588882077
+
+## Snapshot ownership and offline response framing
+- d143fd2, 8ee867f and b6f4f1c82fe3ea83691724bd5ac5763eb2ec3158: target CI PASS.
+- b6f4f1c82fe3ea83691724bd5ac5763eb2ec3158, run 46589796799: independent diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 c595c529a5adf248f6e7ebed5b2cf47f1024680fcc61bb66171ca60945058b09. Scratch removed.
+- fd97382: nonblocking by-value snapshot, one-second capture TTL, invalidation, publisher rollback latch and 20000 concurrent publications with two reader threads; host PASS.
+- d5509df: bounded offline response workspace, snapshot admission, exact length, restrictive headers, seven independent response fixtures; full Host QA PASS.
+- Actual authentication, TLS listener, secure peer identification, runtime collection, transport deadlines and physical resource qualification remain open. Capture TTL adds to source age; contended invalidation must be retried. No live server, credentials, hardware or production changes.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46589796799
