@@ -191,8 +191,9 @@
 ## 0.9.0 — Reliability
 - [x] Exact unsigned GEEK binary partition table verification, MD5/padding/flags and independent negative fixtures, CI PASS (1803cb7).
 - [x] Exact erased initial OTA metadata, canonical flash settings and duplicate JSON rejection, CI PASS (3324333).
-- [x] Proposed canonical app-only release manifest and offline image/layout/version/sequence checks (host QA).
-- [x] Host-only Ed25519 signature inspection with explicit external key pin, domain-separated manifest and ephemeral test keys (host QA).
+- [x] Proposed canonical app-only release manifest and offline image/layout/version/sequence checks, CI PASS (e85d4f1).
+- [x] Host-only Ed25519 signature inspection with explicit external key pin, domain-separated manifest and ephemeral test keys, CI PASS (386fe5c).
+- [ ] Pinned native mbedTLS signature capability probe and target P-256 config checks (implemented; CI pending).
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 
 ## 1.0.0 — Acceptance

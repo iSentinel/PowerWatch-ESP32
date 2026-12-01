@@ -40,6 +40,28 @@ def fixtures(folder):
     (folder / "reader.sha256").write_bytes(fingerprint(reader[0]))
 
 
+def signature_probe(source, build, work):
+    """Run independent OpenSSL P-256 fixtures against pinned native mbedTLS."""
+    folder = work / "signature-probe"
+    folder.mkdir(mode=0o700)
+    for name in ("p256", "other"):
+        key = folder / f"{name}.pem"
+        run(["openssl", "genpkey", "-algorithm", "EC", "-pkeyopt",
+             "ec_paramgen_curve:prime256v1", "-out", key])
+        run(["openssl", "pkey", "-in", key, "-pubout", "-outform", "DER",
+             "-out", folder / f"{name}.der"])
+    message = folder / "message"
+    message.write_bytes(b"PowerWatch native signature capability fixture\\x00"
+                        b"synthetic bytes only")
+    run(["openssl", "dgst", "-sha256", "-sign", folder / "p256.pem",
+         "-out", folder / "signature", message])
+    exe = folder / "probe"
+    run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+         "-UNDEBUG", f"-I{source / 'include'}", "tests/ota_mbedtls_fixture.cpp",
+         build / "library/libmbedcrypto.a", "-pthread", "-o", exe])
+    run([exe, folder], timeout=30)
+
+
 def build_and_test(source, work):
     """Build native libraries and link the production reader extraction code."""
     build = work / "build"
@@ -63,6 +85,7 @@ def build_and_test(source, work):
     certs.mkdir(mode=0o700)
     fixtures(certs)
     run([exe, certs], timeout=30)
+    signature_probe(source, build, work)
 
 
 def main():

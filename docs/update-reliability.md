@@ -93,3 +93,25 @@ trusted device state, image authenticity at boot and rollback
 protection require independent qualification. An attacker-chosen key
 and matching caller-supplied pin do not establish trust. The Host CLI
 is an inspection tool, not an updater or an installation approval.
+
+### Pinned SDK capability qualification
+
+ESP-IDF v5.5.6 selects mbedTLS gitlink
+2b96dd8eebe880f304c69976b3c2fa0c5100cbb6. Source inspection found
+PSA EdDSA API identifiers in crypto_values.h, but the native
+crypto_config.h enables ECDSA and secp256r1, not EdDSA/Twisted
+Edwards. ESP-IDF Kconfig defaults ECDSA and secp256r1 on.
+Identifiers alone do not establish implementation support.
+
+The native CI now probes import of the public RFC8032 test key
+and reports the PSA status without declaring Ed25519 qualified.
+It also exercises OpenSSL-generated ephemeral P-256/SHA256
+signatures using the pinned native mbedTLS libraries, with valid,
+wrong-key, message/signature mutation, truncated/extended signature
+and malformed-key fixtures. This is an algorithm capability test
+only; it does not implement an OTA signature verifier. The default
+target CI checks effective ECDSA/P256 config. Neither native success
+nor target compilation establishes device verification or resources.
+The Ed25519 manifest v1 host tool is unchanged. A future alternative
+must use an explicitly versioned signature profile and trust anchor,
+never automatic algorithm fallback.

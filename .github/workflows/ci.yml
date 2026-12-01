@@ -29,6 +29,8 @@ jobs:
           grep -qx '# CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA is not set' sdkconfig
           grep -qx '# CONFIG_POWERWATCH_HA_QA is not set' sdkconfig
           grep -qx '# CONFIG_POWERWATCH_ESPNOW_QA is not set' sdkconfig
+          grep -qx 'CONFIG_MBEDTLS_ECDSA_C=y' sdkconfig
+          grep -qx 'CONFIG_MBEDTLS_ECP_DP_SECP256R1_ENABLED=y' sdkconfig
           xtensa-esp32s3-elf-nm build/powerwatch.elf > "build/pw-default-symbols.txt"
           if grep -Eq ' (pw_management_qa|pw_ha_qa|pw_espnow_qa)$' "build/pw-default-symbols.txt"; then exit 1; fi
           if grep -Eq ' [TtWw] esp_mqtt_client_' "build/pw-default-symbols.txt"; then
