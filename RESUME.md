@@ -235,3 +235,5 @@ c98c53e/182420c/690de15 target CI PASS. Added coherent YASNO 1–3-day batch and
 0451192 batch published/host PASS. Added 24-byte PWES v1 schedule profile and five explicit admission gates, no persistence or provider startup. Refresh 60..600 seconds preliminary, canonical disabled. Full host regression; target CI pending. Next source contract qualification or independent read-only local management projection.
 
 c98c53e diagnostic artifact independently verified; scratch removed. 0451192 coherent YASNO batch and b26e368 default-disabled source profile published. Full host regression PASS. Next verify target CI; independent local-management read-only status projection while provider contracts are unresolved. Blocked media HTTPS and MicroSD operations not retried.
+
+5f3a699/b26e368/0451192 target CI PASS. Started independent 0.7.0 local management: typed diagnostic projection, bound fresh measurement, explicit unavailable sentinel, separate forecast, expiring service/resource snapshots. No credentials or raw config in output; no actual server or worker wiring. Host QA.

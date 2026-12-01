@@ -126,11 +126,12 @@
 - [x] Shared LCD DMA transfer path and opt-in unavailable-only schedule diagnostic page, default page cycle unchanged, target CI PASS (5abe623).
 - [x] Independent 720x320 indexed forecast PNG, qualified cache snapshot, explicit forecast label, 48 cells and three golden fixtures, target CI PASS (690de15).
 - [x] Community-format research and offline typed YASNO daily minute adapter, conservative waiting/emergency/DST policy, target CI PASS (182420c).
-- [x] Offline coherent 1–3-day YASNO batch and cache replacement, midnight/invalid revision/failure QA.
-- [x] Versioned default-disabled schedule profile and explicit source admission prerequisites (host QA).
+- [x] Offline coherent 1–3-day YASNO batch and cache replacement, midnight/invalid revision/failure QA, target CI PASS (0451192).
+- [x] Versioned default-disabled schedule profile and explicit source admission prerequisites, target CI PASS (b26e368).
 - [ ] Official provider contract qualification, JSON/HTTP source adapters, live LCD/report integration and physical UI acceptance.
 
 ## 0.7.0 — Local management
+- [x] Independent typed diagnostic status projection, fresh measured voltage, separate forecast, bounded resources/service states (host QA).
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

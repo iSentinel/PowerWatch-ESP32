@@ -484,6 +484,19 @@ def main():
                 "tests/schedule_profile_test.cpp", "-o", str(schedule_profile),
             ], cwd=ROOT, check=True)
             subprocess.run([str(schedule_profile)], check=True)
+            status = pathlib.Path(directory) / "device_status_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "components/power_core/power_state.cpp",
+                "components/energy_schedule/energy_schedule.cpp",
+                "components/energy_schedule/schedule_cache.cpp",
+                "components/local_management/device_status.cpp",
+                "tests/device_status_test.cpp", "-o", str(status),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(status)], check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
