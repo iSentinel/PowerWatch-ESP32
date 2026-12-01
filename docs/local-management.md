@@ -336,3 +336,18 @@ It is a descriptive contiguous-block share, not an exact fragmentation
 percentage, allocation guarantee or TLS admission threshold. JSON
 and CSV schema 1 remain unchanged. Actual live resource collection,
 peak TLS allocations and target runtime measurements remain open.
+
+## Non-secret configuration inventory
+ConfigurationView reports five fixed services (Wi-Fi, Shelly,
+Telegram, Healthchecks and energy schedule). Each observation has
+separate administrative intent and profile state; a configured
+profile does not mean an enabled or running service. Missing and
+invalid are only accepted when the owner has independently
+distinguished those outcomes. Unavailable, future or older than
+60-second observations become unknown. Invalid enum values map
+to unknown. The standalone schema 1 JSON serializer accepts only
+fixed states and keys with a 768-byte buffer. It contains no
+credential, endpoint, account identifier or raw profile contents.
+This is an offline view, not a configuration loader, mutation
+API, authorization result, persistence mechanism or service startup.
+The owner integration and actual configuration changes remain open.
