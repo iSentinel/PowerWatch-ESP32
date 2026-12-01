@@ -9,3 +9,12 @@
 - The verifier is for the existing unsigned initial-flash QA package, not a signed OTA verifier. No flash, bootloader, secure boot, eFuse, OTA selection, network or production changes. Previous blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46708239832
+
+## Canonical candidate manifest and host signature inspection
+- 1803cb7, 3324333 and ee9165ec391e738a1231610fcde0c09caad1d8c0: all five CI jobs PASS.
+- ee9165ec391e738a1231610fcde0c09caad1d8c0 default artifact, run 46711960380: independent enhanced integrity/layout PASS, application 1118208 bytes, SHA256 9c59de12445b9fe1f77446dd31a84ac354fd3264dd8fce84e37e9bc218597b43; scratch removed.
+- e85d4f1: candidate exact canonical ASCII app-only JSON, board/profile/type binding, bounded version/uint64 sequence/image length, source and image/layout hashes, strict increase in both version and sequence. Ten host fixture groups PASS.
+- 386fe5c: real OpenSSL Ed25519 host verification with explicit external key pin, domain separation, canonical 44-byte public key encoding and exact 64-byte signature. Seven ephemeral-key fixture groups and full Host QA PASS. No fixture private keys committed; temporary directories removed. Target CI tracked separately.
+- The current project version remains 0.1.0-dev. No actual firmware release signed or generated. Host checks require independently trusted inputs, and do not establish ESP32 verification, boot authenticity, durable anti-downgrade policy or OTA. No production/device changes, previous blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46711960380
