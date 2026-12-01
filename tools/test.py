@@ -418,6 +418,15 @@ def main():
                 "tests/outbound_lease_test.cpp", "-o", str(arbiter),
             ], cwd=ROOT, check=True)
             subprocess.run([str(arbiter)], check=True)
+            schedule = pathlib.Path(directory) / "energy_schedule_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/energy_schedule/include",
+                "components/energy_schedule/energy_schedule.cpp",
+                "tests/energy_schedule_test.cpp", "-o", str(schedule),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(schedule)], check=True)
             subprocess.run(["python3","tests/indexed_png_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/voltage_report_test.py",

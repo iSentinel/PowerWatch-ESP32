@@ -111,12 +111,13 @@
 - [x] Offline sendPhoto multipart stream, fixed caption, exact length and independent MIME/PNG decode, target CI PASS (bafc086).
 - [x] Offline editMessageMedia multipart with exact message ID and InputMediaPhoto attachment, independent MIME QA and target CI PASS (68525be).
 - [x] Delivery record v4 explicit text/photo kind, text runtime isolation and offline media request binding to exact pending record; target CI PASS (6e6b0a2).
-- [x] Photo response type validation, strict integer lexemes and contradictory-success rejection (host QA).
-- [x] Independent media delivery chain with fresh bound report snapshot, typed owner, dedup, rotation and host failure QA.
+- [x] Photo response type validation, strict integer lexemes and contradictory-success rejection, target CI PASS (6bd5311).
+- [x] Independent media delivery chain with fresh bound report snapshot, typed owner, dedup, rotation and host failure QA, target CI PASS (0620c7b).
 - [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules
-- [ ] YASNO/DTEK adapters, freshness and unknown-state behavior.
+- [x] Provider-neutral normalized schedule model, scoped UTC intervals, freshness and emergency/unknown projection (host QA).
+- [ ] Provider contract qualification, authenticated source adapters, replacement policy and user-facing display.
 
 ## 0.7.0 — Local management
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.

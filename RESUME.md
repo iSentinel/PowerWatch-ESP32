@@ -201,3 +201,5 @@ dd66672 and preceding media CI PASS. Photo response decoder requires nonempty bo
 Independent MediaChain template uses DeliveryOwner photo scope, fresh present projection and bound timed report matching latest observed timestamp/voltage and event, copies bounded immutable model before pending commit; exact model dedup in RAM, absence acknowledgement and create/edit/rotation, mock post and pinned cJSON. No active worker, actual history, preflight integration or HTTPS media transport.
 
 dd66672 diagnostic artifact independently verified; scratch removed. 6bd5311 photo reply and 0620c7b independent MediaChain mock QA published. Next verify target CI, bounded streamed HTTPS media transport and actual runtime admission; no automatic photo activation. Earlier blocked SD operation not retried.
+
+11d47d9, 0620c7b and 6bd5311 CI PASS. Media HTTPS edit blocked by tool; no changes and no retry. MicroSD earlier operation remains blocked. Independent 0.6.0 schedule model: bounded UTC intervals, exact source/location binding, emergency/unknown separation, 15-minute freshness, trusted clock contract. No provider API or actual address. Host QA, target CI pending.
