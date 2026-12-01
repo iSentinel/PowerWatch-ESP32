@@ -166,8 +166,8 @@
 - [x] Default-off target HA synthetic exchange link probe, target CI PASS (1111e27).
 - [x] Offline QoS confirmation ID binding with bounded no-reuse history, exact generation and ordinal, CI PASS (d41018d).
 - [x] Confirmation mapping in shared default-off target HA probe, target CI PASS (b6dfc8b).
-- [x] Constant-space incremental-ID confirmation model, all 65535 IDs, wrap/gap rejection (host QA).
-- [x] Offline bounded single-producer/single-consumer callback event mailbox with terminal fault and overflow latch (host QA).
+- [x] Constant-space incremental-ID confirmation model, all 65535 IDs, wrap/gap rejection, CI PASS (3f8b22a).
+- [x] Offline bounded single-producer/single-consumer callback event mailbox with terminal fault and overflow latch (host QA; Xtensa compile regression corrected, new CI pending).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability

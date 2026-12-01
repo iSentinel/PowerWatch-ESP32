@@ -178,3 +178,14 @@ confirmed. No callback registration, SDK client, queue reset,
 network I/O or actual cleanup is implemented here. No SDK pointers
 or event data payloads are retained. The host test exercises ring
 wrap, overflow, faults and 10000 ordered cross-thread handoffs.
+
+### Target synchronization correction
+
+Xtensa does not guarantee lock-free std::atomic<unsigned> in this
+toolchain. The mailbox now uses the existing ESP-IDF task-context
+portMUX critical-section pattern, with std::mutex on host. Each
+operation protects the entire fixed-size event copy and queue state;
+no transport, allocation or logging occurs under the guard.
+The mailbox is not lock-free or suitable for ISR use. Its static
+size cap is 256 bytes. Critical-section contention and timing on
+actual hardware remain unmeasured.

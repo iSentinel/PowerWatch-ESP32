@@ -1,5 +1,6 @@
 #include "mqtt_events.hpp"
 #include <cassert>
+#include <atomic>
 #include <cstdio>
 #include <thread>
 

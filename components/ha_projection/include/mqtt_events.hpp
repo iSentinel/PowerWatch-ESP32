@@ -1,6 +1,11 @@
 #pragma once
 #include <array>
-#include <atomic>
+#ifdef ESP_PLATFORM
+#include "freertos/FreeRTOS.h"
+#include "freertos/portmacro.h"
+#else
+#include <mutex>
+#endif
 #include <cstdint>
 
 namespace powerwatch::ha {
@@ -23,14 +28,19 @@ public:
     MqttEvents& operator=(const MqttEvents&)=delete;
     bool submit(MqttEvent event);
     EventRead take(MqttEvent& out);
-    void cancel() { failed_.store(1); }
-    bool rejected() const { return !generation_ || failed_.load()!=0; }
+    void cancel();
+    bool rejected() const;
 private:
     static constexpr unsigned slots=capacity+1;
     const std::uint64_t generation_;
     std::array<MqttEvent,slots> events_{};
-    std::atomic<unsigned> head_{0},tail_{0},failed_{0};
+#ifdef ESP_PLATFORM
+    mutable portMUX_TYPE lock_=portMUX_INITIALIZER_UNLOCKED;
+#else
+    mutable std::mutex lock_;
+#endif
+    unsigned head_=0,tail_=0;
+    bool failed_=false;
 };
-static_assert(std::atomic<unsigned>::is_always_lock_free);
-static_assert(sizeof(MqttEvents)<=192);
+static_assert(sizeof(MqttEvents)<=256);
 }
