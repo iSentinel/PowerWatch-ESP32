@@ -23,6 +23,8 @@ class ArtifactTests(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"test")
+        self.ota = self.root / "ota_data_initial.bin"
+        self.ota.write_bytes(b"\xff" * 8192)
         self.partition = self.root / "partition_table/partition-table.bin"
         # Independent literal fixture, not constructed from verifier constants.
         records = (
@@ -39,7 +41,12 @@ class ArtifactTests(unittest.TestCase):
         (self.root / "SOURCE_COMMIT").write_text(COMMIT + "\n")
         self.args = {
             "extra_esptool_args": {"chip": "esp32s3"},
-            "flash_settings": {"flash_size": "16MB"},
+            "flash_settings": {
+                "flash_mode": "dio", "flash_size": "16MB", "flash_freq": "80m"
+            },
+            "write_flash_args": [
+                "--flash_mode", "dio", "--flash_size", "16MB", "--flash_freq", "80m"
+            ],
             "flash_files": {
                 hex(offset): name
                 for offset, (name, _) in TOOL["EXPECTED"].items()
@@ -126,6 +133,40 @@ class ArtifactTests(unittest.TestCase):
                 self.write_manifest()
                 with self.assertRaisesRegex(ValueError, "Partition table length"):
                     TOOL["verify"](self.root, COMMIT)
+
+    def test_initial_ota_metadata(self):
+        for data in (b"\xff" * 8191, b"\xff" * 8193,
+                     b"\x00" + b"\xff" * 8191,
+                     b"\xff" * 4096 + b"\x00" + b"\xff" * 4095):
+            with self.subTest(length=len(data), prefix=data[:1]):
+                self.ota.write_bytes(data)
+                self.write_manifest()
+                with self.assertRaisesRegex(ValueError, "Invalid binary size|Initial OTA"):
+                    TOOL["verify"](self.root, COMMIT)
+
+    def test_flash_settings(self):
+        original = self.args["flash_settings"].copy()
+        for key, value in (("flash_mode", "qio"), ("flash_size", "8MB"),
+                           ("flash_freq", "40m")):
+            with self.subTest(key=key):
+                self.args["flash_settings"] = {**original, key: value}
+                self.write_args()
+                with self.assertRaisesRegex(ValueError, "Wrong flash settings"):
+                    TOOL["verify"](self.root, COMMIT)
+        self.args["flash_settings"] = original
+        self.args["write_flash_args"].append("--erase-all")
+        self.write_args()
+        with self.assertRaisesRegex(ValueError, "Wrong write_flash_args"):
+            TOOL["verify"](self.root, COMMIT)
+
+    def test_duplicate_json_keys(self):
+        path = self.root / "flasher_args.json"
+        original = path.read_text()
+        path.write_text(original.replace('"chip": "esp32s3"',
+                                         '"chip": "esp32", "chip": "esp32s3"'))
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+            TOOL["verify"](self.root, COMMIT)
 
     def test_symlink(self):
         path = self.root / "powerwatch.bin"

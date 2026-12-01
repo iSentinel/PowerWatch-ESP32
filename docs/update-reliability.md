@@ -34,3 +34,15 @@ Both application slots remain 6 MiB. No bootloader or device is modified.
   wrong board, unavailable network, failed self-test and recovery.
 - Establish owner-approved hardware identity and private recovery
   backup before any physical update. No actual update has been run.
+
+
+## Initial-flash metadata gate
+
+The reviewed unsigned initial-flash package must contain exactly 8192
+erased (ff) bytes in ota_data_initial.bin, covering both metadata sectors.
+The verifier rejects incompatible flash settings or write_flash_args
+and duplicate JSON keys, even when the outer manifest is recalculated.
+The observed baseline uses DIO, 16 MB, 80 MHz. This is a strict format
+and compatibility gate for initial flash only. The blank metadata must
+never be used to reset a running installation as part of app-only OTA.
+No actual OTA selection, rollback state or flash contents are inspected.

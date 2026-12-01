@@ -190,6 +190,7 @@
 
 ## 0.9.0 — Reliability
 - [x] Exact unsigned GEEK binary partition table verification, MD5/padding/flags and independent negative fixtures (host QA; CI pending).
+- [x] Exact erased initial OTA metadata, canonical flash settings and duplicate JSON rejection (host QA; CI pending).
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 
 ## 1.0.0 — Acceptance

@@ -78,13 +78,37 @@ def verify_partition_table(root):
         raise ValueError("Partition padding mismatch")
 
 
+def unique_object(pairs):
+    """Reject ambiguous JSON objects rather than silently choosing a value."""
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        obj[key] = value
+    return obj
+
+
+def verify_initial_ota_data(root):
+    """The unsigned initial-flash bundle must contain erased OTA metadata."""
+    data = file_bytes(root, "ota_data_initial.bin")
+    if data != b"\xff" * 0x2000:
+        raise ValueError("Initial OTA metadata is not exactly 8192 erased bytes")
+
+
 def verify_layout(root):
     """Check SDK flashing metadata against the reviewed partition layout."""
-    args = json.loads(file_bytes(root, "flasher_args.json"))
+    args = json.loads(file_bytes(root, "flasher_args.json"),
+                      object_pairs_hook=unique_object)
     if args["extra_esptool_args"]["chip"] != "esp32s3":
         raise ValueError("Wrong target chip")
-    if args["flash_settings"]["flash_size"].upper() != "16MB":
-        raise ValueError("Wrong flash size")
+    if args["flash_settings"] != {
+        "flash_mode": "dio", "flash_size": "16MB", "flash_freq": "80m"
+    }:
+        raise ValueError("Wrong flash settings")
+    if args["write_flash_args"] != [
+        "--flash_mode", "dio", "--flash_size", "16MB", "--flash_freq", "80m"
+    ]:
+        raise ValueError("Wrong write_flash_args")
     files = args["flash_files"]
     offsets = {int(key, 0): val for key, val in files.items()}
     if len(offsets) != len(files) or offsets != {
@@ -107,6 +131,7 @@ def verify(root, commit):
         raise ValueError("Source commit mismatch")
     verify_layout(root)
     verify_partition_table(root)
+    verify_initial_ota_data(root)
 
 
 def main():
