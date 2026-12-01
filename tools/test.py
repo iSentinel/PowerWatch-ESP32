@@ -534,6 +534,18 @@ def main():
                 "tests/espnow_voltage_test.cpp", "-o", str(espnow_voltage),
             ], cwd=ROOT, check=True)
             subprocess.run([str(espnow_voltage)], check=True)
+            espnow_receiver = pathlib.Path(directory) / "espnow_receiver_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic",
+                *[f"-Icomponents/{name}/include" for name in (
+                    "espnow_projection", "local_management", "network_policy",
+                    "power_core", "shelly_rpc", "energy_schedule")],
+                "components/espnow_projection/espnow_voltage.cpp",
+                "components/espnow_projection/espnow_receiver.cpp",
+                "tests/espnow_receiver_test.cpp", "-o", str(espnow_receiver),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(espnow_receiver)], check=True)
             ha_startup = pathlib.Path(directory) / "ha_startup_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

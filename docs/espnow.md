@@ -46,3 +46,28 @@ from a sequence alone. No wire format or SDK compatibility is
 declared final. Source and receiver models remain independent of
 the measured outage engine. Hardware and live interoperability
 tests remain NOT RUN.
+
+## Offline single-source receiver
+
+VoltageReceiver is a single-owner projection for one explicitly
+qualified source, boot, opaque peer and policy revision. All four
+external gates (enabled, verified peer, encrypted unicast, qualified
+session) are required on every accept/read. Loss of admission or local
+monotonic rollback permanently revokes the instance. The model does not
+establish any of those gates. Frames must match the expected source and
+boot; sequence must be strictly greater than the last accepted value.
+Malformed, duplicate, reordered or excessively delayed queued frames
+cannot refresh the previous sample. The watermark survives local sample
+expiry but not destruction or reboot. There is no automatic boot change.
+The caller must independently qualify a new session and prevent replay
+across receiver restarts.
+
+Local receipt age may not exceed 1000 ms at acceptance; display expires
+at 5000 ms after actual receipt (exclusive boundary). These provisional
+limits do not establish the age of the remote measurement or bound
+radio delivery delay. Only separately qualified telemetry may reach a
+real auxiliary display. The output is a separate read-only record,
+never a local measurement or a source for power events. No radio,
+credential handling, pairing, persistent replay state or synchronization
+is implemented. Host fixtures cover receipt boundaries, source and
+boot mismatch, sequence gaps, max sequence, gate loss and rollback.
