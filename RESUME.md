@@ -269,3 +269,5 @@ b6f4f1c diagnostic artifact independently verified; scratch removed. fd97382 sna
 32212e0/84a892e/30f51ae CI PASS. Added single-owner bounded request frame accumulator, 4096 bytes, fragmented delimiter, reject trailing bytes in supplied fragments, parse once, clear buffer. Host split/bounds QA; no actual TLS reads.
 
 2c2dae4 request frame published, 71 split positions PASS. Added mock connection owner contract: 512-byte reads, 1s cooperative request budget, ready-session revalidation, typed parse to exchange, close callback on every outcome, no second request. Full host QA; target CI pending. Actual TLS/socket driver remains unqualified.
+
+32212e0 diagnostic artifact independently verified; scratch removed. 2c2dae4 and 2b995a1 published; full host PASS. Next verify target CI, qualify ESP-IDF mbedTLS evidence and resource constraints, and establish a default-off target adapter design before any listener activation. Prior blocked Media HTTPS/MicroSD actions not retried.

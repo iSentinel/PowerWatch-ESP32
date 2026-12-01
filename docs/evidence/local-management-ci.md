@@ -42,3 +42,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46591426276
 - No real ESP-IDF TLS adapter, listener, socket, credentials, production changes or physical flash. Target CI for new commits checked separately. Parser is complete-frame only; actual framing/accumulation and authority qualification remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46592217536
+
+## Request accumulation and mock connection
+- 30f51ae, 84a892e and 32212e0353e26aab143e659381ac166c281900c4: CI PASS.
+- 32212e0353e26aab143e659381ac166c281900c4, run 46593567387: independent diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 f4164626c5fbaa17592caefa520a0778ec63b03531678e4a557a303259df6951. Scratch removed.
+- 2c2dae4: 4096-byte single-use request accumulator, 71 split positions, bytewise reads, malformed/trailing/capacity rejection; host PASS.
+- 2b995a1: mock connection with 512-byte reads, one-second cooperative request budget, ready-session revalidation, strict typed target, one response and mandatory close callback. Host integration and full Host QA PASS.
+- Actual TLS/socket read, write and close behavior, mbedTLS qualification and target resources remain open. A later request is not processed; trailing bytes not yet read cannot be proven absent. Caller must exclusively supply fresh workspaces, no throwing driver, and actual transport deadlines. New target CI pending at collection. No hardware or production change.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46593567387
