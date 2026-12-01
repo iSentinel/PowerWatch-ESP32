@@ -4,6 +4,15 @@
 
 namespace powerwatch {
 enum class MonitorAction { none, backlight, screen };
+enum class MonitorPage { pattern, voltage, schedule };
+inline MonitorPage next_monitor_page(MonitorPage page,bool schedule_preview) {
+    switch(page) {
+    case MonitorPage::pattern: return MonitorPage::voltage;
+    case MonitorPage::voltage:
+        return schedule_preview?MonitorPage::schedule:MonitorPage::pattern;
+    default: return MonitorPage::pattern;
+    }
+}
 
 // Debounce both edges. Ignore a button held at boot; emit once on release.
 class MonitorControls {

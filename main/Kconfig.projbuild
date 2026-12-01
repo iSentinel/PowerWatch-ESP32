@@ -9,4 +9,12 @@ config POWERWATCH_LOCAL_HYBRID
         Starts local ICMP and read-only RPC only. Does not start external
         Healthchecks, Telegram or SNTP. Keep disabled for offline QA.
 
+config POWERWATCH_SCHEDULE_PREVIEW
+    bool "Enable unavailable-only schedule LCD diagnostic page"
+    default n
+    help
+        Adds a third page to the long-press cycle for LCD qualification.
+        Displays no schedule data. No provider, clock, network or storage
+        is initialized by this setting. Keep disabled for default QA.
+
 endmenu

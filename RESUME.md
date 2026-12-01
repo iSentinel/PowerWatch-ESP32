@@ -219,3 +219,5 @@ aec4e31 schedule display/UTC inverse published. Added rolling 24 elapsed-hour ti
 9ba0c27 diagnostic artifact independently verified, scratch removed. aec4e31 and 05f85df published with host PASS. Next verify CI, independent LCD schedule raster and golden-pixel fixtures; actual provider activation remains unqualified. Earlier blocked operations not retried.
 
 e49e527, aec4e31 and 05f85df target CI PASS. Independent schedule raster shares monitor band primitives/glyphs, 135x240, 48 cells in 4 rows, relative elapsed labels, explicit local interval end. Three synthetic RGB565 goldens, guards and glyph coverage. Full host regression. No real LCD switch/provider integration.
+
+926adf6 raster published after glyph coverage caught missing Cyrillic Х; fixed and all goldens/full host PASS. Shared LCD DMA path and default-off POWERWATCH_SCHEDULE_PREVIEW: diagnostic long-press third page unavailable-only, default pattern/voltage unchanged. CI compiles opt-in variant; no provider, clock or storage activation. Hardware visual acceptance pending.

@@ -119,11 +119,13 @@ esp_err_t display_pattern() {
     return backlight_set(true);
 }
 
-esp_err_t display_monitor(const MonitorModel& model) {
+namespace {
+template<class Model,class Render>
+esp_err_t display_bands(const Model& model,Render render) {
     if (!ready) return ESP_ERR_INVALID_STATE;
     for (int y = 0; y < height; y += rows) {
         const int count = std::min(rows, height-y);
-        if (!render_monitor_band(model,y,count,pixels,width*rows))
+        if (!render(model,y,count,pixels,width*rows))
             return ESP_ERR_INVALID_ARG;
         const auto result = esp_lcd_panel_draw_bitmap(panel,0,y,width,y+count,pixels);
         if (result != ESP_OK || xSemaphoreTake(done,pdMS_TO_TICKS(500)) != pdTRUE) {
@@ -132,6 +134,14 @@ esp_err_t display_monitor(const MonitorModel& model) {
         }
     }
     return ESP_OK;
+}
+
+}
+esp_err_t display_monitor(const MonitorModel& model) {
+    return display_bands(model,render_monitor_band);
+}
+esp_err_t display_schedule(const ScheduleScreen& model) {
+    return display_bands(model,render_schedule_band);
 }
 
 esp_err_t button_init() {

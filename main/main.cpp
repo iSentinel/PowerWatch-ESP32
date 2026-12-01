@@ -52,7 +52,13 @@ void monitor_loop(powerwatch::LocalHybrid& local) {
     MonitorControls controls;
     MonitorRefresh refresh;
     DiagnosticCadence diagnostics(60000);
-    bool lit = true, monitoring = false;
+    bool lit = true;
+    auto page=MonitorPage::pattern;
+#if defined(CONFIG_POWERWATCH_SCHEDULE_PREVIEW) && CONFIG_POWERWATCH_SCHEDULE_PREVIEW
+    constexpr bool schedule_preview=true;
+#else
+    constexpr bool schedule_preview=false;
+#endif
     for (;;) {
         const auto now = static_cast<std::uint64_t>(esp_timer_get_time()/1000);
         if (diagnostics.due(now)) log_resources();
@@ -67,13 +73,14 @@ void monitor_loop(powerwatch::LocalHybrid& local) {
             if (!lit) rc = backlight_set(false);
             refresh.invalidate();
         } else if (action == MonitorAction::screen) {
-            monitoring = !monitoring;
+            page=next_monitor_page(page,schedule_preview);
             refresh.invalidate();
-            if (lit && !monitoring) rc = display_pattern();
         }
-        if (rc == ESP_OK && lit && action == MonitorAction::backlight && !monitoring)
-            rc = display_pattern();
-        if (rc == ESP_OK && lit && monitoring) {
+        if (rc==ESP_OK && lit && action!=MonitorAction::none) {
+            if (page==MonitorPage::pattern) rc=display_pattern();
+            if (page==MonitorPage::schedule) rc=display_schedule({});
+        }
+        if (rc == ESP_OK && lit && page==MonitorPage::voltage) {
             const auto bound = bound_shelly_snapshot();
             const auto pair = paired_ping_snapshot();
             const auto sample = bound.snapshot;

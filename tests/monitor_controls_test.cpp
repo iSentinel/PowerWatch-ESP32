@@ -24,6 +24,13 @@ int main() {
     assert(c.update(true,1)==A::none);
     assert(c.update(false,2)==A::none);
     assert(c.update(false,42)==A::none);
+    using P=MonitorPage;
+    assert(next_monitor_page(P::pattern,false)==P::voltage);
+    assert(next_monitor_page(P::voltage,false)==P::pattern);
+    assert(next_monitor_page(P::pattern,true)==P::voltage);
+    assert(next_monitor_page(P::voltage,true)==P::schedule);
+    assert(next_monitor_page(P::schedule,true)==P::pattern);
+    assert(next_monitor_page(P::schedule,false)==P::pattern);
     MonitorRefresh refresh;
     MonitorModel first{}, changed{};
     changed.network=true;

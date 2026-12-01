@@ -123,7 +123,8 @@
 - [x] Independent Ukrainian schedule display model with source, explicit local offset and known interval end, target CI PASS (aec4e31).
 - [x] Rolling 24-hour schedule timeline, 48 half-hour buckets, full-coverage/mixed/gap policy and publication age expiry, target CI PASS (05f85df).
 - [x] Independent 135x240 schedule LCD raster, shared glyphs, 48 cells and three golden RGB565 fixtures (host QA).
-- [ ] Provider contract qualification, authenticated source adapters and actual LCD/report integration.
+- [x] Shared LCD DMA transfer path and opt-in unavailable-only schedule diagnostic page, default page cycle unchanged (host QA).
+- [ ] Provider contract qualification, authenticated source adapters, live LCD/report integration and physical UI acceptance.
 
 ## 0.7.0 — Local management
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.

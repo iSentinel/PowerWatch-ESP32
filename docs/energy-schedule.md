@@ -113,3 +113,15 @@ on/off, possible off, mixed and unknown. Three synthetic full-screen
 pixel hashes, all cell colors, bounds/guards and glyph coverage are
 checked independently. No actual screen switching, provider traffic
 or hardware acceptance in this increment.
+
+## Opt-in LCD diagnostic page
+The LCD driver shares its existing single DMA band and transfer-completion
+latch between voltage and schedule rendering. A default-off Kconfig
+option POWERWATCH_SCHEDULE_PREVIEW adds an unavailable-only third page:
+long press cycles pattern, voltage, schedule, pattern. Short press
+retains the backlight behavior; enabling the backlight redraws the
+selected page. The default build retains the original two-page cycle.
+No synthetic schedule, cache, provider client, clock service or storage
+is initialized. This is a diagnostic path, not live schedule activation.
+CI verifies default-off and compiles an opt-in variant, without flashing.
+Physical button, color, clipping, readability and timing checks remain.
