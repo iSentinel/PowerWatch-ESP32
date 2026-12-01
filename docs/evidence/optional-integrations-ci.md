@@ -74,3 +74,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46629170876
 - Synthetic retirement and acknowledgements only. Actual SDK callback registration, broker session/outbox cleanup, real TLS/time, long-running hardware QA and prior blocked operations remain open. No production or device changes.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46634359147
+
+## SDK callback translation and planned retirement receipts
+- 029448f, 12595fa and 17b999d3a02d25d46e0e23b93353f88d00a91ebf: all four CI jobs PASS.
+- 17b999d3a02d25d46e0e23b93353f88d00a91ebf, run 46636998730: independent default artifact integrity/layout PASS, application 1118208 bytes, SHA256 12f128d7cb678c20b8f8be4ed67d747c06dc1393692a63cf864d22524965cca3. Scratch removed.
+- ESP-IDF v5.5.6 ESP-MQTT gitlink 0e9ec171b448db2101ea537300976b7ffe595941 reviewed via pinned header/source. STOPPED_BIT follows transport close/outbox clearing; stop waits portMAX_DELAY, graceful disconnect can suppress LWT, destroy may internally call stop without checking its result.
+- ea35c76: SDK-typed event translation, immutable client identity, one BEFORE_CONNECT and clean 3.1.1 CONNECTED, published ID only, terminal unexpected event rejection. Synthetic host mock QA PASS; opt-in real header target link probe.
+- 58c0efd: planned-only ordered receipt gate for confirmed offline, stop, empty outbox, unregister, callback quiescence and destroy. Wrong order/generation, failure at each step and missing offline proof tested; no reuse on uncertainty. Shared synthetic smoke, full Host QA PASS. New target CI tracked separately.
+- No actual SDK client registration, MQTT start/stop/destroy, broker session or hardware activity. Actual blocking API lifetime, abnormal cleanup, LWT and live transport remain open. No production change; previously blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46636998730
