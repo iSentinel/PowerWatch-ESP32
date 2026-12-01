@@ -17,3 +17,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46574242078
 - Latest target CI pending at collection. No real history, SD writes, media requests, token, device flashing or final visual acceptance. Media delivery operation binding and edit policy remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46575815187
+
+## Media edit and typed transaction scope
+- bfb45c5, bafc086 and 9c1c6ec8dc8d669dc42b2621c366e9855e7fc1c8: CI PASS.
+- 9c1c6ec8dc8d669dc42b2621c366e9855e7fc1c8, run 46577073300: independently verified diagnostic artifact, application 1116560 bytes, SHA256 bf36df3cab556824e97376633f044bd8b4c66c5ade215240d58e567b8be52506. Scratch removed.
+- 68525be: offline editMessageMedia multipart, exact 182048-byte synthetic edit and 181906-byte create, independent MIME/PNG QA PASS.
+- 6e6b0a2: delivery record v4 text/photo kind, text isolation, rebind preservation and exact offline pending-record/method/length binding. Full host and pinned cJSON regression PASS.
+- Latest target CI must be checked separately. No real media requests, storage maintenance, hardware or photo runtime. No automatic migration from v3. Offline binding does not itself prove durable commit, actual message type or report freshness.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46577073300

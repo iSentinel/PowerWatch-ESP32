@@ -193,3 +193,5 @@ Offline sendPhoto body stream: fixed caption, negative numeric chat, exact lengt
 9c1c6ec and preceding graphics CI PASS. Offline editMessageMedia body supports positive message ID, InputMediaPhoto attach://photo and exact stream size. Independent MIME/PNG fixture; no real media transport.
 
 Delivery record v4 uses byte 7 for text/photo kind (72 bytes unchanged), rejects v3 without migration. Text chain rejects photo scope before network. Offline media request binds exact pending record bytes and validates method/size; no media runtime, photo initialization, actual POST or delivery authority. Host QA.
+
+9c1c6ec diagnostic artifact independently verified; scratch removed. 68525be media edit and 6e6b0a2 typed v4 delivery/offline media binding published; full host/cJSON QA PASS. Next verify target CI, implement media response type verification and exclusive mock delivery owner with report freshness before streaming transport. No automatic migration, photo initialization or live traffic. Earlier blocked SD operation not retried.
