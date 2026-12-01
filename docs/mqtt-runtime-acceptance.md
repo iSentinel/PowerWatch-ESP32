@@ -24,6 +24,11 @@ Keep LOCAL_HYBRID, LOCAL_MANAGEMENT_QA and SCHEDULE_PREVIEW off.
 Record effective config, source commit, SDK gitlink, compiler,
 binary hash and flash layout. Do not publish a QA image as a release.
 The diagnostic uses powerwatch.invalid; it never starts the client.
+The ha-only-compile CI job builds this configuration separately,
+checks disabled unrelated options and the expected SDK symbols,
+verifies the temporary flash package, records hashes and removes
+its scratch directory. It does not publish the opt-in binary or
+run it on a device.
 
 ## Phase A: unstarted SDK (no broker)
 

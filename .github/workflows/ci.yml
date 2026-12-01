@@ -106,6 +106,51 @@ jobs:
           grep 'workspace$' "$work/symbols" | grep '(anonymous namespace)' || true
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
 
+  ha-only-compile:
+    runs-on: ubuntu-24.04
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and verify isolated HA diagnostic (no artifact publication)
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /opt/esp/idf/export.sh
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          test "$(git -C "$IDF_PATH/components/mqtt/esp-mqtt" rev-parse HEAD)" = 0e9ec171b448db2101ea537300976b7ffe595941
+          cp sdkconfig.defaults "$work/defaults"
+          printf '\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
+          for option in POWERWATCH_LOCAL_HYBRID POWERWATCH_SCHEDULE_PREVIEW POWERWATCH_LOCAL_MANAGEMENT_QA; do
+            grep -Fx "# CONFIG_$option is not set" "$work/sdkconfig"
+          done
+          for option in POWERWATCH_HA_QA MQTT_MSG_ID_INCREMENTAL MQTT_REPORT_DELETED_MESSAGES MQTT_SKIP_PUBLISH_IF_DISCONNECTED MQTT_PROTOCOL_311 MQTT_TRANSPORT_SSL; do
+            grep -Fx "CONFIG_$option=y" "$work/sdkconfig"
+          done
+          xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
+          if grep -q ' pw_management_qa$' "$work/symbols"; then
+            echo "Unexpected local management QA entry point"
+            exit 1
+          fi
+          grep ' pw_ha_qa$' "$work/symbols"
+          grep 'powerwatch::ha::offline_mqtt_client_smoke()' "$work/symbols"
+          grep 'powerwatch::ha::offline_sdk_event_smoke()' "$work/symbols"
+          for symbol in esp_mqtt_client_init esp_mqtt_client_register_event esp_mqtt_client_get_outbox_size esp_mqtt_client_unregister_event esp_mqtt_client_destroy; do
+            grep " $symbol$" "$work/symbols"
+          done
+          mkdir "$work/verified"
+          (cd "$work/build" && cp --parents powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin "$work/verified/")
+          cp "$work/build/flasher_args.json" "$work/verified/"
+          printf '%s\n' "$GITHUB_SHA" > "$work/verified/SOURCE_COMMIT"
+          (cd "$work/verified" && sha256sum powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin flasher_args.json SOURCE_COMMIT > SHA256SUMS)
+          python3 tools/verify_qa_firmware.py "$work/verified" --commit "$GITHUB_SHA"
+          cat "$work/verified/SHA256SUMS"
+          sha256sum "$work/sdkconfig"
+          xtensa-esp32s3-elf-g++ --version
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
+
   native-mbedtls:
     runs-on: ubuntu-24.04
     container: espressif/idf:v5.5.6
