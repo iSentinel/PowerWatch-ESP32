@@ -117,7 +117,8 @@
 
 ## 0.6.0 — Energy schedules
 - [x] Provider-neutral normalized schedule model, scoped UTC intervals, freshness and emergency/unknown projection (host QA).
-- [ ] Provider contract qualification, authenticated source adapters, replacement policy and user-facing display.
+- [x] Scoped single-owner schedule cache, revision rollback/conflict handling and stale-view invalidation (host QA).
+- [ ] Provider contract qualification, authenticated source adapters and user-facing display.
 
 ## 0.7.0 — Local management
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.

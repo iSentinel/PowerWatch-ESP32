@@ -25,3 +25,17 @@ This is a pure host-qualified model, not a YASNO or DTEK API client.
 Source formats, access terms, actual address/group resolution, update
 replacement and UI remain open. No actual provider data or network
 request is used by the implementation or tests.
+
+## Revision and cache policy
+A single synchronous cache is permanently bound to one configured scope.
+Only an externally qualified normalized response can replace its record.
+Older publication timestamps are rejected; conflicting content with
+the same timestamp suppresses the view until a strictly newer qualified
+publication. Identical qualified refreshes may renew receipt freshness
+but cannot bypass the publication age bound. A failed update hides the
+view while retaining the last revision for comparison. Clock loss,
+expiry and explicit invalidation hide the view; monotonic rollback
+locks the instance. All data is RAM-only. No cross-boot rollback
+protection, authenticated provider client or multi-source merge is
+provided. A live adapter must establish that a response is current
+rather than a replay; receipt freshness alone cannot prove that.
