@@ -20,10 +20,10 @@ int main() {
         auto damaged=bytes; damaged[i]^=1;
         assert(!decode_delivery(damaged,decoded) && !decoded.initialized);
     }
-    auto bad=bytes; bad[4]=2;
+    auto bad=bytes; bad[4]=3;
     delivery_put(bad,68,4,delivery_crc(bad.data(),68));
     assert(!decode_delivery(bad,decoded));
-    bad=bytes; bad[7]=1;
+    bad=bytes; bad[7]=2;
     delivery_put(bad,68,4,delivery_crc(bad.data(),68));
     assert(!decode_delivery(bad,decoded));
     bad=bytes; delivery_put(bad,60,8,0);
@@ -37,6 +37,12 @@ int main() {
     s.pending_sequence=4;
     assert(encode_delivery(s,bytes) && decode_delivery(bytes,decoded));
     assert(decoded.pending==MessageIntent::edit);
+    s.kind=DeliveryKind::photo;
+    assert(encode_delivery(s,bytes) && decode_delivery(bytes,decoded));
+    assert(decoded.kind==DeliveryKind::photo);
+    s.kind=static_cast<DeliveryKind>(2);
+    assert(!encode_delivery(s,bytes));
+    s.kind=DeliveryKind::photo;
     s.cooldown_seconds=120; s.rate_failures=2;
     assert(encode_delivery(s,bytes) && decode_delivery(bytes,decoded));
     assert(decoded.cooldown_seconds==120 && decoded.rate_failures==2);

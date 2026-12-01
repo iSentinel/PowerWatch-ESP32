@@ -29,9 +29,10 @@ inline std::uint64_t delivery_get(const DeliveryRecord& b,unsigned at,unsigned n
 inline bool encode_delivery(const DeliveryState& s, DeliveryRecord& b) {
     b.fill(0);
     if (!delivery_valid(s)) return false;
-    b[0]='P'; b[1]='W'; b[2]='D'; b[3]='1'; b[4]=3;
+    b[0]='P'; b[1]='W'; b[2]='D'; b[3]='1'; b[4]=4;
     b[5]=s.pending==MessageIntent::create?1:s.pending==MessageIntent::edit?2:0;
     b[6]=s.rate_failures;
+    b[7]=static_cast<std::uint8_t>(s.kind);
     delivery_put(b,56,4,s.cooldown_seconds);
     delivery_put(b,8,8,static_cast<std::uint64_t>(s.chat_id));
     delivery_put(b,16,8,static_cast<std::uint64_t>(s.message_id));
@@ -46,8 +47,8 @@ inline bool encode_delivery(const DeliveryState& s, DeliveryRecord& b) {
 
 inline bool decode_delivery(const DeliveryRecord& b, DeliveryState& out) {
     out={};
-    if(b[0]!='P'||b[1]!='W'||b[2]!='D'||b[3]!='1'||b[4]!=3||
-       b[5]>2||b[6]>3||b[7]||
+    if(b[0]!='P'||b[1]!='W'||b[2]!='D'||b[3]!='1'||b[4]!=4||
+       b[5]>2||b[6]>3||b[7]>1||
        delivery_get(b,68,4)!=delivery_crc(b.data(),68)) return false;
     DeliveryState s{};
     const auto chat=delivery_get(b,8,8);
@@ -65,6 +66,7 @@ inline bool decode_delivery(const DeliveryRecord& b, DeliveryState& out) {
     s.initialized=true;
     s.bot_id=delivery_get(b,60,8);
     s.rate_failures=b[6];
+    s.kind=static_cast<DeliveryKind>(b[7]);
     s.cooldown_seconds=static_cast<std::uint32_t>(delivery_get(b,56,4));
     if(!delivery_valid(s)) return false;
     out=s;

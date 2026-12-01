@@ -115,6 +115,17 @@ int main() {
         assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
         assert(!store.writes && !driver.calls);
     }
+    {
+        Store store;
+        auto state=store.state();
+        state.kind=DeliveryKind::photo;
+        assert(encode_delivery(state,store.data));
+        Driver driver{store};
+        DeliveryChain<Store> chain(store);
+        assert(!chain.configure(ip,1,-123,1,true,0));
+        assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
+        assert(!store.writes && !driver.calls);
+    }
     normal(); faults(); rate_limit();
     std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, rotation, failure, 429)");
 }

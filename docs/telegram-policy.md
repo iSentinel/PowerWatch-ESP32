@@ -335,3 +335,16 @@ latches the arbiter until reboot; neither worker can start another
 request. No fairness guarantee or arbitrary direct SDK caller
 protection is provided. No automatic activation. Actual scheduling,
 latency, stack and heap qualification remain hardware work.
+
+## Delivery kind and offline media binding (v4)
+Record v4 retains the 72-byte layout and assigns byte 7 to text (0)
+or photo (1). Older versions are rejected; no migration or mode switch
+is automatic. Existing initialization remains text-only. Boot rebind
+preserves kind. Text runtime scope and request builder reject photo
+records. The independent media request preparation selects sendPhoto
+or editMessageMedia from a valid photo pending record, captures exact
+encoded bytes and validates them against the caller-provided committed
+record before streaming. It also checks method and length. This is
+not proof that the provided record was actually committed or that the
+report matches the current observation. A future exclusive media owner
+must establish both before POST. No live media path is enabled.

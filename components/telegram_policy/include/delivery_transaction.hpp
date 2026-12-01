@@ -6,6 +6,7 @@
 namespace powerwatch {
 // Logical state only. Storage must atomically persist the entire record.
 // IDs are scoped to a configured chat and boot session; no implicit reset.
+enum class DeliveryKind : std::uint8_t { text=0, photo=1 };
 struct DeliveryState {
     std::int64_t chat_id = 0;
     std::int64_t message_id = 0;
@@ -16,6 +17,7 @@ struct DeliveryState {
     std::uint64_t bot_id = 0;
     std::uint32_t cooldown_seconds = 0;
     std::uint8_t rate_failures = 0;
+    DeliveryKind kind=DeliveryKind::text;
 };
 
 enum class DeliveryAction { none, persist_ack, persist_then_send, reconcile };
@@ -26,7 +28,8 @@ struct DeliveryPlan {
 
 constexpr bool delivery_valid(const DeliveryState& s) {
     if (!s.initialized || !s.chat_id || !s.boot_id || s.message_id < 0 ||
-        !s.bot_id || s.bot_id>bot_id_max)
+        !s.bot_id || s.bot_id>bot_id_max ||
+        (s.kind!=DeliveryKind::text && s.kind!=DeliveryKind::photo))
         return false;
     if (s.rate_failures>3 || (s.rate_failures && s.cooldown_seconds<60) ||
         (s.cooldown_seconds && s.cooldown_seconds<60)) return false;

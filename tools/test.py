@@ -424,6 +424,18 @@ def main():
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/photo_multipart_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            media = pathlib.Path(directory) / "media_request_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/telegram_policy/include", "-Icomponents/report_graphics/include",
+                "components/report_graphics/indexed_png.cpp",
+                "components/report_graphics/report_font.cpp",
+                "components/report_graphics/voltage_report.cpp",
+                "components/report_graphics/photo_multipart.cpp",
+                "tests/media_request_test.cpp", "-o", str(media),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(media)], check=True)
             hybrid_lcd = pathlib.Path(directory) / "hybrid_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

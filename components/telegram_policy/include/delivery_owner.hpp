@@ -22,9 +22,10 @@ public:
         return true;
     }
 
-    bool scope_matches(std::uint64_t boot,std::int64_t chat,std::uint64_t bot) const {
+    bool scope_matches(std::uint64_t boot,std::int64_t chat,std::uint64_t bot,
+                       DeliveryKind kind=DeliveryKind::text) const {
         return loaded_ && !locked_ && state_.boot_id==boot &&
-               state_.chat_id==chat && state_.bot_id==bot;
+               state_.chat_id==chat && state_.bot_id==bot && state_.kind==kind;
     }
 
     // Read-only startup requests share the persisted delivery cooldown.

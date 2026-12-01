@@ -7,7 +7,7 @@ int main() {
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=5;
     s.acknowledged=9; s.attempt=11; s.message_id=42;
-    s.cooldown_seconds=120; s.rate_failures=2;
+    s.cooldown_seconds=120; s.rate_failures=2; s.kind=DeliveryKind::photo;
     DeliveryRecord current{};
     assert(encode_delivery(s,current));
     const auto reviewed=current;
@@ -22,7 +22,7 @@ int main() {
     assert(decode_delivery(plan.next,next));
     assert(next.boot_id==6 && next.acknowledged==0 && next.pending==MessageIntent::none);
     assert(next.message_id==42 && next.attempt==11 && next.cooldown_seconds==120 &&
-           next.rate_failures==2 && next.bot_id==1 && next.chat_id==-123);
+           next.rate_failures==2 && next.kind==DeliveryKind::photo && next.bot_id==1 && next.chat_id==-123);
     MessageContext c{};
     c.admitted=c.observation_fresh=true; c.current=MainsState::present;
     c.event_sequence=1;

@@ -46,7 +46,8 @@ inline bool make_bot_request(const DeliveryState& pending,std::string_view text,
                              BotRequest& out) {
     out={};
     constexpr std::int64_t max_id=4503599627370495LL;
-    if (!delivery_valid(pending)||pending.pending==MessageIntent::none||
+    if (!delivery_valid(pending)||pending.kind!=DeliveryKind::text||
+        pending.pending==MessageIntent::none||
         pending.chat_id < -max_id || pending.chat_id>max_id ||
         pending.message_id>max_id || text.empty() || text.size()>1024) return false;
     const bool edit=pending.pending==MessageIntent::edit;
