@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include <thread>
 using namespace powerwatch;
 namespace {
 DeliveryRecord disk{}, staged{};
@@ -71,16 +72,18 @@ void test_rebind() {
     s.cooldown_seconds=120; s.rate_failures=2;
     assert(encode_delivery(s,disk));
     const auto reviewed=disk;
-    DeliveryNvs maintenance(true);
-    assert(maintenance.rebind(reviewed,2,-123,1,false)==R::denied && opens==0);
-    assert(maintenance.rebind(reviewed,2,-123,1,true)==R::committed);
-    assert(writes==1 && commits==1 && opens==closes);
-    assert(decode_delivery(disk,s) && s.boot_id==2 && s.message_id==42 &&
-           s.acknowledged==0 && s.attempt==7 && s.cooldown_seconds==120 &&
-           s.rate_failures==2);
-    DeliveryRecord bytes{};
-    assert(!maintenance.read(bytes));
-    assert(maintenance.rebind(disk,3,-123,1,true)==R::denied);
+    {
+        DeliveryNvs maintenance(true);
+        assert(maintenance.rebind(reviewed,2,-123,1,false)==R::denied && opens==0);
+        assert(maintenance.rebind(reviewed,2,-123,1,true)==R::committed);
+        assert(writes==1 && commits==1 && opens==closes);
+        assert(decode_delivery(disk,s) && s.boot_id==2 && s.message_id==42 &&
+               s.acknowledged==0 && s.attempt==7 && s.cooldown_seconds==120 &&
+               s.rate_failures==2);
+        DeliveryRecord bytes{};
+        assert(!maintenance.read(bytes));
+        assert(maintenance.rebind(disk,3,-123,1,true)==R::denied);
+    }
     DeliveryNvs new_owner(true);
     DeliveryOwner<DeliveryNvs> owner(new_owner);
     assert(owner.load(5) && owner.scope_matches(2,-123,1));
@@ -116,17 +119,20 @@ void test_rebind_faults() {
 void test_initialization() {
     using R=InitCommit;
     reset(); absent_key=true;
-    DeliveryNvs fresh(true);
-    assert(fresh.initialize(2,-123,1,false,true)==R::denied && !opens);
-    assert(fresh.initialize(2,-123,1,true,false)==R::denied && !opens);
-    assert(fresh.initialize(2,-123,1,true,true)==R::committed);
-    assert(writes==1 && commits==1 && probes==2 && opens==closes);
-    DeliveryState s{};
-    assert(decode_delivery(disk,s) && s.boot_id==2 && s.bot_id==1 &&
-           s.chat_id==-123 && !s.message_id && !s.attempt && !s.acknowledged);
-    assert(fresh.initialize(3,-123,1,true,true)==R::denied);
+    {
+        DeliveryNvs fresh(true);
+        assert(fresh.initialize(2,-123,1,false,true)==R::denied && !opens);
+        assert(fresh.initialize(2,-123,1,true,false)==R::denied && !opens);
+        assert(fresh.initialize(2,-123,1,true,true)==R::committed);
+        assert(writes==1 && commits==1 && probes==2 && opens==closes);
+        DeliveryState s{};
+        assert(decode_delivery(disk,s) && s.boot_id==2 && s.bot_id==1 &&
+               s.chat_id==-123 && !s.message_id && !s.attempt && !s.acknowledged);
+        assert(fresh.initialize(3,-123,1,true,true)==R::denied);
+        DeliveryRecord bytes{};
+        assert(!fresh.read(bytes));
+    }
     DeliveryRecord bytes{};
-    assert(!fresh.read(bytes));
     DeliveryNvs next(true);
     assert(next.read(bytes) && bytes==disk);
 }
@@ -151,29 +157,57 @@ void test_init_faults() {
     }
 }
 
+void test_exclusive_access() {
+    reset();
+    const auto reviewed=disk;
+    DeliveryRecord bytes{};
+    {
+        DeliveryNvs owner(true);
+        assert(owner.read(bytes));
+        const auto prior=opens;
+        DeliveryNvs contender(true), init(true), rebind(true);
+        assert(!contender.read(bytes));
+        assert(init.initialize(2,-123,1,true,true)==InitCommit::denied);
+        assert(rebind.rebind(reviewed,2,-123,1,true)==RebindCommit::denied);
+        std::thread rival([] {
+            DeliveryNvs second(true);
+            DeliveryRecord value{};
+            assert(!second.read(value));
+        });
+        rival.join();
+        assert(opens==prior && !writes);
+        assert(owner.read(bytes));
+    }
+    DeliveryNvs next(true);
+    assert(next.read(bytes) && bytes==reviewed);
+    std::puts("Telegram NVS exclusive ownership: PASS");
+}
+
 int main() {
     reset();
     DeliveryRecord bytes{};
     DeliveryNvs disabled(false);
     assert(!disabled.read(bytes) && !disabled.write(disk) && opens==0);
-    DeliveryNvs store(true);
-    assert(!store.write(disk) && opens==0);
-    DeliveryOwner<DeliveryNvs> owner(store);
-    assert(owner.load(0));
     MessageContext c{};
-    c.admitted=c.observation_fresh=true;
-    c.current=MainsState::present; c.event_sequence=1;
-    c.event={SupplyChange::baseline,MainsState::unknown,MainsState::present,100,false};
-    const auto plan=owner.prepare(c,1,-123,0);
-    assert(plan.action==DeliveryAction::persist_then_send);
-    assert(writes==1 && commits==1 && opens==closes);
-    DeliveryNvs reboot(true);
-    DeliveryOwner<DeliveryNvs> recovery(reboot);
-    assert(!recovery.load(0) && recovery.locked());
-    assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
-    assert(writes==2 && commits==2 && opens==closes);
-    DeliveryState state{};
-    assert(decode_delivery(disk,state) && state.message_id==10);
+    {
+        DeliveryNvs store(true);
+        assert(!store.write(disk) && opens==0);
+        DeliveryOwner<DeliveryNvs> owner(store);
+        assert(owner.load(0));
+        c.admitted=c.observation_fresh=true;
+        c.current=MainsState::present; c.event_sequence=1;
+        c.event={SupplyChange::baseline,MainsState::unknown,MainsState::present,100,false};
+        const auto plan=owner.prepare(c,1,-123,0);
+        assert(plan.action==DeliveryAction::persist_then_send);
+        assert(writes==1 && commits==1 && opens==closes);
+        DeliveryNvs reboot(true);
+        DeliveryOwner<DeliveryNvs> recovery(reboot);
+        assert(!recovery.load(0) && recovery.locked());
+        assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
+        assert(writes==2 && commits==2 && opens==closes);
+        DeliveryState state{};
+        assert(decode_delivery(disk,state) && state.message_id==10);
+    }
     for (unsigned fault=0;fault<3;++fault) {
         reset();
         DeliveryNvs faulty(true);
@@ -185,9 +219,12 @@ int main() {
     }
     reset();
     missing=true;
-    DeliveryNvs absent(true);
-    assert(!absent.read(bytes) && !absent.write(disk) && writes==0);
+    {
+        DeliveryNvs absent(true);
+        assert(!absent.read(bytes) && !absent.write(disk) && writes==0);
+    }
     test_rebind(); test_rebind_faults();
     test_initialization(); test_init_faults();
+    test_exclusive_access();
     std::puts("Telegram NVS adapter mock QA: PASS (commit, readback, restart, rebind, fresh-only init, failures)");
 }

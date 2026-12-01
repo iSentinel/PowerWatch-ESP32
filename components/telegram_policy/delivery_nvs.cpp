@@ -1,8 +1,10 @@
 #include "delivery_nvs.hpp"
 #include "nvs.h"
+#include <atomic>
 
 namespace powerwatch {
 namespace {
+std::atomic_bool occupied{false};
 constexpr char ns[]="pw_telegram";
 constexpr char key[]="delivery_v1";
 
@@ -15,9 +17,22 @@ bool read_blob(nvs_handle_t handle, DeliveryRecord& out) {
 }
 }
 
+DeliveryNvs::~DeliveryNvs() {
+    if (owns_) occupied.store(false);
+}
+
+bool DeliveryNvs::acquire() {
+    if (!admitted_ || locked_) return false;
+    if (owns_) return true;
+    bool expected=false;
+    owns_=occupied.compare_exchange_strong(expected,true);
+    if (!owns_) locked_=true;
+    return owns_;
+}
+
 bool DeliveryNvs::read(DeliveryRecord& out) {
     out.fill(0);
-    if (!admitted_ || locked_) return false;
+    if (!acquire()) return false;
     nvs_handle_t handle{};
     if (nvs_open(ns,NVS_READONLY,&handle)!=ESP_OK) {
         locked_=true;
@@ -33,7 +48,7 @@ bool DeliveryNvs::read(DeliveryRecord& out) {
 
 bool DeliveryNvs::write(const DeliveryRecord& record) {
     DeliveryState decoded{};
-    if (!admitted_ || !loaded_ || locked_ || !decode_delivery(record,decoded))
+    if (!admitted_ || !owns_ || !loaded_ || locked_ || !decode_delivery(record,decoded))
         return false;
     nvs_handle_t handle{};
     if (nvs_open(ns,NVS_READWRITE,&handle)!=ESP_OK) {
@@ -57,6 +72,7 @@ InitCommit DeliveryNvs::initialize(std::uint64_t boot,std::int64_t chat,
     if (!admitted_ || locked_ || loaded_ || maintenance_used_ || !approved ||
         !fresh_device || !boot || !chat || chat < -limit || chat>limit ||
         !bot || bot>bot_id_max) return InitCommit::denied;
+    if (!acquire()) return InitCommit::denied;
     maintenance_used_=true;
     locked_=true;
     // A preexisting namespace is required. Do not create one implicitly.
@@ -88,6 +104,7 @@ RebindCommit DeliveryNvs::rebind(const DeliveryRecord& reviewed,std::uint64_t bo
                                  std::int64_t chat,std::uint64_t bot,bool approved) {
     if (!admitted_ || locked_ || loaded_ || maintenance_used_ || !approved)
         return RebindCommit::denied;
+    if (!acquire()) return RebindCommit::denied;
     maintenance_used_=true;
     DeliveryRecord current{},check{};
     if (!read(current)) return RebindCommit::denied;

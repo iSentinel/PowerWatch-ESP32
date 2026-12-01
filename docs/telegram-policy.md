@@ -305,3 +305,13 @@ the current owner locks but durability of the new delay is uncertain.
 No automatic retry or reboot recovery is authorized. The worker's
 running phase includes the startup wait and preflight; it is not proof
 of live publishing. Hardware verification remains pending.
+
+## Exclusive delivery storage lease
+DeliveryNvs now enforces one admitted adapter instance across the
+firmware process, using an atomic reservation on first read or
+maintenance. It holds the lease until destruction, even when locked.
+A competing instance is denied before NVS access. An approved
+maintenance instance must be destroyed before a fresh runtime loads.
+No same-instance multi-thread access, arbitrary direct SDK writer
+protection or cross-boot lock is provided. An uncertain write still
+requires review before another owner is admitted.

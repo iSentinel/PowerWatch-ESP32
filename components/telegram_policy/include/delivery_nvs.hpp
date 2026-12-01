@@ -10,6 +10,7 @@ enum class RebindCommit { denied, manual_reconciliation, committed, uncertain };
 class DeliveryNvs {
 public:
     explicit DeliveryNvs(bool admitted) : admitted_(admitted) {}
+    ~DeliveryNvs();
     DeliveryNvs(const DeliveryNvs&) = delete;
     DeliveryNvs& operator=(const DeliveryNvs&) = delete;
     // Fresh-device maintenance only; no overwrite or automatic reset.
@@ -22,6 +23,8 @@ public:
     RebindCommit rebind(const DeliveryRecord& reviewed,std::uint64_t boot,
                         std::int64_t chat,std::uint64_t bot,bool approved);
 private:
+    bool acquire();
+    bool owns_=false;
     bool admitted_=false, loaded_=false, locked_=false;
     bool maintenance_used_=false;
     DeliveryRecord last_{};

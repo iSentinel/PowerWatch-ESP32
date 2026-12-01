@@ -156,7 +156,7 @@ def main():
             delivery_nvs = pathlib.Path(directory) / "delivery_nvs_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                "-pedantic", "-Itests/mock_sdk",
+                "-pedantic", "-pthread", "-Itests/mock_sdk",
                 "-Icomponents/power_core/include",
                 "-Icomponents/telegram_policy/include",
                 "components/telegram_policy/delivery_nvs.cpp",
