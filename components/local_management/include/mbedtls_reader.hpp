@@ -1,5 +1,6 @@
 #pragma once
 #include "read_session.hpp"
+#include "qualified_time.hpp"
 #include "mbedtls/ssl.h"
 #include <array>
 
@@ -14,11 +15,12 @@ struct ReaderPin {
 // Not client-supplied evidence; must be revalidated for current connection.
 struct TlsAdmission {
     std::uint64_t connection=0;
-    bool enabled=false,local_peer=false,trusted_time=false;
+    bool enabled=false,local_peer=false;
     bool full_handshake=false,required_verification=false;
 };
 // Context must be initialized, setup and exclusively owned. Full,
 // non-resumed handshake and trust policy are caller prerequisites.
+// Clock must also be qualified throughout the actual handshake.
 PeerEvidence mbedtls_reader(const mbedtls_ssl_context* ssl,TlsAdmission gate,
-                            const ReaderPin& pin);
+                            const ReaderPin& pin,QualifiedTime& clock,TimeCheck now);
 }

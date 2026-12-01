@@ -279,3 +279,13 @@ set system time or establish certificate validity margins. Actual
 TLS verification must also qualify the clock during the handshake;
 a post-handshake check alone is insufficient. Clock uncertainty,
 network time provisioning and cross-boot trust remain open.
+
+The reader extraction API now requires a QualifiedTime owner and a
+current TimeCheck instead of a standalone trusted_time flag. Invalid
+or expired evidence denies extraction before any SDK peer certificate
+call. This is a post-handshake admission check, not a replacement for
+TLS verification against a qualified clock during the handshake. The
+actual TLS owner must supply the real local time read and independently
+qualified source authorization, revalidate before and during handshake
+and after it, and fail closed on loss of trust. No caller that supplies
+only unauthenticated SNTP plausibility can satisfy this contract.

@@ -10,7 +10,7 @@ bool configured(const ReaderPin& pin) {
     return present!=0;
 }
 bool admitted(TlsAdmission g) {
-    return g.connection && g.enabled && g.local_peer && g.trusted_time &&
+    return g.connection && g.enabled && g.local_peer &&
         g.full_handshake && g.required_verification;
 }
 bool same_leaf(const LeafFingerprint& a,const LeafFingerprint& b) {
@@ -20,8 +20,8 @@ bool same_leaf(const LeafFingerprint& a,const LeafFingerprint& b) {
 }
 }
 PeerEvidence mbedtls_reader(const mbedtls_ssl_context* ssl,TlsAdmission gate,
-                            const ReaderPin& pin) {
-    if(!ssl || !admitted(gate) || !configured(pin)) return {};
+                            const ReaderPin& pin,QualifiedTime& clock,TimeCheck now) {
+    if(!ssl || !admitted(gate) || !configured(pin) || !clock.trusted(now)) return {};
     if(mbedtls_ssl_get_verify_result(ssl)!=0) return {};
     const auto* leaf=mbedtls_ssl_get_peer_cert(ssl);
     if(!leaf || !leaf->raw.p || !leaf->raw.len || leaf->raw.len>max_reader_leaf_bytes)

@@ -148,6 +148,8 @@
 - [x] Exclusive one-connection workspace, fresh request lifetime, persistent snapshot and close-failure latch, target CI PASS (0020a52).
 - [x] mbedTLS reader-evidence extraction and exact pinned leaf authorization, SDK mock/real SHA256 fixtures, target CI PASS (7420ef6).
 - [x] Boot-local qualified time admission from independently verified source evidence, source/revision binding, replay, expiry and rollback policy (host QA).
+- [x] Require a fresh QualifiedTime lease at reader-evidence extraction instead of a standalone trusted-time Boolean (host QA).
+- [ ] Authenticated time source and continuous handshake-time qualification.
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

@@ -65,7 +65,8 @@ extern "C" bool pw_management_qa() {
         static_cast<unsigned>(sizeof(ManagementWorkspace)),static_cast<unsigned>(sizeof(mbedtls_ssl_context)),
         static_cast<unsigned>(sizeof(mbedtls_ssl_config)));
     // Denied-path link smoke only. No real certificate or handshake.
-    const auto denied=mbedtls_reader(nullptr,{}, {});
+    powerwatch::QualifiedTime clock({});
+    const auto denied=mbedtls_reader(nullptr,{}, {},clock,{});
     return !denied.reader_role && tls_config_probe() && offline_exchange();
 }
 #endif
