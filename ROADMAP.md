@@ -119,6 +119,7 @@
 - [x] Provider-neutral normalized schedule model, scoped UTC intervals, freshness and emergency/unknown projection (host QA).
 - [x] Scoped single-owner schedule cache, revision rollback/conflict handling and stale-view invalidation (host QA).
 - [x] Bounded Europe/Kyiv civil-time conversion (2026–2027 rule snapshot), spring gap/fall fold rejection, independent zoneinfo oracle.
+- [x] Provider-neutral local schedule interval normalization with full civil dates, DST day lengths and UTC overlap QA.
 - [ ] Provider contract qualification, authenticated source adapters and user-facing display.
 
 ## 0.7.0 — Local management

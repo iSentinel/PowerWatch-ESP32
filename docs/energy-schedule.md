@@ -63,3 +63,14 @@ No documented, supported YASNO/DTEK machine contract has been verified
 for this increment. Do not infer endpoint schemas or use private
 customer information. Provider adapters remain disabled pending
 format and access qualification.
+
+## Local interval normalization
+The provider-neutral LocalFeed intermediate carries full civil dates for
+the validity window and each interval, plus independently normalized
+publication UTC. It converts both endpoints before applying the existing
+UTC ordering, bounds and scope policy. Tests cover 23-hour and 25-hour
+days, distinct repeated-hour offsets, preserved gaps, rejected ambiguous
+times and overlapping UTC intervals. No assumption of 24 equal hours,
+automatic midnight rollover or provider-specific field names is made.
+The conversion uses an additional bounded interval array on the stack;
+actual target stack use must be qualified before activation.

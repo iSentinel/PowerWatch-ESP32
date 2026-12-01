@@ -1,3 +1,3 @@
-idf_component_register(SRCS "energy_schedule.cpp" "schedule_cache.cpp" "kyiv_time.cpp" INCLUDE_DIRS "include"
+idf_component_register(SRCS "energy_schedule.cpp" "schedule_cache.cpp" "kyiv_time.cpp" "local_schedule.cpp" INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "../network_policy/include")
 target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)

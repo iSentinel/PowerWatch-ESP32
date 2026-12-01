@@ -439,6 +439,17 @@ def main():
             subprocess.run([str(schedule_cache)], check=True)
             subprocess.run(["python3","tests/kyiv_time_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            local_schedule = pathlib.Path(directory) / "local_schedule_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/energy_schedule/include",
+                "components/energy_schedule/energy_schedule.cpp",
+                "components/energy_schedule/kyiv_time.cpp",
+                "components/energy_schedule/local_schedule.cpp",
+                "tests/local_schedule_test.cpp", "-o", str(local_schedule),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(local_schedule)], check=True)
             subprocess.run(["python3","tests/indexed_png_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/voltage_report_test.py",
