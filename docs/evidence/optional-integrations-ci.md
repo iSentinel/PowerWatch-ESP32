@@ -65,3 +65,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46625196379
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46628711914
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46629170876
+
+## Planned retirement and event dispatch
+- f492924, 6147605 and 8f1549324b55d3c6a1ca823fe5ddc7bdb2ac160c: all four CI jobs PASS; target synchronization correction and queued callback link confirmed.
+- 8f1549324b55d3c6a1ca823fe5ddc7bdb2ac160c, run 46634359147: independent default diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 683626489346a670ea327ca40179ec18c3fc0b79ef2a323bc51f3e6d768bc925. Scratch removed.
+- 029448f: explicit startup and three-phase batch ID reserve, retained offline publication at idle boundary before wrap, three-second offline confirmation budget, distinct confirmed-offline/transport retirement. Host boundary and failure fixtures PASS.
+- 12595fa: shared single-owner event dispatcher waits for connected, binds enqueue result before consuming queued early ACK, checks generation/admission and cancels on faults. Seven fault groups plus mismatched mapper generation; shared twelve-publication near-wrap smoke PASS. Host aggregate workspace 1560 bytes under 2048-byte cap, dispatcher separately on stack. Full Host QA PASS. New target CI tracked separately.
+- Synthetic retirement and acknowledgements only. Actual SDK callback registration, broker session/outbox cleanup, real TLS/time, long-running hardware QA and prior blocked operations remain open. No production or device changes.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46634359147
