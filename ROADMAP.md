@@ -108,6 +108,7 @@
 - [x] Provisional three-phase 720x480 layout, restricted Ukrainian glyphs, explicit missing/zero and golden-pixel QA, target CI PASS (c95fec4).
 - [x] Exact PNG stream length for future bounded media transport, linked denied diagnostic smoke (host and target CI PASS, 5e442d7).
 - [x] Elapsed-time chart axis, explicit gap cutoff, same-column handling and independent golden-pixel QA.
+- [x] Offline sendPhoto multipart stream, fixed caption, exact length and independent MIME/PNG decode (host QA).
 - [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules

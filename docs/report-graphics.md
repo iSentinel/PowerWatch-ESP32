@@ -53,3 +53,18 @@ division by zero; subpixel gaps cannot be resolved visually. Footer
 labels are elapsed HH:MM:SS (up to three hour digits), not clock times.
 Ordinal reports preserve the previous golden image. This model does
 not collect history, associate samples with an epoch, or access storage.
+
+## Offline photo body preparation
+The sendPhoto body builder uses a fixed multipart boundary, numeric
+negative chat ID, fixed Ukrainian caption and image/png file part.
+It copies at most 120 samples and elapsed offsets (1200 bytes of
+arrays) to keep both passes stable; caller must supply a stable model
+during snapshot creation. A first PNG pass scans for boundary collision
+and checks byte count before any external sink output. The second pass
+streams the identical image, without buffering a full PNG.
+This trades CPU for predictable memory. The size helper computes
+Content-Length only for the successful stream. Failure leaves a possibly
+partial output which must be discarded. Tests independently parse
+MIME and verify the embedded PNG golden pixels. No HTTP request,
+token, editMessageMedia or delivery state changes. See
+https://core.telegram.org/bots/api#sendphoto.

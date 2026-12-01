@@ -185,3 +185,5 @@ V5 exact stream length implemented, fixed report 181551 bytes, odd-width and max
 8cc9ba5 artifact verified, scratch removed. c95fec4 provisional V5 report and 5e442d7 exact stream length/denied linked smoke published. Host graphics tests PASS, full host regression at c95fec4 PASS. Next confirm CI, timestamp-aware immutable report model and media planning, final design review. Earlier blocked SD operation not retried. No live activation.
 
 6d38ae8 and prior graphics CI PASS. Optional elapsed-seconds report axis, strictly increasing offsets, 7-day bound, explicit maximum gap and same-column rendering. Both golden fixtures PASS. No absolute time, persistent history or SD access.
+
+Offline sendPhoto body stream: fixed caption, negative numeric chat, exact length, bounded model snapshot and pre-emission boundary scan. Host MIME/PNG verification; no transport or delivery authorization. Next media transaction mode/edit planning and target CI.
