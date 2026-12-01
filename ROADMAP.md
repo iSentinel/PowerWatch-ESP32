@@ -183,6 +183,7 @@
 - [x] Offline ESP-NOW single-source receiver, external admission gates, boot-local replay watermark, receipt expiry and terminal revocation, CI PASS (7c24740).
 - [x] ESP-NOW default-off shared target synthetic smoke, CI PASS (ad7531e).
 - [x] Offline one-session epoch admission with scoped watermark proposal and exact durable receipt gate (host QA; target CI pending).
+- [x] Offline 44-byte session checkpoint codec, independent CRC/LE oracle and 352 single-bit corruption tests (host QA).
 - [ ] ESP-NOW authenticated peer/boot admission, replay/freshness policy, qualified radio coexistence and live QA.
 - [ ] Independently qualified 8 MiB PSRAM boards.
 

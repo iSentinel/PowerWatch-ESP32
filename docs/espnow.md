@@ -105,3 +105,17 @@ must establish genuine fresh epochs. No storage adapter, key exchange,
 epoch allocator, restart signaling or radio operation is implemented.
 Direct VoltageReceiver construction remains available for synthetic tests,
 not a qualified runtime bypass. The shared smoke uses synthetic receipts.
+
+### Candidate checkpoint bytes
+
+The offline PWEC v1 record is 44 bytes: ASCII PWEC, version 1,
+three reserved zero bytes, four LE64 integers (source, peer, revision,
+epoch), and LE32 CRC-32/ISO-HDLC over the first 40 bytes. Source,
+peer and revision must be nonzero. Zero epoch is structurally legal,
+but only an independently verified enrolled record may admit genesis.
+All single-bit corruptions are rejected by the host fixture; Python
+struct and zlib independently check the exact wire representation.
+CRC is not authentication, anti-rollback protection, or proof of
+durability. There is no NVS access or automatic recovery from missing,
+invalid or rolled-back data. The exclusive owner must independently
+establish those properties before admitting a session.

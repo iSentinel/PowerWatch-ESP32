@@ -559,6 +559,8 @@ def main():
                 "tests/espnow_session_test.cpp", "-o", str(espnow_session),
             ], cwd=ROOT, check=True)
             subprocess.run([str(espnow_session)], check=True)
+            subprocess.run(["python3", "tests/espnow_checkpoint_test.py",
+                            "--cxx", args.cxx], cwd=ROOT, check=True)
             ha_startup = pathlib.Path(directory) / "ha_startup_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
