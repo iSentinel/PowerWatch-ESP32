@@ -207,3 +207,5 @@ dd66672 diagnostic artifact independently verified; scratch removed. 6bd5311 pho
 ScheduleCache adds single-source/location replacement, publication rollback rejection, same-revision conflict suppression until newer publication, receipt refresh only on qualified identical response, monotonic rollback latch. RAM only, no authenticated provider adapter. Host fixture QA; next verify CI and qualify source formats/timezone.
 
 Both schedule commits failed target CMake configuration (runs 46580227897 and 46580343852): network_policy is header-only, not an ESP-IDF registered component. Fix uses the existing private include-directory convention. Target CI must be rechecked.
+
+cb6ae9e fixes target CMake dependency. Added bounded Europe/Kyiv conversion for 2026-2027 only; explicit offset resolves fall fold, nonexistent spring times reject. Independent system zoneinfo oracle. Provider public web pages checked; no stable documented machine contract established, no live provider adapter. Target CI pending.

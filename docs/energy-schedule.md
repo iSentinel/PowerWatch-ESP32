@@ -39,3 +39,27 @@ locks the instance. All data is RAM-only. No cross-boot rollback
 protection, authenticated provider client or multi-source merge is
 provided. A live adapter must establish that a response is current
 rather than a replay; receipt freshness alone cannot prove that.
+
+## Bounded civil-time conversion
+The initial Europe/Kyiv profile supports only 2026 and 2027 under the
+currently observed IANA rules: UTC+02:00 in winter and UTC+03:00 in
+summer, last-Sunday March/October transitions at 01:00 UTC. The caller
+can provide an explicit matching offset to disambiguate the fall fold.
+A missing spring hour, ambiguous fall time without offset, invalid
+calendar date and unsupported year are rejected. This is a versioned
+rule snapshot, not a general timezone database or a prediction of
+future legislation. Update and requalify it if timezone rules change.
+The independent host oracle compares every hour of both years and
+transition boundary cases against Python system zoneinfo. Normalize
+provider end-of-day 24:00 to the next calendar date explicitly; the
+converter itself rejects hour 24. See https://www.iana.org/time-zones
+and https://www.timeanddate.com/time/change/ukraine/kyiv?year=2026.
+
+## Source qualification boundary
+Public DTEK Kyiv material confirms that schedules can be address-specific
+and emergency orders can supersede schedules. The public website and
+customer bot do not by themselves establish a stable machine API.
+No documented, supported YASNO/DTEK machine contract has been verified
+for this increment. Do not infer endpoint schemas or use private
+customer information. Provider adapters remain disabled pending
+format and access qualification.

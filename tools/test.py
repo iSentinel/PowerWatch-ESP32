@@ -437,6 +437,8 @@ def main():
                 "tests/schedule_cache_test.cpp", "-o", str(schedule_cache),
             ], cwd=ROOT, check=True)
             subprocess.run([str(schedule_cache)], check=True)
+            subprocess.run(["python3","tests/kyiv_time_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/indexed_png_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/voltage_report_test.py",
