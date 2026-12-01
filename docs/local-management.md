@@ -185,3 +185,26 @@ that the first header was the entire peer stream. The close callback
 must actually close the connection. The adapter must not throw or
 block indefinitely; cooperative checks cannot interrupt a driver.
 This is host/mock integration only, not an ESP-IDF TLS listener.
+
+## Target compile/link diagnostic
+ESP-IDF v5.5.6 supports server/client roles and retaining peer
+certificates. Keep existing global TLS configuration; do not reduce
+the record buffer or certificate retention simply to save heap.
+See https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32s3/api-reference/protocols/mbedtls.html
+and https://github.com/espressif/esp-idf/blob/v5.5.6/components/mbedtls/Kconfig.
+The vendor HTTPS client example's memory estimates do not qualify
+a mutually authenticated server.
+
+POWERWATCH_LOCAL_MANAGEMENT_QA defaults off and is enabled only
+in the existing nonpublished opt-in CI build. It links a synthetic
+one-shot in-memory exchange, a server config defaults/required-auth
+API probe and a static workspace capped at 10240 bytes. It checks
+server support and peer certificate retention at compile time.
+The opt-in ELF is inspected for actual parser, response and TLS
+configuration symbols; the default ELF must not contain the QA
+entry point. Build size is reported. If physically run, the probe
+logs type sizes and performs only a local synthetic exchange and
+configuration initialization/free, without handshake or socket.
+These checks establish neither actual mTLS evidence nor peak heap,
+stack, fragmentation, deadlines or coexistence under network load.
+No keys, credentials or firmware flashing in this increment.

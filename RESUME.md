@@ -271,3 +271,5 @@ b6f4f1c diagnostic artifact independently verified; scratch removed. fd97382 sna
 2c2dae4 request frame published, 71 split positions PASS. Added mock connection owner contract: 512-byte reads, 1s cooperative request budget, ready-session revalidation, typed parse to exchange, close callback on every outcome, no second request. Full host QA; target CI pending. Actual TLS/socket driver remains unqualified.
 
 32212e0 diagnostic artifact independently verified; scratch removed. 2c2dae4 and 2b995a1 published; full host PASS. Next verify target CI, qualify ESP-IDF mbedTLS evidence and resource constraints, and establish a default-off target adapter design before any listener activation. Prior blocked Media HTTPS/MicroSD actions not retried.
+
+2c2dae4/2b995a1 target CI PASS. Default-off POWERWATCH_LOCAL_MANAGEMENT_QA links synthetic in-memory GET exchange and mbedTLS server-config probe in opt-in target CI, requires retained peer cert, static workspace <=10 KiB. Default symbol absence/opt-in symbol presence and size output checked by CI. No handshakes/listener/keys. Target CI pending, runtime resource qualification open.

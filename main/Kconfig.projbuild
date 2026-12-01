@@ -17,4 +17,12 @@ config POWERWATCH_SCHEDULE_PREVIEW
         Displays no schedule data. No provider, clock, network or storage
         is initialized by this setting. Keep disabled for default QA.
 
+config POWERWATCH_LOCAL_MANAGEMENT_QA
+    bool "Compile offline local management and TLS config diagnostic"
+    default n
+    help
+        QA-only static workspace and synthetic in-memory HTTP exchange.
+        Probes mbedTLS server configuration without handshaking or networking.
+        No credentials, listener or service activation. Do not enable in release.
+
 endmenu

@@ -26,6 +26,10 @@ jobs:
           idf.py build
           grep -qx '# CONFIG_POWERWATCH_LOCAL_HYBRID is not set' sdkconfig
           grep -qx '# CONFIG_POWERWATCH_SCHEDULE_PREVIEW is not set' sdkconfig
+          grep -qx '# CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA is not set' sdkconfig
+          xtensa-esp32s3-elf-nm build/powerwatch.elf > "build/pw-default-symbols.txt"
+          if grep -q ' pw_management_qa$' "build/pw-default-symbols.txt"; then exit 1; fi
+          rm -f "build/pw-default-symbols.txt"
           mkdir -p qa-firmware
           (cd build && cp --parents powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin ../qa-firmware/)
           cp build/flasher_args.json qa-firmware/
@@ -53,9 +57,18 @@ jobs:
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
           cp sdkconfig.defaults "$work/defaults"
-          printf '\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\n' >> "$work/defaults"
+          printf '\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\n' >> "$work/defaults"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
           grep -qx 'CONFIG_POWERWATCH_LOCAL_HYBRID=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_SCHEDULE_PREVIEW=y' "$work/sdkconfig"
+          grep -qx 'CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y' "$work/sdkconfig"
           test -s "$work/build/powerwatch.bin"
+          xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
+          grep ' pw_management_qa$' "$work/symbols"
+          grep 'powerwatch::management::prepare_read_response(' "$work/symbols"
+          grep 'powerwatch::management::parse_read_request(' "$work/symbols"
+          grep 'mbedtls_ssl_config_defaults$' "$work/symbols"
+          grep 'mbedtls_ssl_conf_authmode$' "$work/symbols"
+          grep 'workspace$' "$work/symbols" | grep '(anonymous namespace)' || true
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size

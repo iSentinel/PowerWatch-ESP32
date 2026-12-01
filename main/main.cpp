@@ -113,6 +113,10 @@ void monitor_loop(powerwatch::LocalHybrid& local) {
 }
 }
 
+#if defined(CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA) && CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA
+extern "C" bool pw_management_qa();
+#endif
+
 extern "C" void app_main() {
     constexpr char tag[] = "powerwatch";
     esp_chip_info_t chip{};
@@ -130,6 +134,13 @@ extern "C" void app_main() {
         ESP_LOGE(tag, "Memory profile mismatch; hardware qualification required");
         return;
     }
+#if defined(CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA) && CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA
+    if (!pw_management_qa()) {
+        ESP_LOGE(tag, "Offline local management QA FAIL");
+        return;
+    }
+    ESP_LOGI(tag, "Offline local management QA PASS");
+#endif
     const auto state = powerwatch::classify({}, 0, 15000, 30.0F);
     ESP_LOGI(tag, "Initial state=%s; integrations disabled",
              state == powerwatch::MainsState::unknown ? "unknown" : "invalid");
