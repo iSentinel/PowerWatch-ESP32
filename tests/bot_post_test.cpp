@@ -15,16 +15,18 @@ int status=200;
 bool partial=false,chunked=false,complete=true,cleanup=true,late=false;
 std::string_view response=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
 std::size_t offset=0;
+bool explicit_chunk=false, both=false, duplicate=false, missing_header=false;
+esp_http_client_config_t config{};
 void reset() {
     opens=writes=cleanups=inits=0;
     clock_us=0; length=static_cast<std::int64_t>(response.size());
-    status=200; partial=chunked=late=false; complete=cleanup=true; offset=0;
+    status=200; explicit_chunk=both=duplicate=missing_header=false; partial=chunked=late=false; complete=cleanup=true; offset=0;
 }
 }
 std::int64_t esp_timer_get_time() { return clock_us; }
 esp_err_t esp_crt_bundle_attach(void*) { return ESP_OK; }
 esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* cfg) {
-    ++inits;
+    ++inits; config=*cfg;
     assert(cfg->method==HTTP_METHOD_POST && cfg->transport_type==HTTP_TRANSPORT_OVER_SSL);
     assert(cfg->crt_bundle_attach && !cfg->skip_cert_common_name_check);
     assert(cfg->disable_auto_redirect && cfg->max_authorization_retries==-1);
@@ -45,6 +47,15 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
 }
 std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
     if (late) clock_us=10000000;
+    const auto header=[](const char* key,const char* value) {
+        esp_http_client_event_t event{};
+        event.event_id=HTTP_EVENT_ON_HEADER; event.user_data=config.user_data;
+        event.header_key=const_cast<char*>(key); event.header_value=const_cast<char*>(value);
+        assert(config.event_handler(&event)==ESP_OK);
+    };
+    if (explicit_chunk) header("Transfer-Encoding","chunked");
+    if ((!chunked && !missing_header) || both) header("Content-Length","fixture");
+    if (duplicate) header("Content-Length","fixture");
     return length;
 }
 int esp_http_client_get_status_code(esp_http_client_handle_t) { return status; }
@@ -91,5 +102,25 @@ int main() {
     reset(); status=429;
     out=bot_post(r,"1:fixture",body,sizeof(body),true,true,cancel);
     assert(out.authenticated_complete && out.status==429);
+    reset(); chunked=explicit_chunk=true; length=0;
+    out=bot_post(r,"1:fixture",body,sizeof(body),true,true,cancel);
+    assert(out.authenticated_complete && out.size==response.size());
+    // SDK completion flag is already set even while mock cached data remains.
+    reset(); chunked=explicit_chunk=true; length=0;
+    out=bot_post(r,"1:fixture",body,response.size(),true,true,cancel);
+    assert(out.authenticated_complete && out.size==response.size());
+    for (unsigned fault=0;fault<6;++fault) {
+        reset();
+        chunked=explicit_chunk=fault<4;
+        if (chunked) length=0;
+        if (fault==0) complete=false;
+        if (fault==1) both=true;
+        if (fault==2) explicit_chunk=false;
+        if (fault==4) duplicate=true;
+        if (fault==5) missing_header=true;
+        const auto cap=fault==3?response.size()-1:sizeof(body);
+        out=bot_post(r,"1:fixture",body,cap,true,true,cancel);
+        assert(!out.authenticated_complete && out.size==0 && writes==1 && cleanups==1);
+    }
     std::puts("Telegram POST adapter mock QA: PASS (TLS config, one write, bounds, uncertainty)");
 }

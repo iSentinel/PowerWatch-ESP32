@@ -152,3 +152,14 @@ The caller must validate admission and clear successful response buffers,
 and must use the decoder before settling. SDK internal copies/log redaction,
 real TLS/response framing and memory qualification remain open. The
 disabled boot smoke sends nothing; no actual token or endpoint traffic.
+
+## Explicit chunked response framing
+The POST adapter now accepts explicit Transfer-Encoding: chunked only
+when no Content-Length is present and the SDK agrees. SDK fetch_headers
+also marks unknown-length responses as chunked, so the actual header
+is required. Drain decoded bytes through zero-length read with complete
+parser state; probe one byte at the exact capacity to reject overflow
+including cached body data. Duplicate framing headers and mixed framing
+are rejected. Host mock tests cover complete, incomplete, exact cap,
+overflow and absent/contradictory headers. Physical parser behavior,
+trailers, real deadlines and TLS remain to be qualified.
