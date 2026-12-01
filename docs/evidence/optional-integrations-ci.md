@@ -45,3 +45,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46621250995
 - The finite no-reuse budget is provisional and unsuitable as a production session limit without evaluation. Real SDK event serialization, retransmission, outbox retirement, broker behavior and live HA remain open. No actual transport or production changes. Previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46623902457
+
+## Incremental packet identities and callback mailbox
+- d41018d, b6dfc8b and 8ab0e29e5025dc7271ecd82ee3fffd2b94bccc25: all four CI jobs PASS.
+- 8ab0e29e5025dc7271ecd82ee3fffd2b94bccc25, run 46625196379: independent default diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 6f891003bc421fd1ba41367433a48c9b9af1fb803bd94f7b8a882defd668e0d5. Scratch removed.
+- ESP-IDF v5.5.6 ESP-MQTT gitlink 0e9ec171b448db2101ea537300976b7ffe595941 reviewed via exact source: incremental IDs optional, default random; incremental allocator skips zero. No SDK configuration change.
+- 3f8b22a: constant-space exact sequential ID policy after first ID; all 65535 IDs, no wrap/reuse/gap fixtures PASS. Host mapper 40 bytes versus 552, shared HA workspace 1344 versus 1856. Actual transport must qualify dedicated incremental mode and planned retirement before wrap, including explicit offline publication.
+- b42db58: bounded eight-event SPSC copied mailbox, 10000 ordered host cross-thread handoffs, fault/overflow latch; 168-byte host size. Full Host QA PASS. Actual SDK callback lifetime, producer serialization, transport admission and cleanup not qualified. New target CI tracked separately.
+- Initial focused compile failed due to shell argument quoting; corrected before commit. No live broker, hardware or production changes. Previously blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46625196379
