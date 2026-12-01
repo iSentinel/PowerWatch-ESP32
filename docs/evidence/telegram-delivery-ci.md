@@ -65,3 +65,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46567881286
 - No actual Telegram requests, real credentials, flash or maintenance writes. Latest target CI must be confirmed separately. Startup rights snapshot only; preflight cooldown across reboot, physical TLS/time qualification, exclusive worker and actual authorization remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46568955364
+
+## Dedicated worker and durable startup
+- ce1fa7b, 5c12f0e and 72dcab530315a8b6eb8d4776d6c9d273bc8916a3: target CI PASS.
+- 72dcab530315a8b6eb8d4776d6c9d273bc8916a3, run 46570475032: diagnostic artifact independently verified, application 1106192 bytes, SHA256 ed36d29661a700dbc364d422a03bfa2e62db9ab9cea87f62ba29e51ea455dd67. Verification scratch removed.
+- df066d5: explicit dedicated FreeRTOS worker lifecycle, boot-lifetime reservation and disabled linked smoke. Full host QA PASS.
+- 8e9b4a6: durable scope/cooldown precedes preflight; read-only 429 persisted without pending send or attempt allocation. Both host regression suites PASS.
+- Latest target CI pending at collection. No real requests, flash, NVS writes or automatic startup. Caller-exclusive maintenance/transport ownership, physical stack/TLS/time qualification, full runtime fault injection and continuous permissions remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46570475032
