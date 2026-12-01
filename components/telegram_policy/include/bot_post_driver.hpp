@@ -23,6 +23,8 @@ public:
         return static_cast<std::uint64_t>(esp_timer_get_time()/1000);
     }
 
+    bool cleanup_ok() const { return cleanup_ok_; }
+
     BotResponseView post(const BotRequest& request) {
         if (used_) { clear(); return {}; }
         used_=true;
@@ -31,6 +33,7 @@ public:
         if (!body_ || !admitted()) { clear(); return {}; }
         const auto result=bot_post(request,token_,body_.get(),bot_body_limit,
                                    true,true,cancel_);
+        cleanup_ok_=result.cleanup_ok;
         if (!result.authenticated_complete || !admitted()) {
             clear();
             return {};
@@ -50,6 +53,6 @@ private:
     void* context_;
     const std::atomic_bool& cancel_;
     std::unique_ptr<char[]> body_{};
-    bool used_=false;
+    bool used_=false,cleanup_ok_=true;
 };
 }

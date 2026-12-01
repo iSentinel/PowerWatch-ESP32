@@ -171,3 +171,5 @@ DeliveryNvs now acquires an atomic exclusive instance lease on first admitted op
 8e9b4a6 and 5918e8b target CI PASS. Actual TelegramRuntime/NVS/POST adapters now exercised together against mocked SDK and pinned cJSON: cooldown, ordered preflight, committed pending, dedup, 429 and failures. No real requests or physical NVS. Next coordinate outbound transport workers and qualify graphics independently.
 
 5918e8b artifact verified; scratch removed. 15de835 exclusive storage and 15f5a97 full runtime mock QA published. Next check target CI and coordinate outbound transport ownership, then graphics. No live activation. Preserve historical QA evidence and backups; remove own scratch.
+
+15de835/15f5a97/c69c64f target CI PASS. Shared outbound HTTPS worker lease acquired before Telegram step (before pending write) or generic GET; contention yields idle/transient failure respectively. Failed SDK cleanup latches both worker paths. Generic task creation atomically reserved. Host QA, target CI pending; no live startup.

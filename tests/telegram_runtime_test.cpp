@@ -21,7 +21,7 @@ std::array<Reply,4> script{};
 unsigned count=0,calls=0,writes=0,commits=0;
 std::size_t offset=0;
 std::int64_t clock_us=0;
-bool gate=true,fail_commit=false;
+bool gate=true,fail_commit=false,fail_cleanup=false;
 DeliveryRecord disk{}, staged{};
 MockClient client;
 esp_http_client_config_t config{};
@@ -34,7 +34,7 @@ DeliveryState state() {
 }
 void reset(std::uint32_t cooldown=0,bool pending=false) {
     count=calls=writes=commits=0; offset=0; clock_us=0;
-    gate=true; fail_commit=false;
+    gate=true; fail_commit=fail_cleanup=false;
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1;
     s.cooldown_seconds=cooldown;
@@ -124,7 +124,7 @@ int esp_http_client_read(esp_http_client_handle_t,char* data,int n) {
 bool esp_http_client_is_complete_data_received(esp_http_client_handle_t) {
     return script[calls].complete;
 }
-esp_err_t esp_http_client_cleanup(esp_http_client_handle_t) { ++calls; return ESP_OK; }
+esp_err_t esp_http_client_cleanup(esp_http_client_handle_t) { ++calls; return fail_cleanup?ESP_FAIL:ESP_OK; }
 
 void normal(const TelegramProfile& profile) {
     reset(60); setup_script();
@@ -160,14 +160,15 @@ void startup_faults(const TelegramProfile& profile) {
     }
 }
 void delivery_faults(const TelegramProfile& profile) {
-    for(unsigned fault=0;fault<2;++fault) {
+    for(unsigned fault=0;fault<3;++fault) {
         reset(); setup_script({"sendMessage",accepted,200,false});
         TelegramRuntime runtime(true);
         assert(runtime.prepare_profile(profile,1,true,0));
         assert(tick(runtime)==ChainResult::idle && calls==2);
-        fail_commit=fault==0;
+        fail_commit=fault==0; fail_cleanup=fault==2;
         assert(tick(runtime)==ChainResult::locked && calls==(fault==0?2:3));
         assert(tick(runtime)==ChainResult::locked);
+        assert(runtime.transport_cleanup_ok()==(fault!=2));
         if(fault) assert(state().pending==MessageIntent::create);
     }
 }

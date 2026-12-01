@@ -1,5 +1,6 @@
 #include "telegram_worker.hpp"
 #include "telegram_runtime.hpp"
+#include "outbound_lease.hpp"
 #include "wifi_station.hpp"
 #include "clock_service.hpp"
 #include "shelly_worker.hpp"
@@ -28,7 +29,11 @@ struct Driver {
                    static_cast<std::uint64_t>(esp_timer_get_time()/1000));
     }
     ChainResult step() {
-        return runtime.step(bound_shelly_snapshot(),live,nullptr,cancel);
+        OutboundArbiter::Lease lease(outbound_https);
+        if (!lease) return outbound_https.locked()?ChainResult::locked:ChainResult::idle;
+        const auto result=runtime.step(bound_shelly_snapshot(),live,nullptr,cancel);
+        if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
+        return result;
     }
 };
 void run(void*) {

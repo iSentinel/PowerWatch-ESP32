@@ -98,8 +98,9 @@
 - [x] One-shot ordered getMe/member preflight required by explicit runtime configuration (host/mock and target CI PASS, 5c12f0e).
 - [x] Separate explicit FreeRTOS Telegram worker, boot-lifetime reservation, lifecycle and disabled smoke (host and target CI PASS, df066d5).
 - [x] Validate durable scope/cooldown before preflight; persist authenticated read-only 429 and latch worker (host and target CI PASS, 8e9b4a6).
-- [x] Process-wide exclusive DeliveryNvs instance lease across reads, writes and maintenance; mock contention QA.
-- [x] End-to-end TelegramRuntime host test using actual NVS/POST adapters, SDK mocks and pinned cJSON.
+- [x] Process-wide exclusive DeliveryNvs instance lease across reads, writes and maintenance; mock and target CI PASS (15de835).
+- [x] End-to-end TelegramRuntime host test using actual NVS/POST adapters, SDK mocks and pinned cJSON, target CI PASS (15f5a97).
+- [x] Shared outbound worker lease, nonblocking contention and cleanup-failure latch; host QA.
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

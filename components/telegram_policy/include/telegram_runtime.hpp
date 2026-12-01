@@ -32,13 +32,18 @@ public:
         bot_=profile.bot(); chat_=profile.chat(); prepared_=true;
         return true;
     }
+    bool transport_cleanup_ok() const { return cleanup_ok_; }
     ChainResult step(BoundMeasurement sample,
                      LiveBotGate gate,void* context,const std::atomic_bool& cancel) {
         if (failed_) return ChainResult::locked;
         if (!prepared_) return ChainResult::idle;
         const std::string_view token{token_.data(),token_size_};
         BotPostDriver driver(token,gate,context,cancel);
-        if (verified_) return chain_.step(driver,sample,driver.now_ms(),driver.admitted());
+        if (verified_) {
+            const auto result=chain_.step(driver,sample,driver.now_ms(),driver.admitted());
+            cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
+            return result;
+        }
         if (!chain_.preflight_ready(driver.now_ms()))
             return chain_.locked()?ChainResult::locked:ChainResult::cooldown;
         if (!driver.admitted()) return ChainResult::idle;
@@ -51,6 +56,7 @@ private:
         auto exchange=[&](const BotRequest& request,auto verify) {
             BotPostDriver driver({token_.data(),token_size_},gate,context,cancel);
             const auto r=driver.post(request);
+            cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
             retry=preflight_retry_after(r.body,r.status,r.authenticated_complete);
             return verify(r);
         };
@@ -67,6 +73,7 @@ private:
     std::size_t token_size_=0;
     std::int64_t chat_=0;
     std::uint64_t bot_=0;
+    bool cleanup_ok_=true;
     bool admitted_=false,attempted_=false,prepared_=false,verified_=false,failed_=false;
     DeliveryNvs store_;
     DeliveryChain<DeliveryNvs> chain_;

@@ -411,6 +411,13 @@ def main():
                 "tests/telegram_lifecycle_test.cpp", "-o", str(telegram_worker),
             ], cwd=ROOT, check=True)
             subprocess.run([str(telegram_worker)], check=True)
+            arbiter = pathlib.Path(directory) / "outbound_lease_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-pthread", "-Icomponents/integration_runtime/include",
+                "tests/outbound_lease_test.cpp", "-o", str(arbiter),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(arbiter)], check=True)
             hybrid_lcd = pathlib.Path(directory) / "hybrid_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

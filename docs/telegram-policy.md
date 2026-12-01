@@ -324,3 +324,14 @@ ordered read-only checks, persisted pending before a message POST,
 settlement, deduplication, pending/wrong boot scope, authenticated
 429, failed permission check, failed NVS commit and incomplete response.
 It does not execute FreeRTOS scheduling or real TLS/NVS hardware.
+
+## Shared outbound worker admission
+The explicit Telegram task and generic HTTPS task share a nonblocking
+boot-local lease. Telegram acquires it before invoking its synchronous
+step (including preflight and pending-state persistence). Busy is idle,
+not uncertain delivery. Generic dispatch contention is a transient
+failure subject to existing scheduler backoff. Failed SDK cleanup
+latches the arbiter until reboot; neither worker can start another
+request. No fairness guarantee or arbitrary direct SDK caller
+protection is provided. No automatic activation. Actual scheduling,
+latency, stack and heap qualification remain hardware work.
