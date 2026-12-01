@@ -46,3 +46,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46522943389
 - No real credentials, network requests, flash, initialization or recovery writes. Bot identity verification and permissions, approved commit/readback, physical NVS/TLS and dedicated task remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46565482217
+
+## Reviewed maintenance and bot identity verification
+- 72c195a, 4fd6e6e57e1fefc461a520f99c79660be9bd1b82, c4d3063 and e7b4f1e: target CI PASS.
+- 4fd6e6e57e1fefc461a520f99c79660be9bd1b82, run 46567881286: real SDK provisioning fixture and target CI PASS; diagnostic artifact independently verified. Application 1105920 bytes, SHA256 4695808767f7b21e2e13619d39fd1cfa1591c1decb07fe6395391334070b8bb8. Scratch removed.
+- bc41c83: reviewed boot rebind NVS commit/readback, stale approval and failure injection; full host QA PASS.
+- d5e8eb4: fresh-device absent-key-only initialization, eight fault groups, full host QA PASS.
+- 4758835: getMe identity verifier, 17 synthetic assertions, pinned SDK cJSON regression PASS.
+- New target CI must be checked separately. No live credentials, getMe calls, flash or NVS maintenance performed. Real identity/permissions, qualified admission, exclusive worker lifecycle and physical power-loss testing remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46567881286
