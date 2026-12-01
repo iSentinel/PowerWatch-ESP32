@@ -38,3 +38,27 @@ configure the will before connecting, establish exclusive device identity,
 confirm preceding publications before online, qualify acknowledgement,
 reconnect, stop, retained cleanup and Home Assistant restart behavior.
 No live broker, credentials, subscription or publication in this increment.
+
+## Offline ordered confirmation transaction
+
+StartupTransaction makes the eight-message plan single-use and
+serial: one outstanding message, with a connection generation and
+one-based ordinal. No next message is issued until confirmation
+matches both fields. An invalid or failed confirmation, duplicate
+claim, rollback, cancellation or timeout rejects the transaction.
+The provisional limits are three seconds per confirmation and twenty
+seconds overall. The three phase states come from one frozen
+network-ready snapshot, which must remain at most one second old
+through the final online confirmation. A current network-ready
+snapshot is also required at each state/online issue. This is a
+strict initial publication budget, not a network timing guarantee.
+
+The owner must bind confirmation to actual QoS 1 PUBACK and unique
+connection generation, revalidate network and configuration admission
+while pending, and discard a rejected transaction. No packet IDs or
+broker acknowledgements are fabricated by this model. Confirmation
+does not prove Home Assistant received or rendered the value.
+If online was sent before a failure, its effects cannot be recalled;
+the actual transport must qualify retained offline/LWT cleanup,
+including uncertain writes and disconnect. No automatic retry,
+transport or live publication is implemented.

@@ -523,6 +523,18 @@ def main():
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/ha_voltage_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            ha_startup = pathlib.Path(directory) / "ha_startup_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Wformat", "-Werror=format-security",
+                *[f"-Icomponents/{name}/include" for name in (
+                    "ha_projection", "local_management", "network_policy",
+                    "power_core", "shelly_rpc", "energy_schedule")],
+                "components/ha_projection/ha_voltage.cpp",
+                "components/ha_projection/ha_startup.cpp",
+                "tests/ha_startup_test.cpp", "-o", str(ha_startup),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(ha_startup)], check=True)
             subprocess.run(["python3","tests/status_html_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             route = pathlib.Path(directory) / "read_route_test"

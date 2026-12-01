@@ -157,9 +157,10 @@
 - [ ] Authenticated Web UI, actual configuration owner integration/writes, CSV history/transport, live resource collection.
 
 ## 0.8.0 — Optional integrations and board profiles
-- [x] Offline Home Assistant MQTT voltage discovery/state projection, exact opaque identity, nonretained states and freshness fixtures (host QA).
-- [x] Existing GEEK board constants/SDK defaults/OTA layout consistency regression and candidate-board qualification matrix (host QA).
-- [x] Offline shared availability topic, Last Will payload candidate and ordered startup-message plan (host QA).
+- [x] Offline Home Assistant MQTT voltage discovery/state projection, exact opaque identity, nonretained states and freshness fixtures, CI PASS (95eb9db).
+- [x] Existing GEEK board constants/SDK defaults/OTA layout consistency regression and candidate-board qualification matrix, CI PASS (95eb9db).
+- [x] Offline shared availability topic, Last Will payload candidate and ordered startup-message plan, CI PASS (95eb9db).
+- [x] Offline ordered startup transaction with one outstanding publication, connection-bound confirmation, coherent phase batch and timeout/cancellation QA (host QA).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
