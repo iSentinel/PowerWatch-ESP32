@@ -7,8 +7,11 @@ constexpr std::uint64_t request_budget_ms=1000;
 // Qualified adapter, synchronous bounded read/write and close callbacks.
 // No authentication, actual socket I/O or preemption is implemented here.
 // Caller supplies one fresh session and exclusively owns both workspaces.
+struct ConnectionResult {
+    bool exchanged=false,closed=false;
+};
 template<class Driver>
-bool read_connection(ReadSession& session,Driver& driver,std::string_view authority,
+ConnectionResult read_connection_result(ReadSession& session,Driver& driver,std::string_view authority,
     StatusSnapshot& snapshots,RequestFrame& frame,ReadResponse& response) {
     const auto start=driver.now_ms();
     const auto allowed=[&] {
@@ -33,6 +36,13 @@ bool read_connection(ReadSession& session,Driver& driver,std::string_view author
     response.header.fill(0); response.header_size=0;
     response.body.fill(0); response.body_size=0; response.status=503;
     const bool closed=driver.close();
-    return ok && closed;
+    return {ok,closed};
 }
+template<class Driver>
+bool read_connection(ReadSession& session,Driver& driver,std::string_view authority,
+    StatusSnapshot& snapshots,RequestFrame& frame,ReadResponse& response) {
+    const auto result=read_connection_result(session,driver,authority,snapshots,frame,response);
+    return result.exchanged && result.closed;
+}
+
 }

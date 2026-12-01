@@ -1,4 +1,6 @@
 #include "read_connection.hpp"
+#include "management_workspace.hpp"
+#include <thread>
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -76,8 +78,57 @@ void failures() {
     Driver truncated; truncated.input.pop_back();
     run(truncated,false,false);
 }
+void slot_lifecycle() {
+    ManagementWorkspace workspace;
+    DeviceStatus status{}; status.uptime_ms=1000;
+    assert(workspace.snapshots.publish(status));
+    for(unsigned i=0;i<3;++i) {
+        ConnectionSlot::Lease lease(workspace.connection);
+        assert(lease);
+        std::thread contender([&] {
+            ConnectionSlot::Lease denied(workspace.connection);
+            assert(!denied);
+        });
+        contender.join();
+        Driver driver; driver.evidence.connection=i+1;
+        if(i==1) driver.fault=1;
+        assert(lease.serve(driver,host,workspace.snapshots)==(i!=1));
+        assert(driver.closes==1);
+        assert(!lease.serve(driver,host,workspace.snapshots));
+        assert(driver.closes==1);
+    }
+    assert(workspace.connection.state()==ConnectionSlot::State::idle);
+    {
+        ConnectionSlot::Lease lease(workspace.connection);
+        Driver driver; driver.fault=6;
+        assert(!lease.serve(driver,host,workspace.snapshots));
+    }
+    assert(workspace.connection.state()==ConnectionSlot::State::locked);
+    ConnectionSlot::Lease locked(workspace.connection);
+    assert(!locked);
+}
+void slot_retirement() {
+    ConnectionSlot slot;
+    {
+        ConnectionSlot::Lease lease(slot);
+        assert(lease && lease.retire(true));
+        assert(!lease.retire(true));
+    }
+    assert(slot.state()==ConnectionSlot::State::idle);
+    {
+        ConnectionSlot::Lease lease(slot);
+        assert(lease);
+    }
+    assert(slot.state()==ConnectionSlot::State::locked);
+    ConnectionSlot failed;
+    {
+        ConnectionSlot::Lease lease(failed);
+        assert(lease && !lease.retire(false));
+    }
+    assert(failed.state()==ConnectionSlot::State::locked);
+}
 }
 int main() {
-    normal(); failures();
-    std::puts("Read connection: PASS (fragmented request, exact parser, revocation, time, close, no second request)");
+    normal(); failures(); slot_lifecycle(); slot_retirement();
+    std::puts("Read connection: PASS (fragmented request, exact parser, revocation, time, close, no second request, exclusive slot reuse/lock)");
 }

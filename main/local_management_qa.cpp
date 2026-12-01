@@ -47,14 +47,13 @@ bool tls_config_probe() {
     return rc==0;
 }
 bool offline_exchange() {
-    ReadSession session;
     OfflineDriver driver;
     DeviceStatus sample{};
     sample.uptime_ms=1000;
-    if(!workspace.snapshots.publish(sample) || !session.begin(synthetic,1000))
-        return false;
-    return read_connection(session,driver,"fixture.invalid",workspace.snapshots,
-        workspace.request,workspace.response) && driver.closed && driver.sent>0;
+    if(!workspace.snapshots.publish(sample)) return false;
+    ConnectionSlot::Lease lease(workspace.connection);
+    return lease && lease.serve(driver,"fixture.invalid",workspace.snapshots) &&
+        driver.closed && driver.sent>0;
 }
 }
 extern "C" bool pw_management_qa() {

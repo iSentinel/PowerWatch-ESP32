@@ -220,3 +220,20 @@ aggregate is not a reusable production connection pool. Future
 integration must separate the persistent snapshot owner from
 per-connection lifetimes. TLS allocations, task stack, driver and
 allocator overhead are excluded.
+
+## Sequential connection ownership
+The original QA aggregate was single-use. ConnectionSlot now
+separates the persistent snapshot from the in-place optional
+request/response storage. A nonblocking exclusive lease must be
+reserved before accepting a connection. Each lease admits at most
+one serve call. A successfully confirmed transport close allows the
+next lease to construct fresh buffers without heap allocation; a
+failed close, abandoned lease or uncertain cleanup locks the slot
+until restart. Early accept/handshake failures may retire a lease
+only with confirmed cleanup. The caller must not treat the Boolean
+as evidence independent of the actual transport driver. Contention
+does not accept or operate on a connection. No real listener or TLS
+driver is implemented. The overall static workspace limit remains
+10240 bytes. Host tests cover sequential requests, denied concurrent
+leases, failed request with confirmed close, close failure and
+abandoned reservation.

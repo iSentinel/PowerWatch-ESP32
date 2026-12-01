@@ -570,7 +570,7 @@ def main():
             connection = pathlib.Path(directory) / "read_connection_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                "-pedantic", "-Icomponents/network_policy/include",
+                "-pedantic", "-pthread", "-Icomponents/network_policy/include",
                 "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
                 "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
                 *[f"components/local_management/{name}.cpp" for name in (
