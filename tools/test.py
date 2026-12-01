@@ -418,6 +418,8 @@ def main():
                 "tests/outbound_lease_test.cpp", "-o", str(arbiter),
             ], cwd=ROOT, check=True)
             subprocess.run([str(arbiter)], check=True)
+            subprocess.run(["python3","tests/indexed_png_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             hybrid_lcd = pathlib.Path(directory) / "hybrid_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

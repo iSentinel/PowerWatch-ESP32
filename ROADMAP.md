@@ -104,7 +104,8 @@
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics
-- [ ] Streaming/indexed PNG, bounded memory, Ukrainian fonts, golden-image tests.
+- [x] Four-bit indexed row-stream PNG encoder, bounded scratch, independent zlib/CRC and golden-pixel host fixture.
+- [ ] V5 report layout, Ukrainian fonts, history data projection, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules
 - [ ] YASNO/DTEK adapters, freshness and unknown-state behavior.
