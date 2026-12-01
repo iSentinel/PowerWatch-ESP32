@@ -17,3 +17,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46616581842
 - New target/CI results tracked separately. No actual broker, hardware or production changes. Previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46618599810
+
+## Ordered confirmation and reconnect ownership
+- c580d77 and 95eb9db50d709f9f5f7b98377e4fc8b694944191: complete CI PASS. GCC format-security regression resolved.
+- 95eb9db50d709f9f5f7b98377e4fc8b694944191, run 46619943853: independent default diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 196ae93dbb88f65bcc5fe4ebd1edc9c0019ac81483ad9f778d434b596da606d2. Scratch removed.
+- 6c558b0: one outstanding startup publication, connection-bound confirmation, frozen coherent phase batch, timeout, stale sample, replay and cancellation QA PASS.
+- c4902a6: offline fixed identity and boot-local generation owner, external admission, stale ACK rejection, confirmed retirement and cleanup-failure latch. Focused and full Host QA PASS.
+- Provisional confirmation/overall budgets 3s/20s; frozen sample age <=1s through online confirmation. No actual MQTT driver, broker PUBACK mapping, ongoing publishing, retained cleanup or transport resource qualification. All remain open, as do earlier blocked operations.
+- No production, physical or actual broker changes. New target CI tracked separately.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46619943853
