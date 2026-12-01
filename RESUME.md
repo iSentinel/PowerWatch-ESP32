@@ -239,3 +239,5 @@ c98c53e diagnostic artifact independently verified; scratch removed. 0451192 coh
 5f3a699/b26e368/0451192 target CI PASS. Started independent 0.7.0 local management: typed diagnostic projection, bound fresh measurement, explicit unavailable sentinel, separate forecast, expiring service/resource snapshots. No credentials or raw config in output; no actual server or worker wiring. Host QA.
 
 0a4ad76 typed projection published. Added offline status JSON schema 1 with 768-byte caller buffer, numeric voltages/null, fixed enum labels, separate forecast/resources, no arbitrary strings. Independent parser and capacity QA. Full host regression; target CI pending. No HTTP listener or authentication.
+
+5f3a699 diagnostic artifact independently verified; scratch removed. 0a4ad76 typed status and c9582f1 offline JSON published; full host QA PASS. Next verify target CI, static Ukrainian dashboard and read-only route policy with explicit authentication boundary. No live listener until qualified. Blocked Media HTTPS/MicroSD operations not retried.
