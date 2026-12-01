@@ -28,4 +28,16 @@ int main() {
     }
     assert(!voltage_discovery(id,3,m) && !m.topic[0]);
     assert(!voltage_state(id,3,s,1000,m) && !m.topic[0]);
+    s.network=true;
+    for(unsigned i=0;i<startup_items;++i) {
+        assert(startup_message(id,static_cast<StartupItem>(i),s,1000,m));
+        emit(m);
+    }
+    assert(!startup_message(id,StartupItem::online,s,2001,m) && !m.topic[0]);
+    assert(!startup_message(id,StartupItem::online,s,999,m) && !m.topic[0]);
+    s.network=false;
+    assert(!startup_message(id,StartupItem::online,s,1000,m) && !m.topic[0]);
+    assert(!startup_message(id,static_cast<StartupItem>(255),s,1000,m) && !m.topic[0]);
+    assert(!availability("bad",true,m) && !m.topic[0]);
+    assert(availability(id,false,m) && m.retain);
 }

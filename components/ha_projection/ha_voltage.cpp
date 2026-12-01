@@ -14,6 +14,16 @@ bool format(std::array<char,N>& out,const char* fmt,Args... args) {
     return n>=0 && static_cast<std::size_t>(n)<out.size();
 }
 }
+bool availability(std::string_view id,bool online,Message& out) {
+    out={};
+    if(!valid(id,0)) return false;
+    if(!format(out.topic,"powerwatch/%.*s/availability",16,id.data()) ||
+       !format(out.payload,"%s",online?"online":"offline")) {
+        out={}; return false;
+    }
+    out.retain=true;
+    return true;
+}
 bool voltage_discovery(std::string_view id,unsigned phase,Message& out) {
     out={};
     if(!valid(id,phase)) return false;
@@ -23,8 +33,9 @@ bool voltage_discovery(std::string_view id,unsigned phase,Message& out) {
         "{\"name\":\"L%u voltage\",\"unique_id\":\"powerwatch_%.*s_l%u\","
         "\"state_topic\":\"powerwatch/%.*s/l%u/voltage\",\"device_class\":\"voltage\","
         "\"state_class\":\"measurement\",\"unit_of_measurement\":\"V\","
+        "\"availability_topic\":\"powerwatch/%.*s/availability\","
         "\"expire_after\":%u,\"device\":{\"identifiers\":[\"powerwatch_%.*s\"],\"name\":\"PowerWatch\"}}",
-        p,16,id.data(),p,16,id.data(),p,expire_after_s,16,id.data())) {
+        p,16,id.data(),p,16,id.data(),p,16,id.data(),expire_after_s,16,id.data())) {
         out={}; return false;
     }
     out.retain=true;
@@ -43,5 +54,19 @@ bool voltage_state(std::string_view id,unsigned phase,
         static_cast<unsigned>(value%10)):format(out.payload,"%s","None");
     if(!ok) out={};
     return ok;
+}
+bool startup_message(std::string_view id,StartupItem item,
+    const management::DeviceStatus& status,std::uint64_t now,Message& out) {
+    out={};
+    const auto i=static_cast<unsigned>(item);
+    if(i>=startup_items || !valid(id,0)) return false;
+    if(item==StartupItem::offline) return availability(id,false,out);
+    if(item==StartupItem::online) {
+        if(!status.network || now<status.uptime_ms || now-status.uptime_ms>1000)
+            return false;
+        return availability(id,true,out);
+    }
+    if(i<=3) return voltage_discovery(id,i-1,out);
+    return voltage_state(id,i-4,status,now,out);
 }
 }

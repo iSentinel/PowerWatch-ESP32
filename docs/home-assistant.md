@@ -22,3 +22,19 @@ broker configuration, actual credential handling, LWT/availability,
 retained-state migration, subscriptions or commands are implemented.
 No control entities are intended. Default-off activation and real HA
 compatibility must be qualified before publishing any messages.
+
+## Shared availability and initial message plan
+
+The three discovery configurations reference one device availability
+topic with the documented default online/offline payloads. Availability
+messages are retained; measured states remain nonretained. The offline
+message is also a candidate Last Will. The ordered startup plan
+contains eight items: offline, all three discovery configurations, all
+three measurement states, then online. Online requires a fresh
+network-ready diagnostic snapshot, but does not assert that any phase
+has a valid measurement. Per-phase None and expire_after remain separate.
+The plan is not a delivery state machine. An actual transport must
+configure the will before connecting, establish exclusive device identity,
+confirm preceding publications before online, qualify acknowledgement,
+reconnect, stop, retained cleanup and Home Assistant restart behavior.
+No live broker, credentials, subscription or publication in this increment.
