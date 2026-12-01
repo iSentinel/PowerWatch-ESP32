@@ -68,6 +68,8 @@ def main():
                 "tests/diagnostic_cadence_test.cpp", "-o", str(diagnostics),
             ], cwd=ROOT, check=True)
             subprocess.run([str(diagnostics)], check=True)
+            subprocess.run(["python3","tests/board_profile_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             messages = pathlib.Path(directory) / "message_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

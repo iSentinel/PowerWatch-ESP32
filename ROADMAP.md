@@ -158,6 +158,7 @@
 
 ## 0.8.0 — Optional integrations and board profiles
 - [x] Offline Home Assistant MQTT voltage discovery/state projection, exact opaque identity, nonretained states and freshness fixtures (host QA).
+- [x] Existing GEEK board constants/SDK defaults/OTA layout consistency regression and candidate-board qualification matrix (host QA).
 - [ ] Actual MQTT transport, availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability

@@ -1,0 +1,75 @@
+"""Check the GEEK board header, SDK defaults and partition capacity together."""
+import argparse
+import csv
+import pathlib
+import subprocess
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+MIB = 1024 * 1024
+
+
+def board(cxx):
+    """Compile the actual board constants, rather than parse C++ source."""
+    with tempfile.TemporaryDirectory() as directory:
+        exe = pathlib.Path(directory) / "fixture"
+        subprocess.run([
+            cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Iboards/waveshare_s3_geek", "tests/board_profile_fixture.cpp",
+            "-o", str(exe),
+        ], cwd=ROOT, check=True)
+        identity, pins = subprocess.check_output(
+            [str(exe)], text=True).splitlines()
+    name, flash, psram, width, height = identity.split()
+    assert name == "waveshare_s3_geek"
+    assert (int(flash), int(psram), int(width), int(height)) == (
+        16 * MIB, 2 * MIB, 135, 240)
+    assert tuple(map(int, pins.split())) == (
+        12, 11, 10, 8, 9, 7, 0, 36, 35, 37, 33, 38, 34)
+    return int(flash)
+
+
+def sdk_defaults():
+    """Validate the current single-board compile-time memory selection."""
+    values = dict(line.split("=", 1) for line in
+                  (ROOT / "sdkconfig.defaults").read_text().splitlines()
+                  if line.startswith("CONFIG_") and "=" in line)
+    for key in ("ESPTOOLPY_FLASHSIZE_16MB", "PARTITION_TABLE_CUSTOM",
+                "SPIRAM", "SPIRAM_MODE_QUAD", "SPIRAM_SPEED_40M",
+                "SPIRAM_USE_MALLOC"):
+        assert values["CONFIG_" + key] == "y"
+    assert values["CONFIG_PARTITION_TABLE_CUSTOM_FILENAME"] == '"partitions.csv"'
+    assert values.get("CONFIG_SPIRAM_MODE_OCT") != "y"
+
+
+def partition_capacity(flash):
+    """Check exact OTA symmetry and all declared regions against flash."""
+    with (ROOT / "partitions.csv").open(newline="") as stream:
+        rows = list(csv.reader(line for line in stream
+                               if line.strip() and not line.lstrip().startswith("#")))
+    regions = {}
+    for name, kind, subtype, offset, size, flags in rows:
+        assert name not in regions
+        begin, length = int(offset, 0), int(size, 0)
+        assert begin >= 0x9000 and length > 0 and begin + length <= flash
+        regions[name] = (begin, length, kind, subtype)
+    assert regions["ota_0"] == (0x20000, 6 * MIB, "app", "ota_0")
+    assert regions["ota_1"] == (0x620000, 6 * MIB, "app", "ota_1")
+    ordered = sorted(regions.values())
+    for left, right in zip(ordered, ordered[1:]):
+        assert left[0] + left[1] <= right[0]
+
+
+def main():
+    """Check the baseline; do not infer physical board identity."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cxx", default="g++")
+    args = parser.parse_args()
+    flash = board(args.cxx)
+    sdk_defaults()
+    partition_capacity(flash)
+    print("GEEK board profile: PASS (pins, 16 MiB flash, 2 MiB PSRAM, LCD, symmetric OTA)")
+
+
+if __name__ == "__main__":
+    main()

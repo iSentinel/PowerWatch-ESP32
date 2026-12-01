@@ -303,3 +303,5 @@ f4e86b4 complete CI PASS (46614276816), CSV/resource regression confirmed. Added
 f4e86b4 independently verified diagnostic artifact 1118208 bytes SHA256 f4137223bb9c41f71b0a4d73db2b31d85a449aa7dec309fb9b1b65683abd9ef8; scratch removed. f331f38 configuration inventory published, focused and CI Host/native PASS. Subsequent proposed resource capture integration blocked, no files or changes created, not retried. Keep live resource capture open. Next verify remaining CI and continue independent roadmap work without repeating blocked operations.
 
 8ca06f3/f331f38 CI PASS. Started independent 0.8.0: HA voltage projection, three fixed sensor discovery messages and scalar states, 16 lowercase hex provisioned opaque ID, nonretained state, 10s HA expiry, 1s projected snapshot age. Host QA; no broker, credentials, runtime subscription or network. Prior blocked operations not retried.
+
+c66c24a HA voltage projection published, focused host PASS. Added GEEK actual board-header compile fixture plus SDK defaults/partition cross-check, and candidate board qualification matrix. No new board enabled, no GPIO/SDK/partition changes, no physical acceptance.
