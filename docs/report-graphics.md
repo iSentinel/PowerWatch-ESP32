@@ -42,3 +42,14 @@ future bounded Content-Length planning without a full PNG buffer.
 Host fixtures check actual byte counts, including odd and maximum
 dimensions. The diagnostic target links the rejected report call only;
 it does not render or publish a report at boot.
+
+## Elapsed-time axis
+Optional borrowed elapsed-second offsets start at zero, strictly
+increase, and span at most seven days. An explicit positive maximum
+connection gap is required in this mode. X coordinates reflect elapsed
+time, not sample order; long gaps are not interpolated. Same-column
+adjacent samples within the gap limit draw a vertical segment, avoiding
+division by zero; subpixel gaps cannot be resolved visually. Footer
+labels are elapsed HH:MM:SS (up to three hour digits), not clock times.
+Ordinal reports preserve the previous golden image. This model does
+not collect history, associate samples with an epoch, or access storage.

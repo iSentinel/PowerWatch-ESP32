@@ -28,8 +28,15 @@ struct Row {
         }
     }
 };
-int x_of(std::size_t i,std::size_t count) {
-    return left+static_cast<int>(i*span/(count-1));
+int x_of(std::size_t i,const VoltageReport& model) {
+    if (model.elapsed_s)
+        return left+static_cast<int>(model.elapsed_s[i]*span/
+                                     model.elapsed_s[model.count-1]);
+    return left+static_cast<int>(i*span/(model.count-1));
+}
+bool contiguous(const VoltageReport& model,std::size_t i) {
+    return !model.elapsed_s ||
+           model.elapsed_s[i]-model.elapsed_s[i-1]<=model.max_gap_s;
 }
 int y_of(unsigned value,int bottom) {
     return bottom-static_cast<int>((value*64+2000)/4000);
@@ -37,6 +44,11 @@ int y_of(unsigned value,int bottom) {
 void segment(Row& row,int x0,int y0,int x1,int y1,Color color) {
     // Cover every intermediate vertical pixel, including steep changes.
     const int dx=x1-x0;
+    if (!dx) {
+        if (row.y>=std::min(y0,y1) && row.y<=std::max(y0,y1))
+            row.rect(x0,row.y,1,1,color);
+        return;
+    }
     for(int x=x0;x<=x1;++x) {
         const int a=y0+(y1-y0)*(x-x0)/dx;
         const int b=y0+(y1-y0)*std::min(x-x0+1,dx)/dx;
@@ -71,16 +83,37 @@ void chart(Row& row,const VoltageReport& model,unsigned phase) {
     for(std::size_t i=0;i<model.count;++i) {
         const auto v=model.samples[i][phase];
         if(v==missing_voltage) continue;
-        const int x=x_of(i,model.count), y=y_of(v,bottom);
+        const int x=x_of(i,model), y=y_of(v,bottom);
         if(row.y==y) row.rect(x,y,1,1,color);
-        if(i && model.samples[i-1][phase]!=missing_voltage)
-            segment(row,x_of(i-1,model.count),y_of(model.samples[i-1][phase],bottom),
+        if(i && contiguous(model,i) && model.samples[i-1][phase]!=missing_voltage)
+            segment(row,x_of(i-1,model),y_of(model.samples[i-1][phase],bottom),
                     x,y,color);
     }
+}
+void time_labels(Row& row,const VoltageReport& model) {
+    if (!model.elapsed_s) {
+        row.text(116,457,U"ПОЧАТОК",2,muted);
+        row.text(618,457,U"КІНЕЦЬ",2,muted);
+        return;
+    }
+    row.text(116,457,U"00:00:00",2,muted);
+    const auto total=model.elapsed_s[model.count-1];
+    const unsigned h=total/3600,m=(total/60)%60,s=total%60;
+    const char32_t label[]{U'0'+h/100,U'0'+(h/10)%10,U'0'+h%10,U':',
+                           U'0'+m/10,U'0'+m%10,U':',U'0'+s/10,U'0'+s%10};
+    const unsigned offset=h>=100?0:1;
+    row.text(688-static_cast<int>((9-offset)*12),457,{label+offset,9-offset},2,muted);
 }
 }
 bool valid_voltage_report(const VoltageReport& report) {
     if(!report.samples || report.count<2 || report.count>report_max_samples) return false;
+    if (report.elapsed_s) {
+        if (report.elapsed_s[0] || !report.max_gap_s ||
+            report.max_gap_s>report_max_duration_s ||
+            report.elapsed_s[report.count-1]>report_max_duration_s) return false;
+        for (std::size_t i=1;i<report.count;++i)
+            if (report.elapsed_s[i]<=report.elapsed_s[i-1]) return false;
+    } else if (report.max_gap_s) return false;
     for(std::size_t i=0;i<report.count;++i)
         for(auto v:report.samples[i]) if(v!=missing_voltage && v>4000) return false;
     return true;
@@ -95,8 +128,7 @@ bool render_voltage_row(void* report,unsigned y,std::uint8_t* pixels,std::size_t
     row.text(20,49,U"ТРИ ФАЗИ",2,muted);
     row.text(490,49,U"ШКАЛА 0-400 В",2,muted);
     for(unsigned p=0;p<3;++p) chart(row,model,p);
-    row.text(116,457,U"ПОЧАТОК",2,muted);
-    row.text(618,457,U"КІНЕЦЬ",2,muted);
+    time_labels(row,model);
     return true;
 }
 bool voltage_report_png(const VoltageReport& report,ByteSink sink,void* context) {

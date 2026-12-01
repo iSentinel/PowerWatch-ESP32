@@ -105,8 +105,9 @@
 
 ## 0.5.0 — V5 graphics
 - [x] Four-bit indexed row-stream PNG encoder, bounded scratch, independent zlib/CRC and golden-pixel host fixture and target CI PASS (b345212).
-- [x] Provisional three-phase 720x480 layout, restricted Ukrainian glyphs, explicit missing/zero and golden-pixel QA.
-- [x] Exact PNG stream length for future bounded media transport, linked denied diagnostic smoke (host QA).
+- [x] Provisional three-phase 720x480 layout, restricted Ukrainian glyphs, explicit missing/zero and golden-pixel QA, target CI PASS (c95fec4).
+- [x] Exact PNG stream length for future bounded media transport, linked denied diagnostic smoke (host and target CI PASS, 5e442d7).
+- [x] Elapsed-time chart axis, explicit gap cutoff, same-column handling and independent golden-pixel QA.
 - [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules

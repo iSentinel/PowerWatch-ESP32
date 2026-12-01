@@ -9,8 +9,35 @@ bool sink(void* ctx,const std::uint8_t* bytes,std::size_t n) {
     return std::fwrite(bytes,1,n,static_cast<std::FILE*>(ctx))==n;
 }
 }
+void timed_report(const char* path) {
+    VoltageSample samples[]={{2300,2200,0},{2400,2200,4000},
+                             {2500,2400,4000},{2600,2500,0},{2700,2600,0}};
+    std::uint32_t times[]{0,1,20,900,1000};
+    VoltageReport report{samples,5,times,100};
+    assert(valid_voltage_report(report));
+    auto* out=std::fopen(path,"wb");
+    assert(out && voltage_report_png(report,sink,out));
+    assert(std::ftell(out)==static_cast<long>(report_png_size));
+    assert(std::fclose(out)==0);
+    times[1]=0;
+    assert(!valid_voltage_report(report));
+    times[1]=21;
+    assert(!valid_voltage_report(report));
+    times[1]=1; times[4]=report_max_duration_s+1;
+    assert(!valid_voltage_report(report));
+    times[4]=report_max_duration_s;
+    assert(valid_voltage_report(report));
+    times[0]=1;
+    assert(!valid_voltage_report(report));
+    times[0]=0; report.max_gap_s=0;
+    assert(!valid_voltage_report(report));
+    report.elapsed_s=nullptr; report.max_gap_s=1;
+    assert(!valid_voltage_report(report));
+    std::puts("Elapsed-time report: PASS (irregular, same-column, gap, bounds)");
+}
 int main(int argc,char** argv) {
-    assert(argc==2);
+    assert(argc==3);
+    timed_report(argv[2]);
     VoltageSample samples[]={{2300,2200,0},{2400,missing_voltage,0},
                              {missing_voltage,2400,4000},{2500,2500,4000},
                              {2500,missing_voltage,0}};

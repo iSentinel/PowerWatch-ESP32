@@ -41,6 +41,7 @@ ReportGlyph report_glyph(char32_t c) {
     case U'Я': return {15,17,17,15,5,9,17};
     case U'L': return {16,16,16,16,16,16,31};
     case U'-': return {0,0,0,31,0,0,0};
+    case U':': return {0,12,12,0,12,12,0};
     case U'.': return {0,0,0,0,0,12,12};
     case U' ': return {};
     default: return {31,17,1,6,4,0,4};

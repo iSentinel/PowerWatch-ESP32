@@ -50,6 +50,22 @@ def verify(rows):
     print("Golden pixel SHA256:", digest)
 
 
+def verify_timed(rows):
+    """Check irregular x placement, same-column and long-gap behavior."""
+    assert rows[141][116] == 5 and rows[140][116] == 5
+    assert rows[138][127] == 5
+    assert rows[136][630] == 5
+    assert rows[135][688] == 5
+    assert all(rows[y][400] < 5 for y in range(114,179))
+    assert rows[430][116] == 7 and rows[366][116] == 7
+    assert all(rows[y][400] < 5 for y in range(366,431))
+    assert any(4 in row[116:212] for row in rows[457:471])
+    assert any(4 in row[592:688] for row in rows[457:471])
+    digest = hashlib.sha256(b"".join(rows)).hexdigest()
+    assert digest == "3cad066935702bbcc3382fc26c24381fba6a6f7a2b4b88ae0cf0332992ae17f8"
+    print("Timed golden pixel SHA256:", digest)
+
+
 def main():
     """Compile in scratch and decode without a target SDK or network."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -66,10 +82,13 @@ def main():
             "components/report_graphics/voltage_report.cpp",
             "tests/voltage_report_fixture.cpp", "-o", str(exe),
         ], cwd=ROOT, check=True)
-        subprocess.run([str(exe), str(png)], check=True)
+        timed = pathlib.Path(tmp) / "timed.png"
+        subprocess.run([str(exe), str(png), str(timed)], check=True)
         data = png.read_bytes()
         assert len(data) == 181551
         verify(decode(data))
+        assert len(timed.read_bytes()) == 181551
+        verify_timed(decode(timed.read_bytes()))
     print("V5 report independent decode: PASS")
 
 
