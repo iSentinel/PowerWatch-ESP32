@@ -53,5 +53,10 @@ int main(int argc,char** argv) {
     emit(s,base+"invalid_slot");
     s.forecast_slot=Slot::scheduled_on; s.forecast_interval_end=1;
     emit(s,base+"invalid_time");
+    s.uptime_ms=100000;
+    s.resources={10000,8000,9000,123456,39999,true};
+    emit(s,base+"stale_resources");
+    s.resources.published_ms=100001;
+    emit(s,base+"future_resources");
     std::puts("Status CSV fixture: PASS (bounded output and capacity sweep)");
 }

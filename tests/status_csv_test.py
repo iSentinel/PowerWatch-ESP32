@@ -49,7 +49,7 @@ def validate(prefix):
 
 
 def main():
-    """Build and parse six synthetic exports without persisting artifacts."""
+    """Build and parse eight synthetic exports without persisting artifacts."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cxx", default="g++")
     args = parser.parse_args()
@@ -67,14 +67,18 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(exe), str(work)], check=True)
         rows = {name: validate(work / name) for name in (
-            "blank", "partial", "maximum", "denied", "invalid_slot", "invalid_time")}
+            "blank", "partial", "maximum", "denied", "invalid_slot", "invalid_time",
+            "stale_resources", "future_resources")}
         assert rows["partial"]["l2_v"] == "0.0" and not rows["partial"]["l3_v"]
         assert rows["maximum"]["uptime_ms"] == str(2**64-1)
         assert not rows["denied"]["l1_v"] and not rows["denied"]["internal_free_b"]
         assert rows["invalid_slot"]["forecast_slot"] == "unknown"
         assert not rows["invalid_slot"]["forecast_interval_end_utc"]
         assert not rows["invalid_time"]["forecast_interval_end_utc"]
-    print("Status CSV: PASS (six fixtures, exact fields, JSON parity, no formula cells)")
+        for name in ("stale_resources", "future_resources"):
+            assert all(not rows[name][key] for key in (
+                "internal_free_b", "internal_min_b", "internal_largest_b", "psram_free_b"))
+    print("Status CSV: PASS (eight fixtures, exact fields, JSON parity, no formula cells)")
 
 
 if __name__ == "__main__":

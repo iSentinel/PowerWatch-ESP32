@@ -51,7 +51,7 @@ def check(path, values, required, forbidden):
 
 
 def main():
-    """Compile temporary fixture and parse both emitted pages."""
+    """Compile temporary fixture and parse emitted pages."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cxx", default="g++")
     args = parser.parse_args()
@@ -67,12 +67,16 @@ def main():
             "tests/status_html_fixture.cpp", "-o", str(exe),
         ], cwd=ROOT, check=True)
         normal, denied = tmp / "normal.html", tmp / "denied.html"
-        subprocess.run([str(exe), str(normal), str(denied)], check=True)
+        stale, zero = tmp / "stale.html", tmp / "zero.html"
+        subprocess.run([str(exe), str(normal), str(denied), str(stale), str(zero)], check=True)
         check(normal, ["230.2", "0.0", "--"],
               ["Не всі фази", "За графіком немає світла", "123456", "90.0",
                "Вік знімка ресурсів, мс"], [])
         check(denied, ["--"]*3, ["Немає даних", "Екстрені відключення"],
               ["Не всі фази", "За графіком немає світла", "123456"])
+        check(stale, ["--"]*3, ["Немає даних"], ["123456", "Вік знімка ресурсів, мс"])
+        check(zero, ["--"]*3, ["Частка найбільшого вільного блока RAM, % --",
+              "Вік знімка ресурсів, мс 0"], ["123456"])
     print("Dashboard HTML parser: PASS (language, nesting, null/zero, forecast, no active content)")
 
 

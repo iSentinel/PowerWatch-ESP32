@@ -27,7 +27,7 @@ void emit(const DeviceStatus& s,const char* path) {
 }
 }
 int main(int argc,char** argv) {
-    assert(argc==3);
+    assert(argc==5);
     DeviceStatus s{};
     s.network=true; s.supply=Supply::partial; s.voltage={2302,0,no_voltage};
     s.telegram=Service::running; s.healthchecks=Service::waiting;
@@ -37,5 +37,10 @@ int main(int argc,char** argv) {
     s.network=false; s.resources.available=false;
     s.forecast_mode=Mode::emergency;
     emit(s,argv[2]);
+    s.uptime_ms=100000;
+    s.resources={10000,8000,9000,123456,39999,true};
+    emit(s,argv[3]);
+    s.resources={0,0,0,0,s.uptime_ms,true};
+    emit(s,argv[4]);
     std::puts("Offline HTML dashboard: PASS (stream bounds and failed sink)");
 }

@@ -87,3 +87,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46600492808
 - Subsequent proposed continuous handshake-time gate operation was blocked by the tool safety system; no files or commit from that operation were created, confirmed by clean working tree and unchanged HEAD. Not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46608243738
+
+## Offline CSV and resource diagnostics
+- 7bc8205f09e35a6ea439e387ba50d5a9cc82501c, run 46609127458: all four CI jobs PASS. Independent diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 7ac966dd10d6d676e228e2f6f97d8400414cdb1aed23bc040e8f98e1b98ffbcf. Scratch removed.
+- dece39d: offline schema 1 snapshot CSV, sixteen columns, CRLF, 768-byte buffer and exact JSON parity; corrected invalid forecast end rendering. Host parser/capacity QA PASS.
+- f1fe7be: common resource freshness and bounds in projection and HTML/JSON/CSV, Ukrainian age and largest-block share. Host fixtures PASS.
+- Additional stale/future resource CSV and zero-free/stale dashboard fixtures; eight CSV cases and full Host QA PASS. No schema change, actual export route, history, MicroSD access, live resource collector, or hardware change.
+- New target CI recorded separately. Previously blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46609127458
