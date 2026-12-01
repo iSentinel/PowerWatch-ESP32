@@ -199,3 +199,5 @@ Delivery record v4 uses byte 7 for text/photo kind (72 bytes unchanged), rejects
 dd66672 and preceding media CI PASS. Photo response decoder requires nonempty bounded PhotoSize array and exact IDs; text mode rejects photo. Delivery response numbers now canonical integers; contradictory success fields rejected. Host cJSON QA; no real API.
 
 Independent MediaChain template uses DeliveryOwner photo scope, fresh present projection and bound timed report matching latest observed timestamp/voltage and event, copies bounded immutable model before pending commit; exact model dedup in RAM, absence acknowledgement and create/edit/rotation, mock post and pinned cJSON. No active worker, actual history, preflight integration or HTTPS media transport.
+
+dd66672 diagnostic artifact independently verified; scratch removed. 6bd5311 photo reply and 0620c7b independent MediaChain mock QA published. Next verify target CI, bounded streamed HTTPS media transport and actual runtime admission; no automatic photo activation. Earlier blocked SD operation not retried.

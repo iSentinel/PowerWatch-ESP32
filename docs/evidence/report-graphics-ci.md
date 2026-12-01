@@ -26,3 +26,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46575815187
 - Latest target CI must be checked separately. No real media requests, storage maintenance, hardware or photo runtime. No automatic migration from v3. Offline binding does not itself prove durable commit, actual message type or report freshness.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46577073300
+
+## Photo reply and independent media owner
+- 68525be, 6e6b0a2 and dd66672277d004d5166466f01dcbd4fcf9b028f5: CI PASS.
+- dd66672277d004d5166466f01dcbd4fcf9b028f5, run 46578079393: independently verified diagnostic artifact, application 1116656 bytes, SHA256 04690bfd331935798e6d12efce9d7a1394e726517c33f15f604eac63827da314. Scratch removed.
+- 6bd5311: photo reply shape and canonical integer validation, 13 photo assertions, pinned cJSON regression PASS.
+- 0620c7b: independent MediaChain template with photo scope, fresh latest sample binding, immutable model, persist-before-mock-POST, dedup, rotation, 429 and failure QA. Full pinned cJSON suite PASS.
+- New target CI pending at collection. No real requests, actual media runtime, NVS maintenance, SD writes or flash. Historical sample provenance, real media transport and physical resource qualification remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46578079393
