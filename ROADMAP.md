@@ -145,7 +145,7 @@
 - [x] Offline single-request connection adapter with bounded fragmented reads, session revalidation and mandatory close callback, target CI PASS (2b995a1).
 - [x] Default-off target local-management link/config QA probe, target CI PASS (f8edac6); runtime unqualified.
 - [x] Shared static workspace limit, host ABI regression and target ELF size 9088 bytes (f8edac6).
-- [x] Exclusive one-connection workspace, fresh request lifetime, persistent snapshot and close-failure latch (host QA).
+- [x] Exclusive one-connection workspace, fresh request lifetime, persistent snapshot and close-failure latch, target CI PASS (0020a52).
 - [x] mbedTLS reader-evidence extraction and exact pinned leaf authorization, SDK mock/real SHA256 fixtures (target CI pending).
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 

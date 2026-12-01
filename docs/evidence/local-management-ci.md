@@ -59,3 +59,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46593567387
 - Shared workspace host size regression: request 4112, response 4888, snapshot 104, session 56, aggregate 9104 bytes, 10240-byte cap. Host fixture PASS. No measured target peak resource result, TLS handshake, listener or physical flash.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46596189885
+
+## Target link, connection ownership and reader evidence
+- 2b6c5c0 and f8edac6: target CI PASS (46596794218 / 46596976425). f8edac6 opt-in ELF workspace 9088 bytes; total image size 1142029 bytes, DIRAM 140823/341760, IRAM 16384/16384. Default build excludes QA entry. Not a measured TLS heap result.
+- 0020a522487d42894f5047c49df6b47e971eb192, run 46599799996: target CI PASS; target ELF workspace 9096 bytes; independent diagnostic artifact integrity/layout PASS, app 1118208 bytes, SHA256 57123a44740d0742eb6ffc239df05af81d6a7620700fcaae8070569f7e873616. Scratch removed.
+- 0020a52: exclusive reusable connection slot, persistent snapshot, confirmed-close reuse, abandonment and failure latch; host aggregate 9120 bytes, limit 10240.
+- 7420ef6: mbedTLS peer verification-result/DER extraction and exact SHA256 reader pin, host SDK mock with real OpenSSL SHA256 PASS; first fixture compile error and host libcrypto linker alias issue corrected. Full Host QA PASS. New target CI pending at collection.
+- Target compile/link does not prove real mTLS handshake, provisioning, resumption prevention, revocation, heap, stack or actual socket closure. No production, actual listener or physical flash.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46599799996
