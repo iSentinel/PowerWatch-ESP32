@@ -27,3 +27,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46618599810
 - No production, physical or actual broker changes. New target CI tracked separately.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46619943853
+
+## Periodic measurement batches and target diagnostic
+- 6c558b0, c4902a6 and 928e538374c67807238bb62df7329062e29ca7ea: all four CI jobs PASS.
+- 928e538374c67807238bb62df7329062e29ca7ea, run 46621250995: independent default artifact integrity/layout PASS, application 1118208 bytes, SHA256 deea065e39c5406d1fc2061a65b7c7c7a7611eaffd53ff3558ea732ec7fcdcce. Scratch removed.
+- 96bea8d: periodic coherent three-phase batches, five-second minimum interval after completion, frozen snapshot age <=1s, continuous connection-bound ordinals, timeout/rollback/invalid ACK cleanup. Focused and full Host QA PASS.
+- 1111e27: default-off POWERWATCH_HA_QA, shared synthetic 8 startup and 3 periodic publication smoke, host workspace 1304 bytes, compile-time limit 2048. Full Host QA PASS. New target CI tracked separately; no target runtime or live MQTT claims.
+- Provisional limits are not network guarantees. No actual transport, PUBACK mapping, LWT cleanup, hardware flash or production change. Previously blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46621250995
