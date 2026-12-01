@@ -96,3 +96,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46608243738
 - New target CI recorded separately. Previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46609127458
+
+## Non-secret configuration inventory
+- f4e86b41260ccfeac3e700534922015cef7d5fb8, run 46614276816: all CI jobs PASS. Independent default diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 f4137223bb9c41f71b0a4d73db2b31d85a449aa7dec309fb9b1b65683abd9ef8. Scratch removed.
+- f331f38, run 46616135675: focused configuration JSON fixture PASS, CI host regression and native-mbedtls jobs PASS at collection; firmware and local-hybrid-compile pending at collection.
+- Five fixed service entries, separate intent/profile state, 60-second observation age, invalid and unavailable evidence rendered unknown as appropriate. No actual configuration reader/writer, credential inputs, listener or runtime service activation.
+- The subsequent proposed resource capture integration operation was blocked by the tool safety system. No partial changes or new files were found; unchanged HEAD and clean tree confirmed. Not retried. Existing resource projection/rendering remains intact.
+- No production or physical changes. Previously blocked stages not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46614276816
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46616135675
