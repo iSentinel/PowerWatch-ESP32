@@ -24,3 +24,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46588882077
 - Actual authentication, TLS listener, secure peer identification, runtime collection, transport deadlines and physical resource qualification remain open. Capture TTL adds to source age; contended invalidation must be retried. No live server, credentials, hardware or production changes.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46589796799
+
+## Read session and single-response exchange
+- fd97382, d5509df and 4c56db374dc4cefaee3b25cc5c1683471d17b2ef: target CI PASS.
+- 4c56db374dc4cefaee3b25cc5c1683471d17b2ef, run 46591426276: independent diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 2187746758fc00ea2e0bf3e39ecc2008ddc2106db64d0c964e5cf7119ef4f440. Scratch removed.
+- 48f19db: one-request connection authorization lifecycle, exact connection/principal/policy revision, five-second lifetime, revocation and monotonic rollback; host fixture PASS.
+- 94ef926: synchronous mock exchange, fresh response preparation, bounded 512-byte writes, revalidation before/after writes, cooperative 250ms successful-response budget, workspace reset; full Host QA PASS.
+- Initial mTLS reader-role qualification candidate is not implemented authentication. No actual certificates, credentials, TLS listener, request parser, socket cleanup or real deadline guarantees. New target CI pending at collection. No physical or production changes.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46591426276
