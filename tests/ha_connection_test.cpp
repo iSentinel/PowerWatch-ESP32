@@ -16,7 +16,7 @@ struct Fixture {
         assert(owner.configure(id));
         assert(owner.reserve(yes,1000));
     }
-    bool next() { return owner.next(yes,status,1000,ticket,message); }
+    bool next() { return owner.next(yes,status,1000,65535,ticket,message); }
     bool ack() { return owner.acknowledge(yes,ticket,1000,true); }
 };
 void reconnect() {
@@ -81,22 +81,22 @@ void start_online(Fixture& f) {
 }
 void periodic() {
     Fixture f; start_online(f);
-    assert(!f.owner.next(yes,f.status,5999,f.ticket,f.message));
+    assert(!f.owner.next(yes,f.status,5999,65535,f.ticket,f.message));
     assert(f.owner.state()==ConnectionState::online);
     f.status.uptime_ms=6000;
     f.status.voltage={2302,0,no_voltage};
     const char* expected[]={"230.2","0.0","None"};
     for(unsigned i=0;i<3;++i) {
-        assert(f.owner.next(yes,f.status,6000+i,f.ticket,f.message));
+        assert(f.owner.next(yes,f.status,6000+i,65535,f.ticket,f.message));
         assert(f.ticket.connection==1 && f.ticket.ordinal==9+i);
         assert(std::string_view(f.message.payload.data())==expected[i]);
         assert(!f.message.retain);
         assert(f.owner.acknowledge(yes,f.ticket,6000+i,true));
         f.status.voltage={2222,2222,2222};
     }
-    assert(!f.owner.next(yes,f.status,11001,f.ticket,f.message));
+    assert(!f.owner.next(yes,f.status,11001,65535,f.ticket,f.message));
     f.status.uptime_ms=11002;
-    assert(f.owner.next(yes,f.status,11002,f.ticket,f.message));
+    assert(f.owner.next(yes,f.status,11002,65535,f.ticket,f.message));
     assert(f.ticket.ordinal==12);
     assert(std::string_view(f.message.payload.data())=="222.2");
     assert(f.owner.acknowledge(yes,f.ticket,11002,true));
@@ -107,9 +107,9 @@ void periodic_failures() {
         f.status.uptime_ms=6000;
         if(fault==0) {
             f.status.uptime_ms=4999;
-            assert(!f.owner.next(yes,f.status,6000,f.ticket,f.message));
+            assert(!f.owner.next(yes,f.status,6000,65535,f.ticket,f.message));
         } else {
-            assert(f.owner.next(yes,f.status,6000,f.ticket,f.message));
+            assert(f.owner.next(yes,f.status,6000,65535,f.ticket,f.message));
             if(fault==1) assert(!f.owner.poll(yes,7001));
             if(fault==2) {
                 f.ticket.ordinal=8;
@@ -117,17 +117,59 @@ void periodic_failures() {
             }
             if(fault==3) assert(!f.owner.acknowledge(yes,f.ticket,5999,true));
             if(fault==4) assert(!f.owner.acknowledge(yes,f.ticket,6000,false));
-            if(fault==5) assert(!f.owner.next(yes,f.status,6000,f.ticket,f.message));
+            if(fault==5) assert(!f.owner.next(yes,f.status,6000,65535,f.ticket,f.message));
         }
         assert(f.owner.state()==ConnectionState::cleanup);
         assert(f.owner.retired(true));
     }
 }
+void retirement() {
+    for(unsigned ids=1;ids<=3;++ids) {
+        Fixture f; start_online(f);
+        assert(f.owner.next(yes,f.status,1000,ids,f.ticket,f.message));
+        assert(f.ticket.ordinal==9 && f.message.retain &&
+               std::string_view(f.message.payload.data())=="offline");
+        assert(!f.owner.offline_confirmed());
+        assert(f.ack() && f.owner.offline_confirmed());
+        assert(f.owner.state()==ConnectionState::cleanup);
+        assert(!f.owner.reserve(yes,1000));
+        assert(f.owner.retired(true) && f.owner.reserve(yes,1000));
+        assert(!f.owner.offline_confirmed());
+    }
+    Fixture empty; start_online(empty);
+    assert(!empty.owner.next(yes,empty.status,1000,0,empty.ticket,empty.message));
+    assert(empty.owner.state()==ConnectionState::cleanup && !empty.owner.offline_confirmed());
+    Fixture short_start;
+    assert(short_start.next() && short_start.ack());
+    assert(!short_start.owner.next(yes,short_start.status,1000,7,
+                                   short_start.ticket,short_start.message));
+    assert(short_start.owner.state()==ConnectionState::cleanup);
+}
+void retirement_failures() {
+    for(unsigned fault=0;fault<4;++fault) {
+        Fixture f; start_online(f);
+        assert(f.owner.next(yes,f.status,1000,1,f.ticket,f.message));
+        if(fault==0) assert(!f.owner.poll(yes,4000));
+        if(fault==1) assert(!f.owner.acknowledge(yes,f.ticket,1000,false));
+        if(fault==2) { ++f.ticket.ordinal; assert(!f.ack()); }
+        if(fault==3) f.owner.disconnected();
+        assert(f.owner.state()==ConnectionState::cleanup && !f.owner.offline_confirmed());
+        assert(!f.owner.retired(false));
+        assert(f.owner.state()==ConnectionState::locked);
+    }
+    Fixture partial; start_online(partial);
+    partial.status.uptime_ms=6000;
+    assert(partial.owner.next(yes,partial.status,6000,4,partial.ticket,partial.message));
+    assert(partial.owner.acknowledge(yes,partial.ticket,6000,true));
+    assert(!partial.owner.next(yes,partial.status,6000,2,partial.ticket,partial.message));
+    assert(partial.owner.state()==ConnectionState::cleanup);
+}
 }
 int main() {
     reconnect(); admission(); failures(); periodic(); periodic_failures();
+    retirement(); retirement_failures();
     HaQaWorkspace workspace{};
     assert(offline_ha_smoke(workspace));
     std::printf("HA shared target smoke: PASS (host workspace=%zu bytes)\n",sizeof(workspace));
-    std::puts("HA connection owner: PASS (fresh generations, stale ACK, lost admission, confirmed retirement, cleanup lock, periodic batches)");
+    std::puts("HA connection owner: PASS (fresh generations, stale ACK, lost admission, confirmed retirement, cleanup lock, periodic batches, ID reserve and offline retirement)");
 }

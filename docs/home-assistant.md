@@ -198,3 +198,23 @@ advancing the owner. This verifies the offline happy-path ordering,
 not actual SDK scheduling or callback retirement. The static HA
 workspace cap remains 2048 bytes; opt-in CI additionally requires
 mailbox submit/take symbols.
+
+## Planned ID retirement (offline model)
+
+ConnectionOwner::next requires the caller's current remaining
+incremental-ID count from the qualified mapper. Before each startup
+publication it reserves all remaining startup messages and one offline
+message. The first actual packet ID is not known until binding; a
+near-wrap first allocation therefore may cause startup to abort,
+before any online publication. A new periodic batch needs at least
+four IDs (three phases plus offline). At an idle batch boundary with
+one to three IDs remaining it issues retained offline immediately,
+rather than another measurement. Zero remaining IDs, inadequate
+mid-batch budget, invalid confirmation, admission loss or timeout
+requires cleanup. A planned offline confirmation uses the same
+generation and next ordinal, with a three-second cooperative deadline.
+Successful offline confirmation marks the owner cleanup state, not
+idle; verified client/outbox/callback retirement remains mandatory.
+The shared synthetic smoke exercises IDs 65524 through 65535
+including a complete startup, three measurements and offline.
+This is not a real broker disconnect or LWT implementation.

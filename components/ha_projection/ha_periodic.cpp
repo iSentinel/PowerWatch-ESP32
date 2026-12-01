@@ -18,16 +18,27 @@ bool PeriodicPublication::fresh(const management::DeviceStatus& status,
     return status.network && now>=status.uptime_ms && now-status.uptime_ms<=1000;
 }
 bool PeriodicPublication::poll(std::uint64_t now) {
-    if(rejected_ || !generation_ || now<last_) return reject();
+    if(rejected_ || offline_confirmed_ || !generation_ || now<last_) return reject();
     last_=now;
+    if(offline_pending_ && now-offline_sent_>=StartupTransaction::ack_budget_ms)
+        return reject();
     if(active_ && !fresh(sample_,now)) return reject();
     return true;
 }
 bool PeriodicPublication::next(const management::DeviceStatus& status,
-    std::uint64_t now,PublicationTicket& ticket,Message& out) {
+    std::uint64_t now,unsigned remaining_ids,PublicationTicket& ticket,Message& out) {
     ticket={}; out={};
     if(!poll(now)) return false;
-    if(pending_) return reject();
+    if(pending_ || !remaining_ids || remaining_ids>65535) return reject();
+    if(!active_ && remaining_ids<4) {
+        if(ordinal_==std::numeric_limits<unsigned>::max() ||
+           !availability({id_.data(),id_.size()},false,out)) return reject();
+        ticket={generation_,++ordinal_};
+        pending_=offline_pending_=true;
+        offline_sent_=now;
+        return true;
+    }
+    if(active_ && remaining_ids<4-phase_) return reject();
     if(!active_) {
         if(now-finished_<interval_ms) return false;
         if(ordinal_>std::numeric_limits<unsigned>::max()-3) return reject();
@@ -43,10 +54,15 @@ bool PeriodicPublication::next(const management::DeviceStatus& status,
 }
 bool PeriodicPublication::acknowledge(PublicationTicket ticket,std::uint64_t now,
                                       bool confirmed) {
-    if(!poll(now) || !active_ || !pending_ || !confirmed ||
+    if(!poll(now) || (!active_ && !offline_pending_) || !pending_ || !confirmed ||
        ticket.connection!=generation_ || ticket.ordinal!=ordinal_)
         return reject();
     pending_=false;
+    if(offline_pending_) {
+        offline_pending_=false;
+        offline_confirmed_=true;
+        return true;
+    }
     if(++phase_==3) {
         sample_={};
         active_=false;

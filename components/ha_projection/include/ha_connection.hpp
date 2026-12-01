@@ -38,6 +38,7 @@ public:
             state_=ConnectionState::locked; return false;
         }
         ++generation_;
+        offline_confirmed_=false;
         startup_.emplace();
         state_=ConnectionState::starting;
         if(!startup_->begin({id_.data(),id_.size()},generation_,now))
@@ -45,17 +46,18 @@ public:
         return true;
     }
     bool next(ConnectionAdmission gate,const management::DeviceStatus& status,
-              std::uint64_t now,PublicationTicket& ticket,Message& out) {
+              std::uint64_t now,unsigned remaining_ids,PublicationTicket& ticket,Message& out) {
         ticket={}; out={};
         if(state_!=ConnectionState::starting && state_!=ConnectionState::online)
             return false;
-        if(!gate.allowed()) return cleanup();
+        if(!gate.allowed() || remaining_ids>65535) return cleanup();
         if(state_==ConnectionState::online) {
-            const bool issued=periodic_->next(status,now,ticket,out);
+            const bool issued=periodic_->next(status,now,remaining_ids,ticket,out);
             if(periodic_->rejected()) return cleanup();
             return issued;
         }
-        if(!startup_->next(status,now,ticket,out)) return cleanup();
+        if(remaining_ids<startup_->remaining_messages()+1 ||
+           !startup_->next(status,now,ticket,out)) return cleanup();
         return true;
     }
     bool acknowledge(ConnectionAdmission gate,PublicationTicket ticket,
@@ -63,8 +65,14 @@ public:
         if(state_!=ConnectionState::starting && state_!=ConnectionState::online)
             return false;
         if(!gate.allowed()) return cleanup();
-        if(state_==ConnectionState::online)
-            return periodic_->acknowledge(ticket,now,confirmed) || cleanup();
+        if(state_==ConnectionState::online) {
+            if(!periodic_->acknowledge(ticket,now,confirmed)) return cleanup();
+            if(periodic_->offline_confirmed()) {
+                offline_confirmed_=true;
+                cleanup();
+            }
+            return true;
+        }
         if(!startup_->acknowledge(ticket,now,confirmed)) return cleanup();
         if(startup_->state()==StartupState::complete) {
             periodic_.emplace();
@@ -100,6 +108,7 @@ public:
     }
     ConnectionState state() const { return state_; }
     std::uint64_t generation() const { return generation_; }
+    bool offline_confirmed() const { return offline_confirmed_; }
 private:
     bool cleanup() {
         if(startup_) startup_->cancel();
@@ -112,5 +121,6 @@ private:
     std::optional<PeriodicPublication> periodic_{};
     std::uint64_t generation_=0;
     ConnectionState state_=ConnectionState::unconfigured;
+    bool offline_confirmed_=false;
 };
 }

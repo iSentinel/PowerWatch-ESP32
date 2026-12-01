@@ -25,6 +25,7 @@ public:
     bool poll(std::uint64_t now);
     void cancel() { state_=StartupState::rejected; }
     StartupState state() const { return state_; }
+    unsigned remaining_messages() const { return startup_items-index_; }
 private:
     bool time_ok(std::uint64_t now);
     bool sample_fresh(std::uint64_t now) const;

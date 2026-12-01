@@ -5,7 +5,7 @@ namespace {
 constexpr ConnectionAdmission synthetic{true,true,true,true,true};
 bool simulated_ack(HaQaWorkspace& w,PublicationTicket ticket,std::uint64_t now) {
     // Deliberately distinct packet IDs and internal ordinals.
-    const auto packet=100+static_cast<int>(ticket.ordinal);
+    const auto packet=65523+static_cast<int>(ticket.ordinal);
     // Simulate callback delivery before the enqueue return is bound.
     if(!w.events.submit({w.owner.generation(),MqttEventKind::published,packet}) ||
        !w.confirmations.bind(ticket,packet)) return false;
@@ -31,20 +31,27 @@ bool offline_ha_smoke(HaQaWorkspace& w) {
        w.events.take(connected)!=EventRead::ready ||
        connected.kind!=MqttEventKind::connected) return false;
     for(unsigned i=0;i<startup_items;++i) {
-        if(!w.owner.next(synthetic,w.sample,1000,ticket,w.message) ||
+        if(!w.owner.next(synthetic,w.sample,1000,w.confirmations.remaining_ids(),ticket,w.message) ||
            ticket.ordinal!=i+1 ||
            !simulated_ack(w,ticket,1000)) return false;
     }
     if(w.owner.state()!=ConnectionState::online ||
-       w.owner.next(synthetic,w.sample,5999,ticket,w.message)) return false;
+       w.owner.next(synthetic,w.sample,5999,w.confirmations.remaining_ids(),ticket,w.message)) return false;
     w.sample.uptime_ms=6000;
     constexpr std::string_view values[]{"230.2","0.0","None"};
     for(unsigned i=0;i<3;++i) {
-        if(!w.owner.next(synthetic,w.sample,6000,ticket,w.message) ||
+        if(!w.owner.next(synthetic,w.sample,6000,w.confirmations.remaining_ids(),ticket,w.message) ||
            ticket.ordinal!=startup_items+i+1 || w.message.retain ||
            std::string_view(w.message.payload.data())!=values[i] ||
            !simulated_ack(w,ticket,6000)) return false;
     }
+    if(w.confirmations.remaining_ids()!=1 ||
+       !w.owner.next(synthetic,w.sample,6000,w.confirmations.remaining_ids(),ticket,w.message) ||
+       ticket.ordinal!=12 || !w.message.retain ||
+       std::string_view(w.message.payload.data())!="offline" ||
+       !simulated_ack(w,ticket,6000) || !w.confirmations.exhausted() ||
+       !w.owner.offline_confirmed() || w.owner.state()!=ConnectionState::cleanup)
+        return false;
     w.events.cancel();
     w.confirmations.cancel();
     w.owner.disconnected();
