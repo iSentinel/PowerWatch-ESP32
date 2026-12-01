@@ -1,10 +1,16 @@
 #include "espnow_smoke.hpp"
 #include "espnow_receiver.hpp"
+#include "espnow_session.hpp"
 
 namespace powerwatch::espnow {
 bool offline_voltage_smoke() {
-    constexpr PeerBinding binding{1,2,3,4};
-    constexpr ReceiveAdmission gate{binding,true,true,true,true};
+    constexpr SessionScope scope{1,3,4};
+    SessionAdmission session(scope,{scope,1},true);
+    constexpr ReceiveAdmission gate{{1,2,3,4},true,true,true,true};
+    SessionCheckpoint next{};
+    PeerBinding binding{};
+    if(!session.propose({gate,true},next) || session.binding(binding) ||
+       !session.confirm(next,true) || !session.binding(binding)) return false;
     management::DeviceStatus status{};
     status.network=true;
     status.uptime_ms=1000;

@@ -81,3 +81,27 @@ The default firmware and separate HA-only configuration must exclude
 the diagnostic entry point. No radio APIs are called by this smoke.
 Target compilation does not establish runtime, peer authentication,
 ESP-NOW coexistence, delivery or remote measurement age.
+
+## Proposed restart admission contract
+
+The existing wire boot field is structurally opaque. The new optional
+session owner imposes a stricter candidate interpretation: an externally
+qualified, monotonically increasing sender epoch. A verified durable
+checkpoint binds source, peer, policy revision and highest admitted epoch.
+A zero watermark is valid only in an explicitly enrolled record, not
+when storage is missing or corrupt. An authenticated fresh epoch greater
+than the watermark is proposed for storage, and the receiver binding is
+released only after an exact, independently verified durable readback.
+Failure or uncertain commit locks the owner. One instance admits one
+session; after receiver restart, the previous sender epoch is rejected.
+The sender would therefore need to rotate its epoch on receiver restart
+as well as its own restart. This conservative policy may reduce availability.
+
+This is an offline contract, not an implemented persistent replay defense.
+The caller must enforce exclusive ownership, revalidate admission,
+revoke the associated receiver, and establish a new authenticated session.
+The store must prevent rollback and ensure durable readback; the sender
+must establish genuine fresh epochs. No storage adapter, key exchange,
+epoch allocator, restart signaling or radio operation is implemented.
+Direct VoltageReceiver construction remains available for synthetic tests,
+not a qualified runtime bypass. The shared smoke uses synthetic receipts.

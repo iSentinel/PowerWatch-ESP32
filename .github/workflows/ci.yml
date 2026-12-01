@@ -95,6 +95,8 @@ jobs:
           grep ' pw_espnow_qa$' "$work/symbols"
           grep 'powerwatch::espnow::VoltageReceiver::accept(' "$work/symbols"
           grep 'powerwatch::espnow::VoltageReceiver::read(' "$work/symbols"
+          grep 'powerwatch::espnow::SessionAdmission::propose(' "$work/symbols"
+          grep 'powerwatch::espnow::SessionAdmission::confirm(' "$work/symbols"
           grep 'powerwatch::ha::MqttDispatch::pump(' "$work/symbols"
           grep 'powerwatch::ha::MqttDispatch::bind(' "$work/symbols"
           grep 'powerwatch::ha::MqttSdkEvents::callback(' "$work/symbols"
