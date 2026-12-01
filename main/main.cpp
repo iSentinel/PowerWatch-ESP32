@@ -5,6 +5,7 @@
 #include "bot_post.hpp"
 #include "telegram_runtime.hpp"
 #include "telegram_worker.hpp"
+#include "voltage_report.hpp"
 #include "diagnostic_cadence.hpp"
 #include "geek_display.hpp"
 #include "monitor_model.hpp"
@@ -177,6 +178,13 @@ extern "C" void app_main() {
         return;
     }
     ESP_LOGI(tag, "Offline Telegram admission smoke PASS");
+    // Link the graphics path without generating a report or opening a sink.
+    if (powerwatch::graphics::voltage_report_png({},nullptr,nullptr) ||
+        powerwatch::graphics::report_png_size!=181551) {
+        ESP_LOGE(tag, "Offline graphics admission smoke FAIL");
+        return;
+    }
+    ESP_LOGI(tag, "Offline graphics admission smoke PASS");
     using namespace powerwatch::geek;
     const auto settings = powerwatch::probe_settings();
     ESP_LOGI(tag, "NVS state=%d result=%s (no automatic erase)",

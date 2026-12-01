@@ -27,6 +27,8 @@ int main(int argc,char** argv) {
     assert(!render_voltage_row(&report,0,row.data(),report_width-1));
     auto* out=std::fopen(argv[1],"wb");
     assert(out && voltage_report_png(report,sink,out));
+    static_assert(report_png_size==181551);
+    assert(std::ftell(out)==static_cast<long>(report_png_size));
     assert(std::fclose(out)==0);
     std::array<VoltageSample,report_max_samples> empty{};
     empty.fill({missing_voltage,missing_voltage,missing_voltage});

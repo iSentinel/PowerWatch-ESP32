@@ -27,11 +27,17 @@ int main(int argc,char** argv) {
     Context c{};
     auto* out=std::fopen(argv[1],"wb");
     assert(out && indexed_png(7,5,palette,4,row,&c,file_sink,out));
+    assert(std::ftell(out)==static_cast<long>(indexed_png_size(7,5,4)));
     assert(std::fclose(out)==0 && c.rows==5);
     Counter counter{};
     c={};
     assert(indexed_png(800,600,palette,4,row,&c,count_sink,&counter));
-    assert(c.rows==600 && counter.bytes<260000);
+    assert(c.rows==600 && counter.bytes==indexed_png_size(800,600,4) && counter.bytes<260000);
+    c={}; counter={};
+    assert(indexed_png(1,1,palette,1,row,&c,count_sink,&counter));
+    assert(counter.bytes==indexed_png_size(1,1,1));
+    assert(!indexed_png_size(801,1,4) && !indexed_png_size(1,0,4) &&
+           !indexed_png_size(1,1,17));
     c={}; counter={};
     assert(!indexed_png(801,1,palette,4,row,&c,count_sink,&counter));
     assert(!indexed_png(1,0,palette,4,row,&c,count_sink,&counter));

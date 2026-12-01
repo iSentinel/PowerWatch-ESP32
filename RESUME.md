@@ -179,3 +179,5 @@ DeliveryNvs now acquires an atomic exclusive instance lease on first admitted op
 c69c64f diagnostic artifact independently verified; scratch removed. 014973b shared outbound arbitration and b345212 indexed PNG foundation published with host QA. Next check target CI, implement provisional V5 layout and Ukrainian glyphs using synthetic data; history/SD operation remains blocked from earlier tool refusal and is not retried. No live activation.
 
 014973b/b345212/8cc9ba5 all target CI PASS. Provisional V5 report layout 720x480, restricted Ukrainian glyphs and bounded immutable 2..120 sample model; missing values break traces, 0/400 V valid. Golden-pixel fixture and all-missing row QA. No real timestamps, history, SD writes, media or hardware acceptance.
+
+V5 exact stream length implemented, fixed report 181551 bytes, odd-width and maximum dimensions verified; diagnostic target links the denied report path, no output sink or actual report during boot. Target CI pending. Next immutable timestamp-aware report input and media planning; no SD access.

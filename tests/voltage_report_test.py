@@ -67,7 +67,9 @@ def main():
             "tests/voltage_report_fixture.cpp", "-o", str(exe),
         ], cwd=ROOT, check=True)
         subprocess.run([str(exe), str(png)], check=True)
-        verify(decode(png.read_bytes()))
+        data = png.read_bytes()
+        assert len(data) == 181551
+        verify(decode(data))
     print("V5 report independent decode: PASS")
 
 

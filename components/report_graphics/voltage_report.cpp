@@ -8,6 +8,7 @@ namespace {
 enum Color : std::uint8_t { bg,panel,grid,white,muted,phase1,phase2,phase3 };
 constexpr Rgb palette[]={{12,19,31},{23,34,50},{51,65,85},{241,245,249},
                          {148,163,184},{52,211,153},{96,165,250},{251,191,36}};
+static_assert(sizeof(palette)/sizeof(palette[0])==report_colors);
 constexpr int left=116,right=688,span=right-left;
 struct Row {
     int y;
@@ -101,6 +102,6 @@ bool render_voltage_row(void* report,unsigned y,std::uint8_t* pixels,std::size_t
 bool voltage_report_png(const VoltageReport& report,ByteSink sink,void* context) {
     if(!valid_voltage_report(report)) return false;
     auto view=report;
-    return indexed_png(report_width,report_height,palette,8,render_voltage_row,&view,sink,context);
+    return indexed_png(report_width,report_height,palette,report_colors,render_voltage_row,&view,sink,context);
 }
 }

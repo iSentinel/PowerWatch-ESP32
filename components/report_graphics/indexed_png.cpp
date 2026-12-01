@@ -76,8 +76,7 @@ bool rows(Writer& out,unsigned w,unsigned h,unsigned colors,
 bool indexed_png(unsigned width,unsigned height,const Rgb* palette,
                  unsigned colors,RowSource row,void* row_ctx,
                  ByteSink sink,void* sink_ctx) {
-    if (!width || width>png_max_width || !height || height>png_max_height ||
-        !palette || !colors || colors>16 || !row || !sink) return false;
+    if (!indexed_png_size(width,height,colors) || !palette || !row || !sink) return false;
     Writer writer{sink,sink_ctx};
     return header(writer,width,height,palette,colors) &&
            rows(writer,width,height,colors,row,row_ctx);

@@ -31,3 +31,14 @@ text; final design and full typography require review. The synthetic
 fixture checks exact decoded pixel SHA256, gap isolation, zero/max,
 latest missing value, glyph coverage, row guards, invalid input and an
 all-missing maximum sample model. No SD access or network.
+
+## Exact stream size
+The stored-block encoder emits a deterministic byte count:
+87 + 3 * palette entries + height * (18 + ceil(width / 2)).
+The provisional report is exactly 181551 bytes when successful.
+The size calculation does not establish success of a sink or authorize
+a network request. Partial output must still be discarded. This supports
+future bounded Content-Length planning without a full PNG buffer.
+Host fixtures check actual byte counts, including odd and maximum
+dimensions. The diagnostic target links the rejected report call only;
+it does not render or publish a report at boot.
