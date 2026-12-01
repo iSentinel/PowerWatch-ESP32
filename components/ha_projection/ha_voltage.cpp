@@ -40,7 +40,7 @@ bool voltage_state(std::string_view id,unsigned phase,
     const auto value=s.voltage[phase];
     const bool fresh=s.network && now>=s.uptime_ms && now-s.uptime_ms<=1000 && value<=4000;
     const bool ok=fresh?format(out.payload,"%u.%u",static_cast<unsigned>(value/10),
-        static_cast<unsigned>(value%10)):format(out.payload,"None");
+        static_cast<unsigned>(value%10)):format(out.payload,"%s","None");
     if(!ok) out={};
     return ok;
 }

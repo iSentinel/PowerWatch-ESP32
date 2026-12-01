@@ -307,3 +307,5 @@ f4e86b4 independently verified diagnostic artifact 1118208 bytes SHA256 f4137223
 c66c24a HA voltage projection published, focused host PASS. Added GEEK actual board-header compile fixture plus SDK defaults/partition cross-check, and candidate board qualification matrix. No new board enabled, no GPIO/SDK/partition changes, no physical acceptance.
 
 8ca06f3 independently verified default diagnostic artifact 1118208 bytes SHA256 4fdf3a57b9ef67129a2c74ba00eac2956131ecf2e1a66cd4cd959602ecbc2b7c; scratch removed. c66c24a offline HA voltage projection and ca2275c baseline board consistency published; full Host QA PASS. Next verify target CI and continue independent HA offline availability/identity contract or candidate board documentation; no actual broker or new hardware activation. All prior blocked operations remain open and not retried.
+
+22a93ae/ca2275c/c66c24a CI FAIL: host GCC format-security rejected no-argument format helper in HA unknown state. Firmware/local-hybrid/native-mbedtls PASS at 22a93ae. Corrected literal None formatting and enforced equivalent warning in focused test. New CI pending.

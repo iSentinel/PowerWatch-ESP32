@@ -16,7 +16,7 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         exe = pathlib.Path(directory) / "fixture"
         subprocess.run([
-            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic", "-Wformat", "-Werror=format-security",
             *[f"-Icomponents/{name}/include" for name in (
                 "ha_projection", "local_management", "network_policy",
                 "power_core", "shelly_rpc", "energy_schedule")],
