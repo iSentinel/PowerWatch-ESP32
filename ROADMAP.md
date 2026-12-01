@@ -182,9 +182,10 @@
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility.
 - [x] Offline ESP-NOW single-source receiver, external admission gates, boot-local replay watermark, receipt expiry and terminal revocation, CI PASS (7c24740).
 - [x] ESP-NOW default-off shared target synthetic smoke, CI PASS (ad7531e).
-- [x] Offline one-session epoch admission with scoped watermark proposal and exact durable receipt gate (host QA; target CI pending).
-- [x] Offline 44-byte session checkpoint codec, independent CRC/LE oracle and 352 single-bit corruption tests (host QA).
+- [x] Offline one-session epoch admission with scoped watermark proposal and exact durable receipt gate, CI PASS (a3247c8).
+- [x] Offline 44-byte session checkpoint codec, independent CRC/LE oracle and 352 single-bit corruption tests, CI PASS (0b12915).
 - [ ] ESP-NOW authenticated peer/boot admission, replay/freshness policy, qualified radio coexistence and live QA.
+- [x] 8 MiB PSRAM candidate documentation and host memory-pin conflict fixtures; no candidate firmware admission.
 - [ ] Independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
