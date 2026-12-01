@@ -84,3 +84,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46634359147
 - No actual SDK client registration, MQTT start/stop/destroy, broker session or hardware activity. Actual blocking API lifetime, abnormal cleanup, LWT and live transport remain open. No production change; previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46636998730
+
+## Unstarted SDK client diagnostic and isolation guards
+- ea35c76, 58c0efd and 8d9fbb81fcd08cd4b740ccecce68e7ed9a31226e: all four CI jobs PASS.
+- 8d9fbb81fcd08cd4b740ccecce68e7ed9a31226e, run 46644613467: independent default artifact integrity/layout PASS, application 1118208 bytes, SHA256 e1d9d354ba7317c1513cbef9643ff66da94f73b63f07258869f4347459a5482d. Scratch removed.
+- 2def09f: fixed synthetic SSL/clean MQTT 3.1.1 configuration for reserved .invalid hostname, retained QoS 1 offline will, disabled auto reconnect, configured 1024-byte buffers and 2048-byte outbox. Actual SDK init/register/empty/unregister/destroy entry points only in opt-in diagnostic; host mock configuration and five failure paths PASS. Never starts client. Target link pending at collection.
+- cd2938e: added CI exact ESP-MQTT gitlink, default ELF MQTT exclusion and application live-call source guard. Local source guard PASS, full Host QA PASS. Target CI tracked separately.
+- First grep with set -e returned exit 1 for no matches; corrected invocation confirmed no direct live MQTT call sites. No physical execution, actual SDK resource measurements, real network or production changes. Running client stop, event quiescence and abnormal retirement remain unqualified. Previously blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46644613467
