@@ -178,7 +178,10 @@
 - [x] Dedicated HA-only target build and effective config/ELF/layout checks, CI PASS (b09405d).
 - [x] Bounded 100-cycle unstarted SDK diagnostic, terminal fault handling and persistent context quarantine, CI PASS (b2f4f58; physical execution pending).
 - [ ] Runtime acceptance MQ-A01–A07 on an identified test board or qualified emulator.
-- [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
+- [x] Offline proposed ESP-NOW voltage-only 40-byte wire format, exact bounds, golden byte fixture and freshness projection (host QA).
+- [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility.
+- [ ] ESP-NOW authenticated peer/boot admission, replay/freshness policy, qualified radio coexistence and live QA.
+- [ ] Independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
