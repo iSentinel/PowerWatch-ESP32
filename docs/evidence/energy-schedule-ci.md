@@ -18,3 +18,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46581344926
 - No physical LCD/flash, live provider activation or production changes. Diagnostic page shows unavailable only; actual data path and visual acceptance pending.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46582374144
+
+## Forecast PNG and typed YASNO day
+- 926adf6, 5abe623 and 280da9125a221e8e52443c5418f4239b1ca18006: target CI PASS.
+- 280da9125a221e8e52443c5418f4239b1ca18006, run 46583666273: independent diagnostic artifact integrity/layout PASS, application 1117840 bytes, SHA256 a36dfa3dadef504d787439c83434d1a4306d2829fb5656f89a94d4fcef2f45ec. Scratch removed.
+- 690de15: separate forecast PNG 720x320, exact 121071 bytes, cache snapshot and 48 cells; missing Й glyph fixed before golden capture. Full host regression and three forecast goldens PASS; original voltage golden pixels unchanged.
+- 182420c: community-format typed YASNO minute normalizer, offline host fixture PASS; no supported machine contract or live parser established. Target CI pending at collection.
+- Forecast decoded pixel SHA256: planned db1e65fa9ddaf8198b8038df705f32bd2221e646784184ffca9715c46d7ac190; expired 0523afb41c25b9030ebe4a0477b28184b60f3a4eb4967361227610e78eb979c2; emergency ae2c71edc12240b853afea6e3307f75096fa89e4901f6eeb426091ba7de17ff0.
+- No live provider, media delivery, SD access, physical device or production change. DST planned-day semantics and official API qualification remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46583666273
