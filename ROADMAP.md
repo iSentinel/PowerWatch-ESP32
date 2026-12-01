@@ -149,7 +149,7 @@
 - [x] mbedTLS reader-evidence extraction and exact pinned leaf authorization, SDK mock/real SHA256 fixtures, target CI PASS (7420ef6).
 - [x] Boot-local qualified time admission from independently verified source evidence, source/revision binding, replay, expiry and rollback policy, CI PASS (7cf5b4b).
 - [x] Require a fresh QualifiedTime lease at reader-evidence extraction instead of a standalone trusted-time Boolean, target CI PASS (aa11644).
-- [ ] Native pinned mbedTLS memory handshake fixture (implemented, CI pending).
+- [x] Native pinned mbedTLS 3.6.7 memory handshake fixture, seven real TLS scenarios, CI PASS (c548b7d).
 - [ ] Authenticated time source and continuous handshake-time qualification.
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 

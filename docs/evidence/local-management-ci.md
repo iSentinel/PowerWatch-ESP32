@@ -77,3 +77,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46599799996
 - Local SDK/mbedTLS library absent on Proxmox; no package changes made. No authenticated source, signature verifier, system-time adjustment, actual mbedTLS handshake, live server, production or physical change. Source qualification and continuous handshake-time verification remain open. Clock thresholds are provisional.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46600492808
+
+## Native SDK mbedTLS qualification
+- f14a061, aa11644, 7cf5b4b: CI PASS.
+- f14a061, run 46602957909: independent artifact integrity/layout PASS, 1118208 bytes SHA256 d2917eed6260e7317c6261e2dee730c6bc7128d0587d898bfa55584608f3714a; scratch removed.
+- c548b7d08a32dd695dcfb8bda8e81dfc54b773b1, run 46608243738: all four jobs PASS (host, firmware, local-hybrid-compile, native-mbedtls). Native library source commit 2b96dd8eebe880f304c69976b3c2fa0c5100cbb6, version 3.6.7; native static libraries built and seven actual TLS memory handshakes with production reader extraction, exact leaf and expiry PASS.
+- c548b7d08a32dd695dcfb8bda8e81dfc54b773b1: independent default diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 b67ee7222815769e3c8acbbc99abb0bcbc319805899813def3e106e471f481e8. Temporary download and CI log removed.
+- Native default configuration, not target ESP32 port execution. Test time authority and certificates are synthetic. No listener, production credentials, physical flash, real authenticated time source or target peak-resource result.
+- Subsequent proposed continuous handshake-time gate operation was blocked by the tool safety system; no files or commit from that operation were created, confirmed by clean working tree and unchanged HEAD. Not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46608243738
