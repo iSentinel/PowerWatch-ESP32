@@ -99,6 +99,14 @@ def main():
                 "tests/delivery_record_test.cpp", "-o", str(tg_record),
             ], cwd=ROOT, check=True)
             subprocess.run([str(tg_record)], check=True)
+            boot_rebind = pathlib.Path(directory) / "boot_rebind_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/telegram_policy/include",
+                "tests/boot_rebind_test.cpp", "-o", str(boot_rebind),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(boot_rebind)], check=True)
             owner = pathlib.Path(directory) / "delivery_owner_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

@@ -141,3 +141,5 @@ TelegramRuntime explicit synchronous step wired to NVS owner and BotPostDriver; 
 6080a78/8a5b9d8/7ef5558 all CI PASS. Delivery record v3 adds bot ID (72 bytes), same NVS key, older records rejected. Runtime token fixed at configure and wiped on destruction. Scope mismatch locks before POST; token prefix is not independently verified getMe identity. Host QA, target CI pending.
 
 Telegram profile v1 (160 bytes), IP/chat/bot binding, read-only NVS and combined private generator --telegram. Python/C++ synthetic fixture and 160 corruption cases host QA. No delivery initialization or live tokens. SDK CI pending; next explicit recovery policy.
+
+Boot rebind proposal host QA: exact reviewed record, explicit approval, new boot, unchanged bot/chat, no pending or rate latch; reset only boot-local acknowledged sequence, preserve cooldown/identity/attempt. Pure planner, no storage application or live approval. Meter IP is profile-bound, not encoded in delivery record; profile changes require separate review.

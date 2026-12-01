@@ -201,3 +201,16 @@ tools/provision_wifi.py. Chat and token are hidden prompts; image is
 private and unencrypted. The profile does not initialize delivery_v1
 or start any worker. Existing device NVS must not be overwritten.
 Token prefix remains only a configured identity hint.
+
+## Reviewed boot-rebind proposal
+A pure planner can propose a new boot scope only for the exact reviewed
+valid record and explicit approval. Bot and chat must match. Pending,
+third-429 latch and exhausted attempt counter require manual reconciliation.
+The proposal preserves message identity, attempt, cooldown and rate
+budget, resets only the boot-local acknowledged sequence. A subsequent
+confirmed present baseline edits an existing message; reboot is not
+evidence of a grid outage or recovery. The existing owner starts the
+stored delay again when loading. This is not an applied NVS transaction:
+the exclusive reviewed commit/readback path, fresh initialization and
+actual identity qualification remain open. Meter IP is profile-bound,
+not in the delivery record; changing the profile needs separate review.
