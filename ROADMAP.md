@@ -153,11 +153,12 @@
 - [ ] Authenticated time source and continuous handshake-time qualification.
 - [x] Offline single-snapshot CSV schema 1, bounded output and independent JSON parity QA, target CI PASS (dece39d/f4e86b4).
 - [x] Offline resource diagnostics: consistent freshness, largest-block share and Ukrainian dashboard sample age, target CI PASS (f4e86b4).
-- [x] Offline non-secret configuration inventory, independent intent/profile state, bounded JSON and freshness QA (host QA).
+- [x] Offline non-secret configuration inventory, independent intent/profile state, bounded JSON and freshness QA, CI PASS (f331f38/8ca06f3).
 - [ ] Authenticated Web UI, actual configuration owner integration/writes, CSV history/transport, live resource collection.
 
 ## 0.8.0 — Optional integrations and board profiles
-- [ ] Home Assistant, ESP-NOW, independently qualified 8 MiB PSRAM boards.
+- [x] Offline Home Assistant MQTT voltage discovery/state projection, exact opaque identity, nonretained states and freshness fixtures (host QA).
+- [ ] Actual MQTT transport, availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.

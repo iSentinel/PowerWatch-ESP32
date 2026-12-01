@@ -519,6 +519,8 @@ def main():
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/configuration_view_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            subprocess.run(["python3","tests/ha_voltage_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/status_html_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             route = pathlib.Path(directory) / "read_route_test"
