@@ -149,3 +149,5 @@ Boot rebind proposal host QA: exact reviewed record, explicit approval, new boot
 72c195a and 4fd6e6e CI PASS. Reviewed boot rebind NVS maintenance operation now checks exact bytes, commits and reads back, retires the maintenance instance. Mock fault QA only; no actual approval or device write. Exclusive ownership is a caller obligation. Next fresh initialization policy.
 
 c4d3063/e7b4f1e target CI PASS. Fresh-device initialization API requires external approval and fresh-device attestation, existing namespace, exact NVS_NOT_FOUND twice, commit/readback; refuses existing corrupt/legacy records. Mock QA, no actual initialization. Next worker admission and verified bot identity.
+
+getMe identity response verifier added using bounded SDK cJSON parser, strict canonical integer lexemes, expected bot ID and is_bot. Synthetic host QA only, no getMe transport or channel permission verification. Bot API 10.5 BotFullInfo retains required identity fields.

@@ -78,19 +78,70 @@ BotReply failure(const cJSON* root,int status) {
         return {RetryResult::rejected,0,0,0};
     return {};
 }
+using Json=std::unique_ptr<cJSON,decltype(&cJSON_Delete)>;
+Json parse_reply(std::string_view body) {
+    Json root(nullptr,cJSON_Delete);
+    if (!bounded(body)) return root;
+    const char* end=nullptr;
+    root.reset(cJSON_ParseWithLengthOpts(body.data(),body.size(),&end,false));
+    if (!root||!end||!unique(root.get())) return Json(nullptr,cJSON_Delete);
+    while (end<body.data()+body.size()&&
+           (*end==' '||*end=='\n'||*end=='\r'||*end=='\t')) ++end;
+    if (end!=body.data()+body.size()) root.reset();
+    return root;
+}
+
+// The current getMe schema has no fractional/exponent-valued fields.
+// Require canonical decimal integer lexemes to avoid cJSON rounding an
+// almost-integer ID to the expected identity.
+bool canonical_numbers(std::string_view body) {
+    bool quoted=false,escaped=false;
+    for (std::size_t i=0;i<body.size();++i) {
+        const char c=body[i];
+        if (quoted) {
+            if (escaped) escaped=false;
+            else if (c=='\\') escaped=true;
+            else if (c=='"') quoted=false;
+            continue;
+        }
+        if (c=='"') { quoted=true; continue; }
+        if (c!='-' && (c<'0'||c>'9')) continue;
+        if (c=='-') ++i;
+        if (i>=body.size()||body[i]<'0'||body[i]>'9') return false;
+        const auto first=i;
+        while (i<body.size()&&body[i]>='0'&&body[i]<='9') ++i;
+        if (i-first>16 || (i-first>1 && body[first]=='0')) return false;
+        if (i<body.size() && body[i]!=' '&&body[i]!='\n'&&body[i]!='\r'&&
+            body[i]!='\t'&&body[i]!=','&&body[i]!='}'&&body[i]!=']') return false;
+        --i;
+    }
+    return true;
+}
+
+}
+
+bool verify_bot_identity(std::string_view body,int status,
+                         bool authenticated_complete,std::uint64_t expected) {
+    if (!authenticated_complete||status!=200||!expected||expected>bot_id_max||
+        !bounded(body)||!canonical_numbers(body)) return false;
+    auto root=parse_reply(body);
+    if (!root||!cJSON_IsTrue(field(root.get(),"ok"))||
+        field(root.get(),"error_code")||field(root.get(),"description")||
+        field(root.get(),"parameters")) return false;
+    const auto* result=field(root.get(),"result");
+    std::int64_t id=0;
+    return unique(result)&&cJSON_IsTrue(field(result,"is_bot"))&&
+        cJSON_IsString(field(result,"first_name"))&&
+        integer(field(result,"id"),id)&&id>0&&
+        static_cast<std::uint64_t>(id)==expected;
 }
 
 BotReply decode_bot_reply(std::string_view body,int status,bool authenticated_complete,
                           const DeliveryState& pending) {
     if (!authenticated_complete||!delivery_valid(pending)||
         pending.pending==MessageIntent::none||!bounded(body)) return {};
-    const char* end=nullptr;
-    std::unique_ptr<cJSON,decltype(&cJSON_Delete)> root(
-        cJSON_ParseWithLengthOpts(body.data(),body.size(),&end,false),cJSON_Delete);
-    if (!root||!end||!unique(root.get())) return {};
-    while (end<body.data()+body.size()&&
-           (*end==' '||*end=='\n'||*end=='\r'||*end=='\t')) ++end;
-    if (end!=body.data()+body.size()) return {};
+    auto root=parse_reply(body);
+    if (!root) return {};
     const auto* ok=field(root.get(),"ok");
     if (status==200&&cJSON_IsTrue(ok)) return success(root.get(),pending);
     if (cJSON_IsFalse(ok)) return failure(root.get(),status);

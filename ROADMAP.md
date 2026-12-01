@@ -93,6 +93,7 @@
 - [x] Review-bound boot-rebind proposal retaining message identity and cooldown, rejecting pending/latched states (host and target CI PASS, c4d3063).
 - [x] Explicit reviewed boot rebind NVS commit/readback, retired maintenance owner and failure QA (mock).
 - [x] Explicit fresh-device initialization, absent-key-only commit/readback and mock failure QA.
+- [x] Authenticated getMe response identity verifier (host fixture, no live request).
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

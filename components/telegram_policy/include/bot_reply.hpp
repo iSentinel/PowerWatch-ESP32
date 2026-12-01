@@ -4,6 +4,11 @@
 #include <string_view>
 
 namespace powerwatch {
+// True only for a complete authenticated response to the exact getMe
+// request made with the configured token. Does not prove channel rights.
+bool verify_bot_identity(std::string_view body,int status,
+                         bool authenticated_complete,std::uint64_t expected);
+
 struct BotReply {
     RetryResult outcome = RetryResult::uncertain;
     std::int64_t chat = 0, message = 0;

@@ -238,3 +238,16 @@ instance. A missing record is not proof of fresh hardware; that
 attestation must come from an independent owner-approved process.
 No automatic invocation or live initialization. The profile namespace
 is not itself proof of identity, permissions or fresh hardware.
+
+## getMe identity response verifier
+As documented for Bot API 10.5 (2026-11-22), getMe returns BotFullInfo;
+id, is_bot and first_name remain compatible with previous User responses.
+The verifier requires status 200, complete authenticated response to the
+exact getMe request with the configured token, unique root/result fields,
+ok=true, is_bot=true and an exact expected numeric ID. Current getMe
+numeric fields are integers; the verifier rejects noncanonical number
+lexemes including fractional/exponent representations to avoid cJSON
+rounding ambiguity. Unknown future fractional fields fail closed.
+The decoder is not a transport, admission source or proof of rights in
+a channel. No live request is made. See https://core.telegram.org/bots/api#getme
+and https://core.telegram.org/bots/api#botfullinfo.

@@ -3,7 +3,33 @@
 #include <cstdio>
 #include <string>
 using namespace powerwatch;
+void identity() {
+    constexpr auto good=R"({"ok":true,"result":{"id":123,"is_bot":true,"first_name":"Fixture 1.2","supports_inline_queries":false}})";
+    assert(verify_bot_identity(good,200,true,123));
+    assert(!verify_bot_identity(good,200,false,123));
+    assert(!verify_bot_identity(good,401,true,123));
+    assert(!verify_bot_identity(good,200,true,124));
+    assert(!verify_bot_identity(good,200,true,0));
+    assert(!verify_bot_identity(std::string(good)+" x",200,true,123));
+    for(auto bad : {
+        R"({"ok":true,"result":{"id":123,"is_bot":false,"first_name":"Fixture"}})",
+        R"({"ok":true,"result":{"id":"123","is_bot":true,"first_name":"Fixture"}})",
+        R"({"ok":true,"result":{"id":123.000000000000000001,"is_bot":true,"first_name":"Fixture"}})",
+        R"({"ok":true,"result":{"id":0123,"is_bot":true,"first_name":"Fixture"}})",
+        R"({"ok":true,"result":{"id":123e0,"is_bot":true,"first_name":"Fixture"}})",
+        R"({"ok":true,"result":{"id":123,"id":124,"is_bot":true,"first_name":"Fixture"}})",
+        R"({"ok":true,"result":{"id":123,"is_bot":true,"is_bot":false,"first_name":"Fixture"}})",
+        R"({"ok":true,"result":{"id":123,"is_bot":true}})",
+        R"({"ok":true,"error_code":401,"result":{"id":123,"is_bot":true,"first_name":"Fixture"}})",
+        R"({"ok":false,"result":{"id":123,"is_bot":true,"first_name":"Fixture"}})"
+    }) assert(!verify_bot_identity(bad,200,true,123));
+    assert(verify_bot_identity(
+        R"({"ok":true,"result":{"id":4503599627370495,"is_bot":true,"first_name":"Fixture"}})",
+        200,true,bot_id_max));
+    std::puts("Telegram getMe identity: PASS (17 assertions, no network)");
+}
 int main() {
+    identity();
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-1001234567890LL; s.boot_id=7;
     s.attempt=1; s.pending=MessageIntent::create; s.pending_sequence=1;
