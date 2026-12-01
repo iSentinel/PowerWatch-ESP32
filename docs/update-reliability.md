@@ -115,3 +115,37 @@ nor target compilation establishes device verification or resources.
 The Ed25519 manifest v1 host tool is unchanged. A future alternative
 must use an explicitly versioned signature profile and trust anchor,
 never automatic algorithm fallback.
+
+## Offline boot reconciliation and release floor
+
+Pinned ESP-IDF v5.5.6 source (components/app_update/esp_ota_ops.c and
+components/bootloader_support/src/bootloader_utility.c) shows that
+with rollback enabled a selected NEW image becomes PENDING_VERIFY,
+and a subsequent boot aborts an unconfirmed PENDING_VERIFY image.
+The current development configuration has not been changed to
+enable this feature. The SDK has separate mark-valid and mark-invalid
+operations; the latter can reboot on success.
+
+The candidate offline policy keeps a verified confirmed identity
+(version, sequence, app hash and slot), plus a separately journaled
+candidate in PREPARED or APPROVED stage. A healthy pending candidate
+must first record durable APPROVED state; only then may a separately
+qualified implementation propose marking it valid. The confirmed
+release floor advances only after independently observed valid boot,
+matching selected/running identity, durable approval and currently
+qualified health. If the previous confirmed image is running and
+the candidate is independently observed INVALID or ABORTED, propose
+clearing the candidate without advancing the floor. Unclear selection,
+missing/mismatching state or an unverified identity locks the model.
+Unknown pending health waits, never marks valid; the actual health
+deadline must be supplied and enforced by future implementation.
+
+tools/ota_boot_policy.py is a synthetic decision model with no flash
+or storage operations. Test fixtures exercise interruptions before
+and after approval/mark-valid and explicit rollback; they do not
+establish atomicity or recovery of a real journal, actual bootloader
+behavior, trust anchor continuity, persisted anti-rollback, health
+qualification or successful device rollback. Any future adapter must
+bind failed-candidate evidence to its exact identity/slot and implement
+durable, independently verified write/readback ordering. No eFuse
+anti-rollback or secure boot changes are authorized.
