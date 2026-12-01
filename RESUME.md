@@ -231,3 +231,5 @@ e49e527 artifact verified; scratch removed. 926adf6 raster and 5abe623 diagnosti
 280da91 diagnostic artifact independently verified; scratch removed. 690de15 forecast PNG and 182420c offline typed YASNO day published. Next confirm target CI, qualify documented provider data and typed day/cache update contract (including multiple days and explicit invalidation), then local management. Blocked media HTTPS and MicroSD operations not retried.
 
 c98c53e/182420c/690de15 target CI PASS. Added coherent YASNO 1–3-day batch and cache integration, contiguous dates and same publication, emergency only single current day, no partial output, failed update invalidates with monotonic admission. Host fixture; independent per-day revisions and actual source still unqualified.
+
+0451192 batch published/host PASS. Added 24-byte PWES v1 schedule profile and five explicit admission gates, no persistence or provider startup. Refresh 60..600 seconds preliminary, canonical disabled. Full host regression; target CI pending. Next source contract qualification or independent read-only local management projection.

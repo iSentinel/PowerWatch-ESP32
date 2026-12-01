@@ -162,3 +162,18 @@ revision also conflicts. Both require a separately qualified contract
 rather than silently taking the newest timestamp. The additional
 bounded Schedule and interval arrays are stack allocations; target
 stack sizing remains open. No HTTP or actual provider data.
+
+## Offline schedule configuration profile
+PWES version 1 is a 24-byte configuration record: magic bytes 0–3,
+version 4, enabled flag 5, provider 6, reserved zero 7, local scope
+identity 8–15 (little endian), refresh seconds 16–19 (little endian),
+and CRC32 20–23 over the first 20 bytes. Disabled is canonical zero
+scope and zero cadence. Enabled requires a recognized provider, nonzero
+local scope and a provisional 60–600 second refresh interval; actual
+polling must honor provider limits and backoff. CRC detects corruption,
+not authenticity. No address, URL, credentials, storage writer or
+provider startup is included. An explicit admission predicate also
+requires opt-in, qualified source contract, resolved scope, trusted
+time and qualified transport. These booleans are caller obligations,
+not established qualification. The profile is an offline configuration
+foundation for future local management.

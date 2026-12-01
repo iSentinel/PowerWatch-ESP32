@@ -474,6 +474,16 @@ def main():
                 "tests/yasno_batch_test.cpp", "-o", str(batch),
             ], cwd=ROOT, check=True)
             subprocess.run([str(batch)], check=True)
+            schedule_profile = pathlib.Path(directory) / "schedule_profile_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/energy_schedule/include",
+                "components/energy_schedule/energy_schedule.cpp",
+                "components/energy_schedule/schedule_profile.cpp",
+                "tests/schedule_profile_test.cpp", "-o", str(schedule_profile),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(schedule_profile)], check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

@@ -127,6 +127,7 @@
 - [x] Independent 720x320 indexed forecast PNG, qualified cache snapshot, explicit forecast label, 48 cells and three golden fixtures, target CI PASS (690de15).
 - [x] Community-format research and offline typed YASNO daily minute adapter, conservative waiting/emergency/DST policy, target CI PASS (182420c).
 - [x] Offline coherent 1–3-day YASNO batch and cache replacement, midnight/invalid revision/failure QA.
+- [x] Versioned default-disabled schedule profile and explicit source admission prerequisites (host QA).
 - [ ] Official provider contract qualification, JSON/HTTP source adapters, live LCD/report integration and physical UI acceptance.
 
 ## 0.7.0 — Local management
