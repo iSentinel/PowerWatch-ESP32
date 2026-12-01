@@ -265,3 +265,5 @@ b6f4f1c diagnostic artifact independently verified; scratch removed. fd97382 sna
 30f51ae parser published/host PASS. Isolated Python/OpenSSL MemoryBIO host mTLS fixture: disposable CA/leaf keys, verified client and server, role by exact leaf fingerprint, missing/untrusted/wrong usage/hostname rejected. No sockets or persistent credentials. Host-only; ESP-IDF TLS adapter and revocation/provisioning remain open.
 
 59ab267 diagnostic artifact independently verified; scratch removed. 30f51ae exact request parser and 84a892e MemoryBIO host mTLS tests published, full host PASS. Next verify target CI, connect parsed requests to offline exchange with explicit request accumulation/closure contract, qualify target TLS evidence and resource bounds. No live listener. Earlier blocked Media HTTPS/MicroSD not retried.
+
+32212e0/84a892e/30f51ae CI PASS. Added single-owner bounded request frame accumulator, 4096 bytes, fragmented delimiter, reject trailing bytes in supplied fragments, parse once, clear buffer. Host split/bounds QA; no actual TLS reads.

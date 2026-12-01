@@ -139,8 +139,9 @@
 - [x] Offline bounded HTTP response preparation, fresh snapshot admission, exact Content-Length and restrictive headers, target CI PASS (d5509df).
 - [x] Offline one-request connection admission and revalidation lifecycle, bound principal/policy revision and expiry, target CI PASS (48f19db).
 - [x] Offline single-exchange adapter contract, revalidation around bounded writes, cooperative response budget and workspace reset, target CI PASS (94ef926).
-- [x] Offline bounded exact HTTP/1.1 GET request parser with Host binding and ambiguity rejection (host QA).
-- [x] Isolated host mTLS MemoryBIO qualification with synthetic certificates, trust/usage/identity rejection and separate exact-leaf reader authorization fixture.
+- [x] Offline bounded exact HTTP/1.1 GET request parser with Host binding and ambiguity rejection, target CI PASS (30f51ae).
+- [x] Isolated host mTLS MemoryBIO qualification with synthetic certificates, trust/usage/identity rejection and separate exact-leaf reader authorization fixture, CI PASS (84a892e).
+- [x] Bounded one-shot request frame accumulation with split-boundary and trailing-byte QA (host QA).
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

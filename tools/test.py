@@ -558,6 +558,15 @@ def main():
                 "tests/read_request_test.cpp", "-o", str(request),
             ], cwd=ROOT, check=True)
             subprocess.run([str(request)], check=True)
+            frame = pathlib.Path(directory) / "request_frame_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/local_management/include",
+                "components/local_management/read_request.cpp",
+                "components/local_management/request_frame.cpp",
+                "tests/request_frame_test.cpp", "-o", str(frame),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(frame)], check=True)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"

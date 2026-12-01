@@ -157,3 +157,14 @@ the test; no sockets or actual credentials are used. This does not
 qualify ESP-IDF mbedTLS, trusted time, revocation, certificate rotation,
 provisioning, session resumption, local peer identification or listener
 resource/deadline behavior. Those remain prerequisites.
+
+## One-shot request accumulation
+RequestFrame collects at most 4096 bytes in caller-owned RAM and
+recognizes CRLF CRLF across fragment boundaries. It rejects excess
+bytes in supplied fragments, capacity exhaustion without a delimiter,
+and malformed complete frames via the strict parser. Consumption is
+single-use and clears the buffer. No raw header or arbitrary text
+is returned. Recognition of a complete header block does not prove
+the peer will send no more bytes; the future connection owner must
+never process another request on this connection. No network I/O,
+deadline or TLS admission is supplied by this accumulator.
