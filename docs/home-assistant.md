@@ -138,3 +138,26 @@ packet IDs before advancing the connection model. The aggregate
 2048-byte static limit remains unchanged. Opt-in ELF checks require
 both mapping methods. The diagnostic does not qualify SDK callbacks,
 actual QoS delivery, outbox cleanup or a long-running session.
+
+## Incremental-ID qualification policy (supersedes 256-entry table)
+
+ESP-IDF v5.5.6 pins ESP-MQTT at
+0e9ec171b448db2101ea537300976b7ffe595941.
+Its Kconfig defaults MQTT_MSG_ID_INCREMENTAL off; lib/mqtt_msg.c
+increments last_message_id and skips zero when enabled.
+See the exact pinned sources:
+https://github.com/espressif/esp-mqtt/blob/0e9ec171b448db2101ea537300976b7ffe595941/Kconfig
+https://github.com/espressif/esp-mqtt/blob/0e9ec171b448db2101ea537300976b7ffe595941/lib/mqtt_msg.c
+
+The offline mapper now accepts any valid initial packet ID, then
+requires the exact next ID, with no wrap, gaps or reuse. It tracks
+only the last ID, ordinal and pending ticket. The finite ID range
+still requires planned transport retirement before wrap. Remaining
+IDs must cover an entire new phase batch and an explicit offline
+publication before retirement. This is an owner obligation, not
+implemented cleanup. At the nominal three states per five seconds,
+a fresh full ID range lasts approximately 30 hours, not indefinitely.
+The default random-ID configuration is incompatible with this model.
+The current SDK configuration is unchanged; a future dedicated MQTT
+client must qualify incremental mode, absence of other ID allocators,
+actual retransmission and event lifecycle before activation.

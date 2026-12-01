@@ -164,8 +164,9 @@
 - [x] Offline connection ownership with boot-local generations, external admission and cleanup-failure lock, CI PASS (c4902a6).
 - [x] Offline periodic coherent phase batches, bounded cadence, continuous publication ordinals and confirmation regression, CI PASS (96bea8d).
 - [x] Default-off target HA synthetic exchange link probe, target CI PASS (1111e27).
-- [x] Offline QoS confirmation ID binding with bounded no-reuse history, exact generation and ordinal, host QA.
-- [ ] Qualify confirmation mapping in the shared default-off target HA probe (implemented; host smoke PASS, target CI pending).
+- [x] Offline QoS confirmation ID binding with bounded no-reuse history, exact generation and ordinal, CI PASS (d41018d).
+- [x] Confirmation mapping in shared default-off target HA probe, target CI PASS (b6dfc8b).
+- [x] Constant-space incremental-ID confirmation model, all 65535 IDs, wrap/gap rejection (host QA).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability

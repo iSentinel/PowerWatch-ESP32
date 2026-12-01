@@ -7,14 +7,15 @@ void ordered() {
     MqttConfirmation map(9);
     PublicationTicket out{};
     for(unsigned i=1;i<=MqttConfirmation::max_publications;++i) {
-        const int id=65536-static_cast<int>(i);
+        const int id=static_cast<int>(i);
         assert(map.bind({9,i},id));
         assert(!map.exhausted());
+        assert(map.remaining_ids()==65535-i);
         assert(map.confirm(9,id,out));
         assert(out.connection==9 && out.ordinal==i);
     }
     assert(map.exhausted() && !map.rejected());
-    assert(!map.bind({9,257},1));
+    assert(!map.bind({9,65536},1));
     assert(map.rejected());
 }
 void invalid_bind() {
@@ -58,9 +59,23 @@ void invalid_ack() {
     assert(next.bind({10,1},42));
     assert(!next.confirm(9,42,out));
 }
+void near_wrap() {
+    MqttConfirmation map(3);
+    PublicationTicket out{};
+    assert(map.bind({3,1},65534) && map.confirm(3,65534,out));
+    assert(map.remaining_ids()==1);
+    assert(map.bind({3,2},65535) && map.confirm(3,65535,out));
+    assert(map.exhausted() && !map.bind({3,3},1));
+    MqttConfirmation gap(4);
+    assert(gap.bind({4,1},100) && gap.confirm(4,100,out));
+    assert(!gap.bind({4,2},102));
+    MqttConfirmation backward(5);
+    assert(backward.bind({5,1},100) && backward.confirm(5,100,out));
+    assert(!backward.bind({5,2},99));
+}
 }
 int main() {
-    ordered(); invalid_bind(); invalid_ack();
-    std::printf("MQTT confirmation mapping: PASS (256 IDs, no reuse, generation, failure latch; %zu bytes)\n",
+    ordered(); invalid_bind(); invalid_ack(); near_wrap();
+    std::printf("MQTT confirmation mapping: PASS (65535 incremental IDs, no wrap/reuse/gaps, generation, failure latch; %zu bytes)\n",
                 sizeof(MqttConfirmation));
 }
