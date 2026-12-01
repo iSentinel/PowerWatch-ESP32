@@ -161,6 +161,7 @@
 - [x] Existing GEEK board constants/SDK defaults/OTA layout consistency regression and candidate-board qualification matrix, CI PASS (95eb9db).
 - [x] Offline shared availability topic, Last Will payload candidate and ordered startup-message plan, CI PASS (95eb9db).
 - [x] Offline ordered startup transaction with one outstanding publication, connection-bound confirmation, coherent phase batch and timeout/cancellation QA (host QA).
+- [x] Offline connection ownership with boot-local generations, external admission and cleanup-failure lock (host QA).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability

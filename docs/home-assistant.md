@@ -62,3 +62,21 @@ If online was sent before a failure, its effects cannot be recalled;
 the actual transport must qualify retained offline/LWT cleanup,
 including uncertain writes and disconnect. No automatic retry,
 transport or live publication is implemented.
+
+## Offline reconnect ownership
+
+ConnectionOwner binds the startup transaction to a fixed configured
+identity and increasing boot-local connection generation. Reservation
+requires externally established opt-in, network readiness, verified
+broker, exclusive identity and configured will. Those flags are
+prerequisites supplied by the transport owner, not verified here.
+Loss of admission, wrong or failed confirmation, timeout or disconnect
+requires cleanup. Only confirmed retirement permits a fresh transaction;
+uncertain cleanup locks the owner. Confirmation of retirement must
+include handling of retained online state, not just socket closure.
+No transport operation, actual retained cleanup or retry timer is
+provided. The online state means initial publications were confirmed
+by the caller, not that measurements are still fresh; ongoing state
+publication and time checks require a later runtime owner. Generation
+uniqueness is only within one lifetime; boot/restart and actual broker
+session/packet-ID binding must be qualified independently.
