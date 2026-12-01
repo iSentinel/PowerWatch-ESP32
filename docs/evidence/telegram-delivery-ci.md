@@ -83,3 +83,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46570475032
 - New target CI pending at collection. Shared outbound transport arbitration, physical NVS/TLS/FreeRTOS qualification and live admission remain open. No real traffic, flash or maintenance writes.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46572529186
+
+## Shared transport and independent graphics foundation
+- 15de835, 15f5a97 and c69c64fd039c3ce31edb11544a5f18c566b89243: all three CI jobs PASS.
+- c69c64fd039c3ce31edb11544a5f18c566b89243, run 46573234507: independently verified diagnostic artifact, application 1110320 bytes, SHA256 771b4a41a647fa5f943f4ab9ef55fcd930717b39faf55e2ce5aed2e9128665dc. Scratch removed.
+- 014973b: shared outbound HTTPS arbitration, cross-thread contention, cleanup latch, atomic generic task reservation and runtime cleanup-failure propagation. Both host regression suites PASS.
+- b345212: independent four-bit indexed PNG streaming encoder, maximum dimensions and sink failure tested, exact pixel/CRC/zlib decode PASS. Target CI pending at collection; no active report renderer or media delivery.
+- No live requests, physical device or NVS/SD writes. Physical qualification and continuous admission remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46573234507
