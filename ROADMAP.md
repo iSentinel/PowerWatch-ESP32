@@ -192,6 +192,7 @@
 - [x] Exact unsigned GEEK binary partition table verification, MD5/padding/flags and independent negative fixtures, CI PASS (1803cb7).
 - [x] Exact erased initial OTA metadata, canonical flash settings and duplicate JSON rejection, CI PASS (3324333).
 - [x] Proposed canonical app-only release manifest and offline image/layout/version/sequence checks (host QA).
+- [x] Host-only Ed25519 signature inspection with explicit external key pin, domain-separated manifest and ephemeral test keys (host QA).
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 
 ## 1.0.0 — Acceptance

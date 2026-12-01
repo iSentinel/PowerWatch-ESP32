@@ -72,3 +72,24 @@ do not establish trust. The manifest must be independently authenticated
 with a pinned release trust anchor before authorizing any real update.
 There is no signing key, signature verification, persisted version floor,
 flash operation or release automation in this increment.
+
+## Host signature qualification
+
+The candidate signature profile uses Ed25519 over the literal ASCII
+domain "PowerWatch OTA manifest v1", one NUL byte, then the exact
+canonical manifest bytes. The public key is a 44-byte Ed25519 DER
+SubjectPublicKeyInfo, pinned by SHA256 supplied independently of the
+manifest and download. The detached signature is exactly 64 bytes.
+tools/verify_ota_signature.py calls the existing OpenSSL verifier on
+bounded local copies of these public data. It also checks manifest
+compatibility and image bytes. Host tests generate only ephemeral
+fixture keys in a private temporary directory, exercise real OpenSSL
+sign/verify and remove the temporary keys on exit. No release key
+or production image is created or signed.
+
+This candidate profile is not yet qualified on ESP32-S3; algorithm
+availability, resource budget, trust-anchor provisioning/rotation,
+trusted device state, image authenticity at boot and rollback
+protection require independent qualification. An attacker-chosen key
+and matching caller-supplied pin do not establish trust. The Host CLI
+is an inspection tool, not an updater or an installation approval.
