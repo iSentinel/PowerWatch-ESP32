@@ -161,3 +161,20 @@ The default random-ID configuration is incompatible with this model.
 The current SDK configuration is unchanged; a future dedicated MQTT
 client must qualify incremental mode, absence of other ID allocators,
 actual retransmission and event lifecycle before activation.
+
+## Callback mailbox boundary
+
+MqttEvents is a bounded single-producer/single-consumer ring for
+eight copied event records. Only connected and published events
+are queued. Disconnect, error, deleted, invalid generation/ID,
+unknown event or overflow latches rejection. A fault hides queued
+events; the owner must recheck rejection and current transport
+admission immediately before consuming confirmation or issuing
+another publication. A concurrent fault cannot revoke an event
+already consumed. The producer must be serialized by the actual
+SDK adapter, the consumer must run outside the callback, and the
+mailbox must remain alive until producer shutdown and drain are
+confirmed. No callback registration, SDK client, queue reset,
+network I/O or actual cleanup is implemented here. No SDK pointers
+or event data payloads are retained. The host test exercises ring
+wrap, overflow, faults and 10000 ordered cross-thread handoffs.

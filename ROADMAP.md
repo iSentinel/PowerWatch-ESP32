@@ -167,6 +167,7 @@
 - [x] Offline QoS confirmation ID binding with bounded no-reuse history, exact generation and ordinal, CI PASS (d41018d).
 - [x] Confirmation mapping in shared default-off target HA probe, target CI PASS (b6dfc8b).
 - [x] Constant-space incremental-ID confirmation model, all 65535 IDs, wrap/gap rejection (host QA).
+- [x] Offline bounded single-producer/single-consumer callback event mailbox with terminal fault and overflow latch (host QA).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability

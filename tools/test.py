@@ -560,6 +560,14 @@ def main():
                 "tests/mqtt_confirmation_test.cpp", "-o", str(mqtt_confirmation),
             ], cwd=ROOT, check=True)
             subprocess.run([str(mqtt_confirmation)], check=True)
+            mqtt_events = pathlib.Path(directory) / "mqtt_events_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-pthread", "-Icomponents/ha_projection/include",
+                "components/ha_projection/mqtt_events.cpp",
+                "tests/mqtt_events_test.cpp", "-o", str(mqtt_events),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(mqtt_events)], check=True)
             subprocess.run(["python3","tests/status_html_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             route = pathlib.Path(directory) / "read_route_test"
