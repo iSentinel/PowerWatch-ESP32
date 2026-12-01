@@ -580,6 +580,17 @@ def main():
                 "tests/mqtt_sdk_events_test.cpp", "-o", str(mqtt_sdk),
             ], cwd=ROOT, check=True)
             subprocess.run([str(mqtt_sdk)], check=True)
+            mqtt_qa = pathlib.Path(directory) / "mqtt_sdk_qa_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-pthread", "-Itests/mock_sdk",
+                "-Icomponents/ha_projection/include",
+                "components/ha_projection/mqtt_events.cpp",
+                "components/ha_projection/mqtt_sdk_events.cpp",
+                "components/ha_projection/mqtt_sdk_qa.cpp",
+                "tests/mqtt_sdk_qa_test.cpp", "-o", str(mqtt_qa),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(mqtt_qa)], check=True)
             subprocess.run(["python3","tests/status_html_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             route = pathlib.Path(directory) / "read_route_test"

@@ -277,3 +277,23 @@ Stop/destroy are not cooperatively bounded by the application ACK
 deadline; a real driver must address blocked SDK calls, uncertain
 delivery, LWT suppression, abnormal cleanup and storage lifetime.
 Do not treat a graceful disconnect as proof of retained offline.
+
+## Unstarted SDK client diagnostic
+
+The default-off HA QA path now constructs a fixed synthetic configuration
+for powerwatch.invalid, TLS with the ESP certificate bundle, hostname
+verification, explicit clean MQTT 3.1.1 session, retained QoS 1 offline
+will and disabled automatic reconnect. Proposed buffer sizes are 1024
+bytes each and outbox limit 2048 bytes, not measured allocation bounds.
+The opt-in CI configuration enables incremental IDs, deleted-message
+reporting and skip-publish-when-disconnected. The default firmware
+configuration remains unchanged.
+
+The new diagnostic invokes init/register/get-outbox-size/unregister/
+destroy only when executed. It never starts the client and its private
+event loop is created without a task in the pinned SDK. The synthetic
+callback context is alive until destroy returns; this does not establish
+retirement safety for a running client. Host mock tests verify exact
+fields and five error paths. Target CI checks real SDK symbols, not
+runtime behavior. No host, port or credentials are provisioned for an
+actual broker. Real TLS, task stop and abnormal cleanup remain open.

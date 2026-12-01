@@ -58,13 +58,18 @@ jobs:
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
           cp sdkconfig.defaults "$work/defaults"
-          printf '\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\nCONFIG_POWERWATCH_HA_QA=y\n' >> "$work/defaults"
+          printf '\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
           grep -qx 'CONFIG_POWERWATCH_LOCAL_HYBRID=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_SCHEDULE_PREVIEW=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_HA_QA=y' "$work/sdkconfig"
+          grep -qx 'CONFIG_MQTT_MSG_ID_INCREMENTAL=y' "$work/sdkconfig"
+          grep -qx 'CONFIG_MQTT_REPORT_DELETED_MESSAGES=y' "$work/sdkconfig"
+          grep -qx 'CONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y' "$work/sdkconfig"
+          grep -qx 'CONFIG_MQTT_PROTOCOL_311=y' "$work/sdkconfig"
+          grep -qx 'CONFIG_MQTT_TRANSPORT_SSL=y' "$work/sdkconfig"
           test -s "$work/build/powerwatch.bin"
           xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
           grep ' pw_management_qa$' "$work/symbols"
@@ -80,6 +85,10 @@ jobs:
           grep 'powerwatch::ha::MqttDispatch::bind(' "$work/symbols"
           grep 'powerwatch::ha::MqttSdkEvents::callback(' "$work/symbols"
           grep 'powerwatch::ha::offline_sdk_event_smoke()' "$work/symbols"
+          grep 'powerwatch::ha::offline_mqtt_client_smoke()' "$work/symbols"
+          for symbol in esp_mqtt_client_init esp_mqtt_client_register_event esp_mqtt_client_get_outbox_size esp_mqtt_client_unregister_event esp_mqtt_client_destroy; do
+            grep " $symbol$" "$work/symbols"
+          done
           grep 'powerwatch::management::prepare_read_response(' "$work/symbols"
           grep 'powerwatch::management::parse_read_request(' "$work/symbols"
           grep 'mbedtls_ssl_config_defaults$' "$work/symbols"

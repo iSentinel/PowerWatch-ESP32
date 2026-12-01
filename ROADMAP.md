@@ -171,8 +171,9 @@
 - [x] Target HA smoke with queued synthetic callbacks, including callback-before-enqueue-return ordering, CI PASS (6147605).
 - [x] Offline packet-ID budget, complete phase batch reserve, confirmed offline retirement and near-wrap shared smoke, CI PASS (029448f).
 - [x] Offline single-owner MQTT event dispatcher, early callback ordering, generation/connection admission and terminal faults, CI PASS (12595fa).
-- [x] ESP-MQTT SDK typed callback translation, clean MQTT 3.1.1 admission and synthetic fault fixtures (host mock QA; target link pending).
-- [x] Planned-retirement receipt ordering, stop/outbox/unregister/drain/destroy and no reuse on uncertainty (host QA; synthetic only).
+- [x] ESP-MQTT SDK typed callback translation, clean MQTT 3.1.1 admission and synthetic fault fixtures CI PASS (ea35c76).
+- [x] Planned-retirement receipt ordering, stop/outbox/unregister/drain/destroy and no reuse on uncertainty CI PASS (58c0efd; synthetic only).
+- [ ] Unstarted SDK client lifecycle probe and opt-in incremental-ID/SSL/clean-session configuration (implemented; host mock PASS, target link pending).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
