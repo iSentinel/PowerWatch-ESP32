@@ -1,5 +1,6 @@
 #include "ha_qa_smoke.hpp"
 #include "mqtt_dispatch.hpp"
+#include "mqtt_retirement.hpp"
 
 namespace powerwatch::ha {
 namespace {
@@ -50,6 +51,11 @@ bool offline_ha_smoke(HaQaWorkspace& w) {
     w.events.cancel();
     w.confirmations.cancel();
     w.owner.disconnected();
-    return w.owner.retired(true) && w.owner.state()==ConnectionState::idle;
+    MqttRetirement retirement(w.owner);
+    for(unsigned i=0;i<=static_cast<unsigned>(RetirementStep::destroyed);++i)
+        if(!retirement.observe(w.owner.generation(),static_cast<RetirementStep>(i),true))
+            return false;
+    return retirement.state()==RetirementState::complete &&
+        w.owner.state()==ConnectionState::idle;
 }
 }

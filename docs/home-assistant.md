@@ -251,3 +251,29 @@ minimal synthetic SDK structures, target compiles against the real
 header and links a synthetic event probe only. Actual registration,
 client lifetime, event loop teardown, TLS, outbox and publication
 remain open. No SDK handle in the synthetic probe is dereferenced.
+
+## Planned SDK retirement receipts
+
+The pinned mqtt_client.c implementation sends a graceful disconnect
+when stopping a connected client, then waits for STOPPED_BIT using
+portMAX_DELAY. The MQTT task closes the transport and clears the
+outbox before setting that bit. Destroy calls stop if running, then
+destroys configuration/event loop and outbox; it does not check
+the internal stop result. An outbox-size query on a null handle
+returns zero, which is not evidence of actual cleanup.
+
+MqttRetirement models the planned path only after confirmed offline:
+successful stop outside the callback, empty outbox observed with the
+still-valid stopped handle, successful event unregistration,
+independently confirmed callback quiescence, then successful destroy.
+The same generation and exact receipt order are required. A missing
+or failed receipt locks the connection owner; a complete sequence
+permits reuse. The caller must retain actual storage and references
+even when locked until resource retirement is independently proven.
+No SDK function is called by this model and no receipt is a guarantee
+that the actual operation occurred. The existing low-level owner
+retired(bool) remains available for separately qualified recovery.
+Stop/destroy are not cooperatively bounded by the application ACK
+deadline; a real driver must address blocked SDK calls, uncertain
+delivery, LWT suppression, abnormal cleanup and storage lifetime.
+Do not treat a graceful disconnect as proof of retained offline.

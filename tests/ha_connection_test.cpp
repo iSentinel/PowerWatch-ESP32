@@ -1,5 +1,6 @@
 #include "ha_qa_smoke.hpp"
 #include "mqtt_dispatch.hpp"
+#include "mqtt_retirement.hpp"
 #include <cassert>
 #include <cstdio>
 using namespace powerwatch::ha;
@@ -214,9 +215,50 @@ void dispatch_faults() {
     assert(dispatch.pump(yes,1000)==DispatchResult::rejected);
     assert(f.owner.state()==ConnectionState::cleanup);
 }
+void planned_cleanup(Fixture& f) {
+    start_online(f);
+    assert(f.owner.next(yes,f.status,1000,1,f.ticket,f.message) && f.ack());
+    assert(f.owner.offline_confirmed() && f.owner.state()==ConnectionState::cleanup);
+}
+void retirement_receipts() {
+    Fixture f; planned_cleanup(f);
+    MqttRetirement proof(f.owner);
+    for(unsigned i=0;i<5;++i) {
+        assert(!f.owner.reserve(yes,1000));
+        assert(proof.observe(1,static_cast<RetirementStep>(i),true));
+    }
+    assert(proof.state()==RetirementState::complete);
+    assert(f.owner.reserve(yes,1000) && f.owner.generation()==2);
+    assert(!proof.observe(1,RetirementStep::destroyed,true));
+    assert(f.owner.state()==ConnectionState::starting);
+    Fixture uncertain; start_online(uncertain); uncertain.owner.disconnected();
+    MqttRetirement no_offline(uncertain.owner);
+    assert(!no_offline.observe(1,RetirementStep::stopped,true));
+    assert(uncertain.owner.state()==ConnectionState::locked);
+}
+void retirement_receipt_failures() {
+    for(unsigned step=0;step<5;++step) {
+        Fixture f; planned_cleanup(f);
+        MqttRetirement proof(f.owner);
+        for(unsigned i=0;i<step;++i)
+            assert(proof.observe(1,static_cast<RetirementStep>(i),true));
+        assert(!proof.observe(1,static_cast<RetirementStep>(step),false));
+        assert(proof.state()==RetirementState::rejected);
+        assert(f.owner.state()==ConnectionState::locked && !f.owner.reserve(yes,1000));
+    }
+    for(unsigned fault=0;fault<3;++fault) {
+        Fixture f; planned_cleanup(f);
+        MqttRetirement proof(f.owner);
+        if(fault==0) assert(!proof.observe(2,RetirementStep::stopped,true));
+        if(fault==1) assert(!proof.observe(1,RetirementStep::outbox_empty,true));
+        if(fault==2) proof.cancel();
+        assert(f.owner.state()==ConnectionState::locked);
+    }
+}
 }
 int main() {
     reconnect(); admission(); failures(); periodic(); periodic_failures();
+    retirement_receipts(); retirement_receipt_failures();
     dispatch_faults();
     retirement(); retirement_failures();
     HaQaWorkspace workspace{};

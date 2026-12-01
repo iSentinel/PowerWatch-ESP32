@@ -172,6 +172,7 @@
 - [x] Offline packet-ID budget, complete phase batch reserve, confirmed offline retirement and near-wrap shared smoke, CI PASS (029448f).
 - [x] Offline single-owner MQTT event dispatcher, early callback ordering, generation/connection admission and terminal faults, CI PASS (12595fa).
 - [x] ESP-MQTT SDK typed callback translation, clean MQTT 3.1.1 admission and synthetic fault fixtures (host mock QA; target link pending).
+- [x] Planned-retirement receipt ordering, stop/outbox/unregister/drain/destroy and no reuse on uncertainty (host QA; synthetic only).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
