@@ -23,6 +23,12 @@ bool ReadSession::matches(PeerEvidence p,std::uint64_t now) {
     last_=now;
     return true;
 }
+bool ReadSession::receive_allowed(PeerEvidence peer,std::uint64_t now) {
+    if(phase_!=Phase::ready || !matches(peer,now)) {
+        close(); return false;
+    }
+    return true;
+}
 ReadAdmission ReadSession::claim(PeerEvidence peer,std::uint64_t now) {
     if(phase_!=Phase::ready || !matches(peer,now)) {
         close(); return {};

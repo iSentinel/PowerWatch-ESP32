@@ -267,3 +267,5 @@ b6f4f1c diagnostic artifact independently verified; scratch removed. fd97382 sna
 59ab267 diagnostic artifact independently verified; scratch removed. 30f51ae exact request parser and 84a892e MemoryBIO host mTLS tests published, full host PASS. Next verify target CI, connect parsed requests to offline exchange with explicit request accumulation/closure contract, qualify target TLS evidence and resource bounds. No live listener. Earlier blocked Media HTTPS/MicroSD not retried.
 
 32212e0/84a892e/30f51ae CI PASS. Added single-owner bounded request frame accumulator, 4096 bytes, fragmented delimiter, reject trailing bytes in supplied fragments, parse once, clear buffer. Host split/bounds QA; no actual TLS reads.
+
+2c2dae4 request frame published, 71 split positions PASS. Added mock connection owner contract: 512-byte reads, 1s cooperative request budget, ready-session revalidation, typed parse to exchange, close callback on every outcome, no second request. Full host QA; target CI pending. Actual TLS/socket driver remains unqualified.

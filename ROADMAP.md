@@ -142,6 +142,7 @@
 - [x] Offline bounded exact HTTP/1.1 GET request parser with Host binding and ambiguity rejection, target CI PASS (30f51ae).
 - [x] Isolated host mTLS MemoryBIO qualification with synthetic certificates, trust/usage/identity rejection and separate exact-leaf reader authorization fixture, CI PASS (84a892e).
 - [x] Bounded one-shot request frame accumulation with split-boundary and trailing-byte QA (host QA).
+- [x] Offline single-request connection adapter with bounded fragmented reads, session revalidation and mandatory close callback (host QA).
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

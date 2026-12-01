@@ -168,3 +168,20 @@ is returned. Recognition of a complete header block does not prove
 the peer will send no more bytes; the future connection owner must
 never process another request on this connection. No network I/O,
 deadline or TLS admission is supplied by this accumulator.
+
+## Single-request connection contract
+The synchronous mock adapter joins RequestFrame and ReadSession with
+the existing response exchange. It accepts a fresh ready session and
+exclusive caller-owned request/response workspaces. Each read is
+bounded to 512 bytes and checked before and after against current
+authorization and a provisional one-second request budget. Zero,
+oversized, truncated or malformed input fails closed. A parsed target
+is passed to the fixed GET exchange, never raw header data. All
+normal returns retire the session, reset buffers and invoke the
+driver close callback once; close failure is reported as failure.
+A later second request is not read or processed. Excess bytes already
+in the same fragment are rejected; a later fragment is not evidence
+that the first header was the entire peer stream. The close callback
+must actually close the connection. The adapter must not throw or
+block indefinitely; cooperative checks cannot interrupt a driver.
+This is host/mock integration only, not an ESP-IDF TLS listener.

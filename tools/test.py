@@ -567,6 +567,18 @@ def main():
                 "tests/request_frame_test.cpp", "-o", str(frame),
             ], cwd=ROOT, check=True)
             subprocess.run([str(frame)], check=True)
+            connection = pathlib.Path(directory) / "read_connection_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                *[f"components/local_management/{name}.cpp" for name in (
+                    "read_session", "read_request", "request_frame", "read_response",
+                    "read_route", "status_snapshot", "status_html", "status_json")],
+                "tests/read_connection_test.cpp", "-o", str(connection),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(connection)], check=True)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"

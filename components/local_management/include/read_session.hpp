@@ -16,6 +16,7 @@ public:
     ReadSession& operator=(const ReadSession&)=delete;
     bool begin(PeerEvidence peer,std::uint64_t now);
     // A single request per connection. Repeated claims retire the session.
+    bool receive_allowed(PeerEvidence peer,std::uint64_t now);
     ReadAdmission claim(PeerEvidence peer,std::uint64_t now);
     // Revalidate before each response write; caller owns the actual TLS
     // connection and must close it on denial or after one response.
