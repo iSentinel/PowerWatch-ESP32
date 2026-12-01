@@ -176,7 +176,7 @@
 - [x] Unstarted SDK client lifecycle probe and opt-in incremental-ID/SSL/clean-session configuration, CI PASS (2def09f/cd2938e).
 - [x] Dedicated MQTT runtime acceptance plan, no physical execution (docs/mqtt-runtime-acceptance.md).
 - [x] Dedicated HA-only target build and effective config/ELF/layout checks, CI PASS (b09405d).
-- [x] Bounded 100-cycle unstarted SDK diagnostic, terminal fault handling and persistent context quarantine (host mock QA; target CI pending).
+- [x] Bounded 100-cycle unstarted SDK diagnostic, terminal fault handling and persistent context quarantine, CI PASS (b2f4f58; physical execution pending).
 - [ ] Runtime acceptance MQ-A01–A07 on an identified test board or qualified emulator.
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 

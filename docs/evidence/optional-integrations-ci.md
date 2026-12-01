@@ -102,3 +102,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46644613467
 - No opt-in artifact upload, physical flash, broker session or production changes. No previous blocked operations retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46647635301
+
+## Repeated unstarted client diagnostic
+- b09405d (46658730439), acce2de (46659020439), and b2f4f58e74f1e036a20d1fd31f4aa785552a5370 (46659825950): all five CI jobs PASS.
+- b09405d HA-only job 142682160741: CI-reported image size 1134417 bytes (binary may be padded); SHA256 2789b48cf60dca6ca5c5f843f7f02dc031920cf85f394cf2e92f5275fefed839. No opt-in upload or independent download.
+- b2f4f58e74f1e036a20d1fd31f4aa785552a5370 default artifact independently verified: 1118208 bytes, SHA256 8ec1ed4bb1ef4e74767642ffa4d11bd8e0f5a110895094128168a41f95b4ae95. Scratch removed.
+- 100 unstarted client cycles and 18 mock failures at cycles 1/50/100, persistent workspace 264 bytes on host. Target compile PASS; actual runtime NOT RUN.
+- Proposed per-call timing and stricter callback observation edit was blocked by the tool safety system. No changes or retries. A lone BEFORE_CONNECT can leave the mailbox empty; this limitation remains open. No physical resource measurements.
+- Prior evidence collection failed before SSH session establishment. Access restored at 17:24 on 2026-12-01. No production or physical changes.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46659825950
