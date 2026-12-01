@@ -8,3 +8,13 @@
 - The schedule path is not connected to actual provider data, LCD or report rendering. No provider address, hardware operation, live traffic, or production changes. Media HTTPS and MicroSD previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46581344926
+
+## Schedule raster and diagnostic page
+- aec4e31, 05f85df and e49e52774b60e07f00b7da10dae874d381bb7f20: target CI PASS.
+- e49e52774b60e07f00b7da10dae874d381bb7f20, run 46582374144: independent diagnostic artifact integrity/layout PASS, application 1117216 bytes, SHA256 eb04812242ef2e95acf10aa7110a6b5cc76f8bd466736cb0c89478de91a7cc18. Scratch removed.
+- 926adf6: independent 135x240 RGB565 renderer, 48 cells, 30 bounded bands; first full host run caught missing Cyrillic Х, corrected before commit. Full host suite and three golden screen checks PASS.
+- 5abe623: default-off schedule diagnostic page and shared LCD DMA transfer, page-cycle and raster fixtures PASS. Full target CI pending at collection. Default-off and opt-in build checks configured.
+- Golden RGB565 SHA256: planned cd96ed79e2173b971462a2cd3d5401842966011e8654768cfbc29ed84e9f23b2; expired f1804bd4685c80c98cccf9c9a35d322000cd0ec725c650f9f32ab4d9b8b0ae49; emergency db88227e06b1b67c6fc8221ece90ffa93cdbaec3b27f07ce769cedc1c9679a4e.
+- No physical LCD/flash, live provider activation or production changes. Diagnostic page shows unavailable only; actual data path and visual acceptance pending.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46582374144
