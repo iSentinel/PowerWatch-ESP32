@@ -68,3 +68,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46596189885
 - Target compile/link does not prove real mTLS handshake, provisioning, resumption prevention, revocation, heap, stack or actual socket closure. No production, actual listener or physical flash.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46599799996
+
+## Qualified time admission
+- 7420ef6 and 7d591a1ada27fc93f7ce7593297c11e8f947bc58: CI PASS. Opt-in ELF reader symbol present, workspace 9096 bytes, total image 1142881 bytes.
+- 7d591a1ada27fc93f7ce7593297c11e8f947bc58, run 46600492808: independent diagnostic artifact integrity/layout PASS; app 1118208 bytes, SHA256 3334a20aae9a4074d49c2f7b26065d85f47e8cd5750841a8c5068e81eb78a141. Scratch removed.
+- 7cf5b4b: boot-local qualified time policy, externally verified and authorized scope, sequence, same monotonic instant, uncertainty, expiry, replay, drift and rollback fixture PASS.
+- aa11644: mbedTLS reader requires a fresh QualifiedTime lease instead of trusted_time Boolean. Invalid/expired/revoked/no evidence denies before SDK certificate calls. Host integration and full Host QA PASS; new target CI checked separately.
+- Local SDK/mbedTLS library absent on Proxmox; no package changes made. No authenticated source, signature verifier, system-time adjustment, actual mbedTLS handshake, live server, production or physical change. Source qualification and continuous handshake-time verification remain open. Clock thresholds are provisional.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46600492808
