@@ -1,6 +1,7 @@
 #pragma once
 #include "bot_post_driver.hpp"
 #include "delivery_nvs.hpp"
+#include "telegram_profile.hpp"
 
 namespace powerwatch {
 // Explicit synchronous step only. One caller and one exclusive NVS owner;
@@ -21,6 +22,10 @@ public:
         for (std::size_t i=0;i<token.size();++i) token_[i]=token[i];
         token_size_=token.size();
         return true;
+    }
+    bool configure_profile(const TelegramProfile& profile,std::uint64_t boot,
+                           bool opt_in,std::uint64_t now) {
+        return configure(profile.meter(),boot,profile.chat(),profile.token(),opt_in,now);
     }
     ChainResult step(BoundMeasurement sample,
                      LiveBotGate gate,void* context,const std::atomic_bool& cancel) {

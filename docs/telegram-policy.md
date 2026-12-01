@@ -189,3 +189,15 @@ token copy, clears it on destruction, and accepts no per-step token
 replacement. Prefix validation is not authenticated getMe verification.
 Actual bot identity/permissions, private provisioning, boot recovery,
 NVS power-loss and SDK log qualification remain open.
+
+## Private Telegram profile
+PWTG v1 is 160 bytes: token length at 5, zero reserved at 6–7,
+meter IPv4 at 8, signed chat ID at 12, bot ID at 20, token padded
+to 128 bytes at 28 and CRC32 at 156. Read-only pw_telegram/profile
+requires explicit admission and matching meter IP. RAM buffers cleared
+on failure/destruction. CRC is not encryption or authentication.
+For a fresh device only, add --telegram to --hybrid --shelly in
+tools/provision_wifi.py. Chat and token are hidden prompts; image is
+private and unencrypted. The profile does not initialize delivery_v1
+or start any worker. Existing device NVS must not be overwritten.
+Token prefix remains only a configured identity hint.

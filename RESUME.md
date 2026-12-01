@@ -139,3 +139,5 @@ TelegramRuntime explicit synchronous step wired to NVS owner and BotPostDriver; 
 628c011 diagnostic artifact verified; scratch removed. 6080a78 explicit chunked response and 8a5b9d8 admitted POST runtime bridge published; host QA PASS. Next qualify target CI, bot identity and private configuration, explicit boot reconciliation and dedicated task ownership. No live traffic.
 
 6080a78/8a5b9d8/7ef5558 all CI PASS. Delivery record v3 adds bot ID (72 bytes), same NVS key, older records rejected. Runtime token fixed at configure and wiped on destruction. Scope mismatch locks before POST; token prefix is not independently verified getMe identity. Host QA, target CI pending.
+
+Telegram profile v1 (160 bytes), IP/chat/bot binding, read-only NVS and combined private generator --telegram. Python/C++ synthetic fixture and 160 corruption cases host QA. No delivery initialization or live tokens. SDK CI pending; next explicit recovery policy.

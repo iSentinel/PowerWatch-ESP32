@@ -1,3 +1,3 @@
-idf_component_register(SRCS "bot_reply.cpp" "delivery_nvs.cpp" "bot_post.cpp" INCLUDE_DIRS "include"
+idf_component_register(SRCS "bot_reply.cpp" "delivery_nvs.cpp" "bot_post.cpp" "telegram_profile.cpp" INCLUDE_DIRS "include"
     REQUIRES shelly_rpc power_core json nvs_flash esp_http_client mbedtls esp_timer)
 target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_17)
