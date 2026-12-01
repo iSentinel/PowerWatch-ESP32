@@ -225,3 +225,5 @@ e49e527, aec4e31 and 05f85df target CI PASS. Independent schedule raster shares 
 e49e527 artifact verified; scratch removed. 926adf6 raster and 5abe623 diagnostic page published. Next confirm CI, independent forecast report rendering and qualify provider contract; actual source activation requires trusted time and source qualification. Blocked Media HTTPS/MicroSD operations not retried.
 
 926adf6/5abe623/280da91 target CI PASS. Separate schedule PNG 720x320, 121071 bytes, cache/clock snapshot, Kyiv start-of-forecast and known interval end, 48 relative half-hour cells, explicit forecast-only label. Missing Й glyph fixed before golden hashes. Full host QA; target CI pending. No delivery, live provider or SD.
+
+690de15 forecast PNG published/full host PASS. Community ha-yasno-outages format research: distinct planned/probable, minute slots, date and publication; official contract not confirmed. Offline typed YASNO day normalizer only: exact scope, no extrapolation, waiting rejected, emergency suppresses slots, planned DST days rejected until semantics qualified. Host fixture PASS. No live provider or JSON parser.

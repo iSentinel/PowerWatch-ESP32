@@ -125,7 +125,8 @@
 - [x] Independent 135x240 schedule LCD raster, shared glyphs, 48 cells and three golden RGB565 fixtures, target CI PASS (926adf6).
 - [x] Shared LCD DMA transfer path and opt-in unavailable-only schedule diagnostic page, default page cycle unchanged, target CI PASS (5abe623).
 - [x] Independent 720x320 indexed forecast PNG, qualified cache snapshot, explicit forecast label, 48 cells and three golden fixtures (host QA).
-- [ ] Provider contract qualification, authenticated source adapters, live LCD/report integration and physical UI acceptance.
+- [x] Community-format research and offline typed YASNO daily minute adapter, conservative waiting/emergency/DST policy (host QA).
+- [ ] Official provider contract qualification, JSON/HTTP source adapters, live LCD/report integration and physical UI acceptance.
 
 ## 0.7.0 — Local management
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.

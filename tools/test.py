@@ -450,6 +450,17 @@ def main():
                 "tests/local_schedule_test.cpp", "-o", str(local_schedule),
             ], cwd=ROOT, check=True)
             subprocess.run([str(local_schedule)], check=True)
+            yasno = pathlib.Path(directory) / "yasno_day_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/energy_schedule/include",
+                "components/energy_schedule/energy_schedule.cpp",
+                "components/energy_schedule/kyiv_time.cpp",
+                "components/energy_schedule/yasno_day.cpp",
+                "tests/yasno_day_test.cpp", "-o", str(yasno),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(yasno)], check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

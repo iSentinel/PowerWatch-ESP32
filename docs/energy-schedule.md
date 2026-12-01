@@ -125,3 +125,23 @@ No synthetic schedule, cache, provider client, clock service or storage
 is initialized. This is a diagnostic path, not live schedule activation.
 CI verifies default-off and compiles an opt-in variant, without flashing.
 Physical button, color, clipping, readability and timing checks remain.
+
+## YASNO candidate daily format (offline)
+Public sources reviewed 2026-12-01:
+- https://static.yasno.ua/kyiv/outages — customer-facing schedule page.
+- https://grids.dtek.com/media-center/press/kiiv-perekhodit-do-grafikiv-vklyuchen-elektroenergii-yak-voni-pratsyuvatimut/ — address-level schedules and emergency exceptions (search excerpt; direct fetch returned HTTP 403).
+- https://github.com/denysdovhan/ha-yasno-outages/blob/main/agents.md — third-party integration documents daily minute offsets 0..1440, publication timestamp, planned versus probable sources, and applies/waiting/emergency statuses. It is not an official supported interface guarantee.
+
+The independent YasnoDay typed intermediate uses those concepts without
+copying implementation code or calling any endpoint. Expected scope is
+resolved externally; both midnight dates and publication UTC must be
+supplied. Only an applies day with exactly 24 elapsed hours is mapped
+from minute offsets. Waiting/unknown status rejects; emergency returns
+unknown supply projection regardless of supplied slot contents.
+Explicit not-planned and definite slots are forecast-on and forecast-off;
+gaps and unknown remain unknown. Planned DST days reject until provider
+minute semantics are qualified. End 1440 maps to next midnight.
+No weekly fallback, inferred address/group, JSON parser, network access,
+credential or live adapter is implemented. Failed normalization must
+invalidate the cache in any future caller. Official access/schema
+qualification and source freshness remain prerequisites.
