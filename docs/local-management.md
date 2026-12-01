@@ -27,3 +27,16 @@ Consumers must use a representation that preserves uint64 uptime
 precision if needed. No arbitrary text is serialized. This is an
 offline response contract, not an HTTP route, listener, authenticated
 session, live status collector or configuration endpoint.
+
+## Offline dashboard
+A synchronous HTML sink emits a compact, responsive Ukrainian page
+from the same typed diagnostic snapshot, using fixed labels and numeric
+formatting only. No scripts, external assets, forms or active content.
+Voltage unknown is displayed as "--", measured zero as "0.0".
+Forecast is explicitly distinct from measurement, with no time claim
+in the first page. Memory counts are bytes. The page is a snapshot,
+not a live-updating dashboard. Failed sink output must be discarded.
+The fixture checks nesting, language, field text, missing values,
+absence of external/active content and a bounded output size under
+4096 bytes. Browser visual acceptance, HTTP framing, authentication,
+runtime snapshot ownership and deployment remain open.

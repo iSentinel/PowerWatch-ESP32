@@ -131,8 +131,9 @@
 - [ ] Official provider contract qualification, JSON/HTTP source adapters, live LCD/report integration and physical UI acceptance.
 
 ## 0.7.0 — Local management
-- [x] Independent typed diagnostic status projection, fresh measured voltage, separate forecast, bounded resources/service states (host QA).
-- [x] Offline versioned JSON status response, fixed field allowlist, bounded serialization and independent parser QA.
+- [x] Independent typed diagnostic status projection, fresh measured voltage, separate forecast, bounded resources/service states, target CI PASS (0a4ad76).
+- [x] Offline versioned JSON status response, fixed field allowlist, bounded serialization and independent parser QA, target CI PASS (c9582f1).
+- [x] Offline Ukrainian read-only HTML dashboard, bounded streaming and independent parser QA.
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

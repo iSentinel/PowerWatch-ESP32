@@ -241,3 +241,5 @@ c98c53e diagnostic artifact independently verified; scratch removed. 0451192 coh
 0a4ad76 typed projection published. Added offline status JSON schema 1 with 768-byte caller buffer, numeric voltages/null, fixed enum labels, separate forecast/resources, no arbitrary strings. Independent parser and capacity QA. Full host regression; target CI pending. No HTTP listener or authentication.
 
 5f3a699 diagnostic artifact independently verified; scratch removed. 0a4ad76 typed status and c9582f1 offline JSON published; full host QA PASS. Next verify target CI, static Ukrainian dashboard and read-only route policy with explicit authentication boundary. No live listener until qualified. Blocked Media HTTPS/MicroSD operations not retried.
+
+0841e0c/0a4ad76/c9582f1 target CI PASS. Offline Ukrainian HTML dashboard uses fixed labels, numeric values, streaming sink, no JavaScript or external resources. Host HTML parser/bounds checks; no browser visual QA or live listener.

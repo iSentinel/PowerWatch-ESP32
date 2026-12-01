@@ -1,3 +1,3 @@
-idf_component_register(SRCS "device_status.cpp" "status_json.cpp" INCLUDE_DIRS "include"
+idf_component_register(SRCS "device_status.cpp" "status_json.cpp" "status_html.cpp" INCLUDE_DIRS "include"
     REQUIRES shelly_rpc energy_schedule)
 target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)
