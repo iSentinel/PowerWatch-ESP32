@@ -79,3 +79,18 @@ fixtures verify fields, attachment reference, exact sizes and identical
 PNG pixels. The caller must bind the method and IDs to a valid pending
 transaction; no live HTTP path or edit permission is supplied here.
 See https://core.telegram.org/bots/api#editmessagemedia.
+
+## Independent media delivery chain
+A host-qualified chain uses the typed DeliveryOwner and a fresh measured
+voltage projection. A timed report must match meter, boot, latest event,
+latest observation time and all three rounded latest values. It copies
+the bounded model before persisting pending. Earlier sample provenance
+is not established by these checks; the producer must own stable input.
+Identical model data within the same event are deduplicated in RAM.
+Confirmed absent/partial events may be acknowledged without a report;
+a later confirmed return uses the existing create/edit policy.
+The mock driver checks committed bytes and streams actual multipart.
+Failure or uncertain reply preserves pending for reconciliation; verified
+429 persists cooldown. This independent path has no automatic startup,
+actual source, real NVS wiring, read-only preflight or HTTPS media
+transport. Boundary scan or sink failure after pending is uncertain.

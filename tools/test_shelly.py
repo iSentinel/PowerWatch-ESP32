@@ -26,6 +26,25 @@ def test_telegram_runtime(source, obj, tmp):
     subprocess.run([str(exe)], check=True, timeout=10)
 
 
+def test_media_chain(source, obj, tmp):
+    """Exercise the independent media chain with real PNG/MIME and cJSON."""
+    exe = pathlib.Path(tmp) / "media_chain_test"
+    subprocess.run([
+        "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+        "-I" + str(source), "-Icomponents/power_core/include",
+        "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
+        "-Icomponents/telegram_policy/include", "-Icomponents/report_graphics/include",
+        "components/power_core/power_state.cpp",
+        "components/telegram_policy/bot_reply.cpp",
+        "components/report_graphics/indexed_png.cpp",
+        "components/report_graphics/report_font.cpp",
+        "components/report_graphics/voltage_report.cpp",
+        "components/report_graphics/photo_multipart.cpp",
+        "tests/media_chain_test.cpp", str(obj), "-o", str(exe),
+    ], cwd=ROOT, check=True)
+    subprocess.run([str(exe)], check=True, timeout=20)
+
+
 def main():
     """Compile actual cJSON and firmware decoder in an isolated directory."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -92,6 +111,7 @@ def main():
         ], cwd=ROOT, check=True)
         subprocess.run([str(chain)], check=True, timeout=10)
         test_telegram_runtime(source, obj, tmp)
+        test_media_chain(source, obj, tmp)
 
 
 if __name__ == "__main__":

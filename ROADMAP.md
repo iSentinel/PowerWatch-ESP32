@@ -112,6 +112,7 @@
 - [x] Offline editMessageMedia multipart with exact message ID and InputMediaPhoto attachment, independent MIME QA and target CI PASS (68525be).
 - [x] Delivery record v4 explicit text/photo kind, text runtime isolation and offline media request binding to exact pending record; target CI PASS (6e6b0a2).
 - [x] Photo response type validation, strict integer lexemes and contradictory-success rejection (host QA).
+- [x] Independent media delivery chain with fresh bound report snapshot, typed owner, dedup, rotation and host failure QA.
 - [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules
