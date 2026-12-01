@@ -189,8 +189,9 @@
 - [ ] Independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
-- [x] Exact unsigned GEEK binary partition table verification, MD5/padding/flags and independent negative fixtures (host QA; CI pending).
-- [x] Exact erased initial OTA metadata, canonical flash settings and duplicate JSON rejection (host QA; CI pending).
+- [x] Exact unsigned GEEK binary partition table verification, MD5/padding/flags and independent negative fixtures, CI PASS (1803cb7).
+- [x] Exact erased initial OTA metadata, canonical flash settings and duplicate JSON rejection, CI PASS (3324333).
+- [x] Proposed canonical app-only release manifest and offline image/layout/version/sequence checks (host QA).
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 
 ## 1.0.0 — Acceptance

@@ -46,3 +46,29 @@ The observed baseline uses DIO, 16 MB, 80 MHz. This is a strict format
 and compatibility gate for initial flash only. The blank metadata must
 never be used to reset a running installation as part of app-only OTA.
 No actual OTA selection, rollback state or flash contents are inspected.
+
+## Candidate app-only manifest v1
+
+The separate offline inspector tools/ota_manifest.py accepts exactly
+schema, project, board, profile, kind, version, sequence, commit,
+image_size, image_sha256 and partition_sha256. The fixed values are
+schema 1, powerwatch, waveshare_s3_geek, release and app-only.
+Canonical bytes are ASCII JSON, sorted keys, compact separators and
+one final LF, no duplicates or unknown fields, at most 2048 bytes.
+Version is a numeric three-part release (each 0..65535, not 0.0.0);
+sequence is nonzero uint64. App size is 1..6291456 bytes. Digests
+and full Git SHA are lowercase hex and nonzero. The inspector requires
+the externally supplied compatible partition digest and strict
+increases in both release version and sequence. It checks application
+size and SHA256; it does not validate the application executable format.
+
+This is a preliminary release-only policy; development versions,
+including the current 0.1.0-dev, are intentionally not admitted.
+Bootstrap from a development image needs separate owner approval and
+a qualified initial installation process. No real release is produced.
+The installed identity and partition hash inputs must be obtained from
+a trusted source in any future updater; CLI arguments and JSON claims
+do not establish trust. The manifest must be independently authenticated
+with a pinned release trust anchor before authorizing any real update.
+There is no signing key, signature verification, persisted version floor,
+flash operation or release automation in this increment.
