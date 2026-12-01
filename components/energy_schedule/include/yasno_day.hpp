@@ -2,7 +2,7 @@
 #include "local_schedule.hpp"
 
 namespace powerwatch::schedule {
-// Offline typed intermediate based on observed community descriptions.
+// Provisional offline typed intermediate; synthetic fixture contract.
 // Not a qualified JSON or HTTP API contract.
 enum class YasnoStatus { unknown, applies, waiting, emergency };
 enum class YasnoSlot { unknown, not_planned, definite };
