@@ -117,3 +117,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46659825950
 - b3cd1f9: proposed fixed 40-byte voltage-only record with exact little-endian golden fixture, all 4001 numerical tenths values, explicit missing sentinel, exact size/reserved/version/identity validation and conservative 1-second source snapshot admission.
 - Focused Host QA and full Host regression PASS. No ESP-NOW initialization/send/add-peer/register-receive call sites in application source. New target CI pending at collection.
 - No radio activation, pairing, source authentication, boot admission, replay/freshness receiver, control, real delivery or physical testing. The frame format is provisional and must not be used to drive outage events. Earlier blocked MQTT timing and callback observation changes not retried.
+
+## Offline ESP-NOW receiver and target smoke
+- b3cd1f9 and 76f54d3b6274fbf73992a3c4b8918e75f893e218: all five CI jobs PASS.
+- 76f54d3b6274fbf73992a3c4b8918e75f893e218 default artifact, run 46679571612: independent integrity/layout PASS, application 1118208 bytes, SHA256 ee7cfe3b31e49b859c76c24da71e4e45afca8f9c622fc833a6d5974f5b38902a; scratch removed.
+- 7c24740: offline receiver bound to source/boot/peer/revision, four external gates, monotonic sequence, local receipt queue age <=1s, display age <5s, terminal revocation/rollback. Focused host QA PASS; receiver 104 bytes. No actual peer authentication, secure session establishment or persisted replay watermark.
+- ad7531e: shared default-off synthetic smoke and opt-in target ELF checks; default and HA-only exclusion. YAML/shell validation and full Host QA PASS; target CI tracked separately.
+- Receipt-age limits are provisional and do not establish remote measurement age. No radio activation, physical testing or control plane. Previous blocked operations not retried. No production changes.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46679571612
