@@ -93,3 +93,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46636998730
 - First grep with set -e returned exit 1 for no matches; corrected invocation confirmed no direct live MQTT call sites. No physical execution, actual SDK resource measurements, real network or production changes. Running client stop, event quiescence and abnormal retirement remain unqualified. Previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46644613467
+
+## Dedicated HA-only acceptance build
+- bc26dd02664cb6dd8f316841b7b74dea949fb8f8, run 46647635301: all four CI jobs PASS. Independent default artifact integrity/layout PASS, application 1118208 bytes, SHA256 87a0fb12aa3c3d0c66640cbb409266d77505e9465531e9b5cebc14efaf93b272. Scratch removed.
+- Gateway SSH restored on 2026-12-01 15:37. No identified GEEK or installed Xtensa emulator; actual runtime tests NOT RUN. No serial port opened.
+- 545b4bd: separate documented MQTT acceptance gates and correction of unsupported provider retrieval/schema assertions. YASNO typed fixtures remain provisional, no live provider claims.
+- b09405d: dedicated fifth CI job ha-only-compile, unrelated opt-in features disabled, exact pinned SDK/config checks, real SDK symbols, flash package verification and size/hash evidence. Local YAML and shell syntax/contract PASS; full Host QA PASS. Target CI tracked separately.
+- No opt-in artifact upload, physical flash, broker session or production changes. No previous blocked operations retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46647635301
