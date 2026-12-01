@@ -87,6 +87,7 @@
 - [x] Single-caller delivery chain with mock POST, committed pending-state check, change-only edits, 429 and ambiguous-result recovery tests.
 - [x] Manual fixed-endpoint HTTPS POST adapter with mocked SDK and disabled linked smoke (target CI PASS, 628c011).
 - [x] Explicit chunked response framing, bounded decoded-body drain and overflow rejection (mock QA).
+- [x] Explicit single-step Telegram NVS/POST driver bridge, one-shot live gate and response-buffer cleanup (mock QA, target CI pending).
 - [ ] Physical NVS power-loss qualification, initialization and boot reconciliation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

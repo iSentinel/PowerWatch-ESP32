@@ -163,3 +163,17 @@ including cached body data. Duplicate framing headers and mixed framing
 are rejected. Host mock tests cover complete, incomplete, exact cap,
 overflow and absent/contradictory headers. Physical parser behavior,
 trailers, real deadlines and TLS remain to be qualified.
+
+## Explicit target step bridge
+TelegramRuntime joins the NVS store, delivery chain and one-shot POST
+driver for an explicitly admitted synchronous step. Each driver borrows
+the caller token and live gate, checks admission before and after heap
+allocation and after the request, then wipes its response buffer when
+destroyed. Loss of the gate after sending is uncertain, not safe retry.
+The caller must enforce exclusive NVS/transport ownership, immutable
+bot identity, fresh network and independently trusted time, and keep
+the cancellation flag live throughout blocking calls. No task, actual
+token loading, automatic boot reconciliation or real admission source
+is supplied. Never call this blocking step on the LCD loop. The target
+boot smoke invokes only an unconfigured disabled owner. Real target
+memory, SDK copies and secret-log behavior remain unqualified.

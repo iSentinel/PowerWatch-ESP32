@@ -133,3 +133,5 @@ Telegram delivery chain host QA: fresh projection -> pending commit -> mock POST
 8f14662 diagnostic artifact verified, scratch removed. ba5f8bc mock delivery chain and 628c011 manual POST adapter published, both host suites PASS. Next: verify target CI, bind POST adapter to exclusive driver with live admission and private configuration; chunked response support and boot reconciliation remain open.
 
 628c011 and d1055aa CI PASS. Explicit chunked response framing and bounded decoded drain mock QA; actual SDK parser/TLS on board remains unqualified. No external calls.
+
+TelegramRuntime explicit synchronous step wired to NVS owner and BotPostDriver; one attempt per driver, admission rechecked around allocation/POST, heap buffer wiped on destruction. No task, automatic startup, token profile or independently qualified live gate. Host QA and disabled linked smoke; target CI pending.

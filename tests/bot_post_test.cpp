@@ -1,4 +1,4 @@
-#include "bot_post.hpp"
+#include "bot_post_driver.hpp"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
 #include <cassert>
@@ -121,6 +121,37 @@ int main() {
         const auto cap=fault==3?response.size()-1:sizeof(body);
         out=bot_post(r,"1:fixture",body,cap,true,true,cancel);
         assert(!out.authenticated_complete && out.size==0 && writes==1 && cleanups==1);
+    }
+    // One driver can authorize at most one POST, even after success.
+    reset();
+    bool admitted=false;
+    const auto gate=[](void* context) { return *static_cast<bool*>(context); };
+    {
+        BotPostDriver denied("1:fixture",gate,&admitted,cancel);
+        assert(!denied.post(r).authenticated_complete && !inits);
+        admitted=true;
+        assert(!denied.post(r).authenticated_complete && !inits);
+    }
+    {
+        BotPostDriver driver("1:fixture",gate,&admitted,cancel);
+        const auto result=driver.post(r);
+        assert(result.authenticated_complete && result.body==response);
+        assert(!driver.post(r).authenticated_complete && writes==1);
+    }
+    reset();
+    struct Gate { unsigned calls=0; unsigned allowed=1; } g;
+    const auto changing=[](void* context) {
+        auto& state=*static_cast<Gate*>(context);
+        return ++state.calls<=state.allowed;
+    };
+    {
+        BotPostDriver driver("1:fixture",changing,&g,cancel);
+        assert(!driver.post(r).authenticated_complete && !inits);
+    }
+    g={0,2};
+    {
+        BotPostDriver driver("1:fixture",changing,&g,cancel);
+        assert(!driver.post(r).authenticated_complete && writes==1);
     }
     std::puts("Telegram POST adapter mock QA: PASS (TLS config, one write, bounds, uncertainty)");
 }

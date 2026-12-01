@@ -120,6 +120,7 @@ def main():
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/power_core/include",
                 "-Icomponents/telegram_policy/include",
+                "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
                 "components/telegram_policy/bot_post.cpp",
                 "tests/bot_post_test.cpp", "-o", str(bot_post),
             ], cwd=ROOT, check=True)

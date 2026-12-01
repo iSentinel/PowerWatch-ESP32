@@ -3,6 +3,7 @@
 #include "delivery_nvs.hpp"
 #include "bot_reply.hpp"
 #include "bot_post.hpp"
+#include "telegram_runtime.hpp"
 #include "diagnostic_cadence.hpp"
 #include "geek_display.hpp"
 #include "monitor_model.hpp"
@@ -159,8 +160,10 @@ extern "C" void app_main() {
     powerwatch::DeliveryRecord delivery_bytes{};
     const auto reply = powerwatch::decode_bot_reply("{}", 200, false, {});
     const std::atomic_bool cancel_post{false};
+    powerwatch::TelegramRuntime telegram(false);
+    const auto idle=telegram.step({}, {}, nullptr,nullptr,cancel_post);
     const auto denied_post=powerwatch::bot_post({}, {}, nullptr,0,false,false,cancel_post);
-    if (denied_post.error!=ESP_ERR_INVALID_STATE || denied_post.authenticated_complete ||
+    if (idle!=powerwatch::ChainResult::idle || denied_post.error!=ESP_ERR_INVALID_STATE || denied_post.authenticated_complete ||
         delivery_store.read(delivery_bytes) ||
         reply.outcome != powerwatch::RetryResult::uncertain) {
         ESP_LOGE(tag, "Offline Telegram admission smoke FAIL");
