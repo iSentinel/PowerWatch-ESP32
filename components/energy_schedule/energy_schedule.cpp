@@ -19,7 +19,8 @@ bool fresh(const Schedule& s,Clock now) {
     const auto predicted=s.received.epoch+static_cast<std::int64_t>(age/1000);
     const auto delta=now.epoch-predicted;
     return delta>=-5 && delta<=5 && now.epoch>=s.valid_from &&
-           now.epoch<s.valid_until && now.epoch>=s.published;
+           now.epoch<s.valid_until && epoch_ok(s.published) && now.epoch>=s.published &&
+           now.epoch-s.published<=max_horizon_s;
 }
 }
 bool valid_scope(Scope s) {
@@ -61,4 +62,42 @@ Projection project(const Schedule& s,Scope expected,Clock now) {
     }
     return {Mode::scheduled,Slot::unknown,0};
 }
+namespace {
+Bucket bucket_kind(Slot slot) {
+    switch(slot) {
+    case Slot::scheduled_on: return Bucket::planned_on;
+    case Slot::scheduled_off: return Bucket::planned_off;
+    case Slot::possible_off: return Bucket::possible_off;
+    default: return Bucket::unknown;
+    }
+}
+Bucket bucket(const Schedule& s,std::int64_t begin,std::int64_t end) {
+    if(begin<s.valid_from || end>s.valid_until) return Bucket::unknown;
+    auto cursor=begin;
+    auto kind=Bucket::unknown;
+    for(std::size_t i=0;i<s.count;++i) {
+        const auto& v=s.intervals[i];
+        if(v.end<=cursor) continue;
+        if(v.begin>cursor || bucket_kind(v.slot)==Bucket::unknown) return Bucket::unknown;
+        const auto next=bucket_kind(v.slot);
+        kind=kind==Bucket::unknown?next:(kind==next?kind:Bucket::mixed);
+        cursor=v.end;
+        if(cursor>=end) return kind;
+    }
+    return Bucket::unknown;
+}
+}
+Timeline project_timeline(const Schedule& s,Scope expected,Clock now) {
+    Timeline out{};
+    const auto current=project(s,expected,now);
+    out.mode=current.mode;
+    if(current.mode!=Mode::scheduled) return out;
+    out.start=now.epoch;
+    for(std::size_t i=0;i<out.slots.size();++i) {
+        const auto begin=out.start+static_cast<std::int64_t>(i)*bucket_seconds;
+        out.slots[i]=bucket(s,begin,begin+bucket_seconds);
+    }
+    return out;
+}
+
 }

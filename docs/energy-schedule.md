@@ -85,3 +85,16 @@ The reverse converter round-trips the existing zoneinfo fixtures and
 rejects dates outside the local 2026–2027 profile. No measured voltage,
 GPIO, outage or heartbeat state is changed. This is not yet connected
 to the LCD or PNG renderer.
+
+## Rolling timeline
+A cache-qualified timeline starts at the current UTC second and covers
+48 consecutive 30-minute elapsed intervals (24 hours, not a local
+calendar day). A bucket is assigned a planned state only if every
+second is covered by that same known state. Multiple known states
+produce mixed; any unknown, gap or coverage outside the validity
+window produces unknown. Emergency or stale/invalid data produces no
+timeline start and all unknown buckets. The source publication age
+limit is also enforced at projection time; renewing receipt freshness
+does not extend that limit. This is a pure UI input, not rendered or
+connected to a live provider. Future scheduled cells do not guarantee
+that the source will remain fresh or the schedule will remain valid.

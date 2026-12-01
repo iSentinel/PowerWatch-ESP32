@@ -15,6 +15,7 @@ public:
     Update replace(const Feed& feed,Clock received,bool qualified);
     void invalidate() { visible_=false; }
     Projection view(Clock now);
+    Timeline timeline(Clock now);
     Scope scope() const { return scope_; }
     bool locked() const { return locked_; }
 private:

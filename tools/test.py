@@ -462,6 +462,16 @@ def main():
                 "tests/schedule_display_test.cpp", "-o", str(schedule_display),
             ], cwd=ROOT, check=True)
             subprocess.run([str(schedule_display)], check=True)
+            timeline = pathlib.Path(directory) / "schedule_timeline_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/energy_schedule/include",
+                "components/energy_schedule/energy_schedule.cpp",
+                "components/energy_schedule/schedule_cache.cpp",
+                "tests/schedule_timeline_test.cpp", "-o", str(timeline),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(timeline)], check=True)
             subprocess.run(["python3","tests/indexed_png_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/voltage_report_test.py",

@@ -213,3 +213,5 @@ cb6ae9e fixes target CMake dependency. Added bounded Europe/Kyiv conversion for 
 6294843 civil-time oracle PASS (17925 cases). Added local schedule intermediate normalization with complete dates and explicit fold offsets, 23/25-hour day and overlap fixtures. No actual provider format or network. Next verify target CI and independent schedule display projection. Media HTTPS and MicroSD blocked operations not retried.
 
 cb6ae9e/6294843/9ba0c27 target CI PASS. UTC-to-Kyiv inverse and Ukrainian display projection use qualified cache only; explicit end date/time/offset, no countdown for unknown or emergency. No actual LCD binding. Host fixtures; target CI pending.
+
+aec4e31 schedule display/UTC inverse published. Added rolling 24 elapsed-hour timeline (48 half-hour buckets), requires complete known coverage for color, mixed known states explicit, no extrapolation. Cache publication age now checked during projection, not just receipt. Full host QA; target CI pending. No actual provider or display activation.

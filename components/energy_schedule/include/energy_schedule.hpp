@@ -49,7 +49,17 @@ struct Projection {
     // End of the current known interval, not an observed switching time.
     std::int64_t interval_end=0;
 };
+// Rolling 24 elapsed hours, not a local calendar day.
+enum class Bucket : std::uint8_t { unknown, planned_on, planned_off, possible_off, mixed };
+constexpr std::size_t timeline_buckets=48;
+constexpr std::int64_t bucket_seconds=1800;
+struct Timeline {
+    Mode mode=Mode::unknown;
+    std::int64_t start=0;
+    std::array<Bucket,timeline_buckets> slots{};
+};
 bool valid_scope(Scope scope);
 bool normalize(const Feed& feed,Scope expected,Clock received,Schedule& out);
 Projection project(const Schedule& schedule,Scope expected,Clock now);
+Timeline project_timeline(const Schedule& schedule,Scope expected,Clock now);
 }

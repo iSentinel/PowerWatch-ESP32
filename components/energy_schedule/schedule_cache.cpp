@@ -43,7 +43,9 @@ Projection ScheduleCache::view(Clock now) {
     // A clock discontinuity or expired receipt cannot later reappear
     // without a newly qualified response, even if wall time recovers.
     if(now.monotonic_ms-latest_.received.monotonic_ms>refresh_age_ms ||
-       now.epoch>=latest_.valid_until || now.epoch<latest_.received.epoch-5) {
+       now.epoch>=latest_.valid_until ||
+       now.epoch>latest_.published+max_horizon_s ||
+       now.epoch<latest_.received.epoch-5) {
         visible_=false; return {};
     }
     const auto expected=latest_.received.epoch+
@@ -53,4 +55,12 @@ Projection ScheduleCache::view(Clock now) {
     }
     return project(latest_,scope_,now);
 }
+Timeline ScheduleCache::timeline(Clock now) {
+    const auto current=view(now);
+    if(current.mode!=Mode::scheduled) {
+        Timeline out{}; out.mode=current.mode; return out;
+    }
+    return project_timeline(latest_,scope_,now);
+}
+
 }

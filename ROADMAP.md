@@ -121,6 +121,7 @@
 - [x] Bounded Europe/Kyiv civil-time conversion (2026–2027 rule snapshot), spring gap/fall fold rejection, independent zoneinfo oracle, target CI PASS (6294843).
 - [x] Provider-neutral local schedule interval normalization with full civil dates, DST day lengths and UTC overlap QA, target CI PASS (9ba0c27).
 - [x] Independent Ukrainian schedule display model with source, explicit local offset and known interval end (host QA).
+- [x] Rolling 24-hour schedule timeline, 48 half-hour buckets, full-coverage/mixed/gap policy and publication age expiry (host QA).
 - [ ] Provider contract qualification, authenticated source adapters and actual LCD/report integration.
 
 ## 0.7.0 — Local management
