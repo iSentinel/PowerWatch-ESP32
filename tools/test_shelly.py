@@ -8,6 +8,24 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
+def test_telegram_runtime(source, obj, tmp):
+    """Exercise actual runtime, NVS adapter and SDK POST with synthetic I/O."""
+    exe = pathlib.Path(tmp) / "telegram_runtime_test"
+    subprocess.run([
+        "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+        "-Itests/mock_sdk", "-I" + str(source),
+        "-Icomponents/power_core/include", "-Icomponents/network_policy/include",
+        "-Icomponents/shelly_rpc/include", "-Icomponents/telegram_policy/include",
+        "components/power_core/power_state.cpp",
+        "components/telegram_policy/bot_reply.cpp",
+        "components/telegram_policy/bot_post.cpp",
+        "components/telegram_policy/delivery_nvs.cpp",
+        "components/telegram_policy/telegram_profile.cpp",
+        "tests/telegram_runtime_test.cpp", str(obj), "-o", str(exe),
+    ], cwd=ROOT, check=True)
+    subprocess.run([str(exe)], check=True, timeout=10)
+
+
 def main():
     """Compile actual cJSON and firmware decoder in an isolated directory."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -73,6 +91,7 @@ def main():
             "tests/delivery_chain_test.cpp", str(obj), "-o", str(chain),
         ], cwd=ROOT, check=True)
         subprocess.run([str(chain)], check=True, timeout=10)
+        test_telegram_runtime(source, obj, tmp)
 
 
 if __name__ == "__main__":

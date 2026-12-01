@@ -315,3 +315,12 @@ maintenance instance must be destroyed before a fresh runtime loads.
 No same-instance multi-thread access, arbitrary direct SDK writer
 protection or cross-boot lock is provided. An uncertain write still
 requires review before another owner is admitted.
+
+## End-to-end runtime mock QA
+The host integration test links the actual TelegramRuntime, delivery NVS
+adapter, POST adapter and pinned SDK cJSON, substituting only SDK I/O.
+Synthetic responses cover the stored startup delay, closed gate,
+ordered read-only checks, persisted pending before a message POST,
+settlement, deduplication, pending/wrong boot scope, authenticated
+429, failed permission check, failed NVS commit and incomplete response.
+It does not execute FreeRTOS scheduling or real TLS/NVS hardware.
