@@ -214,3 +214,15 @@ stored delay again when loading. This is not an applied NVS transaction:
 the exclusive reviewed commit/readback path, fresh initialization and
 actual identity qualification remain open. Meter IP is profile-bound,
 not in the delivery record; changing the profile needs separate review.
+
+## Reviewed rebind commit
+An explicitly admitted maintenance instance of DeliveryNvs can apply the
+reviewed proposal once, before constructing a normal owner. It reads the
+exact current record, checks the approved scope, writes via the existing
+compare/commit path and verifies exact readback. The instance retires on
+success or failure. Pending/latched states are not cleared. Any write or
+readback failure is uncertain and must not be retried automatically.
+This is not a multi-writer CAS; exclusive ownership and actual owner
+approval are external obligations. No automatic boot invocation.
+Mock NVS tests exercise commit, stale review, failed set, failed commit,
+bad readback and preserved cooldown after loading a separate owner.

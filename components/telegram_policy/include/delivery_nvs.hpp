@@ -1,9 +1,11 @@
 #pragma once
-#include "delivery_record.hpp"
+#include "boot_rebind.hpp"
 
 namespace powerwatch {
 // Requires initialized NVS and a single exclusive owner. No auto-create,
 // erase, migration or retry on uncertain writes.
+enum class RebindCommit { denied, manual_reconciliation, committed, uncertain };
+
 class DeliveryNvs {
 public:
     explicit DeliveryNvs(bool admitted) : admitted_(admitted) {}
@@ -11,8 +13,13 @@ public:
     DeliveryNvs& operator=(const DeliveryNvs&) = delete;
     bool read(DeliveryRecord& out);
     bool write(const DeliveryRecord& record);
+    // Exclusive maintenance operation before constructing a delivery owner.
+    // Approval must bind the reviewed bytes and requested new scope.
+    RebindCommit rebind(const DeliveryRecord& reviewed,std::uint64_t boot,
+                        std::int64_t chat,std::uint64_t bot,bool approved);
 private:
     bool admitted_=false, loaded_=false, locked_=false;
+    bool maintenance_used_=false;
     DeliveryRecord last_{};
 };
 }

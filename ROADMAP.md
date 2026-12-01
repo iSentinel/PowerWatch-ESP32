@@ -88,9 +88,10 @@
 - [x] Manual fixed-endpoint HTTPS POST adapter with mocked SDK and disabled linked smoke (target CI PASS, 628c011).
 - [x] Explicit chunked response framing, bounded decoded-body drain and overflow rejection (host and target CI PASS, 6080a78).
 - [x] Explicit single-step Telegram NVS/POST driver bridge, one-shot live gate and response-buffer cleanup (host and target CI PASS, 8a5b9d8).
-- [x] Delivery record v3 bot-ID scope, immutable runtime token and mismatch rejection (host QA).
-- [x] Private Telegram profile, read-only NVS and combined offline provisioning (host QA, SDK CI pending).
+- [x] Delivery record v3 bot-ID scope, immutable runtime token and mismatch rejection (host and target CI PASS, 72c195a).
+- [x] Private Telegram profile, read-only NVS and combined offline provisioning (host and SDK target CI PASS, 4fd6e6e).
 - [x] Review-bound boot-rebind proposal retaining message identity and cooldown, rejecting pending/latched states (host QA).
+- [x] Explicit reviewed boot rebind NVS commit/readback, retired maintenance owner and failure QA (mock).
 - [ ] Physical NVS power-loss qualification, initialization and boot reconciliation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

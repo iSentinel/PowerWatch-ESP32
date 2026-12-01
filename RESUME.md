@@ -145,3 +145,5 @@ Telegram profile v1 (160 bytes), IP/chat/bot binding, read-only NVS and combined
 Boot rebind proposal host QA: exact reviewed record, explicit approval, new boot, unchanged bot/chat, no pending or rate latch; reset only boot-local acknowledged sequence, preserve cooldown/identity/attempt. Pure planner, no storage application or live approval. Meter IP is profile-bound, not encoded in delivery record; profile changes require separate review.
 
 8a5b9d8 diagnostic artifact verified; scratch removed. Bot scope v3, private profile and reviewed boot rebind proposal published; host QA PASS. Next check CI, implement exclusive reviewed commit/readback and fresh-state initialization policy, then worker lifecycle. No actual rebind or live traffic.
+
+72c195a and 4fd6e6e CI PASS. Reviewed boot rebind NVS maintenance operation now checks exact bytes, commits and reads back, retires the maintenance instance. Mock fault QA only; no actual approval or device write. Exclusive ownership is a caller obligation. Next fresh initialization policy.

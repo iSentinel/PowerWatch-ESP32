@@ -47,7 +47,30 @@ bool DeliveryNvs::write(const DeliveryRecord& record) {
         nvs_commit(handle)==ESP_OK;
     nvs_close(handle);
     if (!ok) { locked_=true; return false; }
+    maintenance_used_=true;
     loaded_=false; // Require an explicit readback before another write.
     return true;
 }
+RebindCommit DeliveryNvs::rebind(const DeliveryRecord& reviewed,std::uint64_t boot,
+                                 std::int64_t chat,std::uint64_t bot,bool approved) {
+    if (!admitted_ || locked_ || loaded_ || maintenance_used_ || !approved)
+        return RebindCommit::denied;
+    maintenance_used_=true;
+    DeliveryRecord current{},check{};
+    if (!read(current)) return RebindCommit::denied;
+    const auto plan=plan_boot_rebind(current,reviewed,boot,chat,bot,true);
+    if (plan.result!=BootRebindResult::ready) {
+        locked_=true;
+        return plan.result==BootRebindResult::manual_reconciliation ?
+            RebindCommit::manual_reconciliation : RebindCommit::denied;
+    }
+    if (!write(plan.next) || !read(check) || check!=plan.next) {
+        locked_=true;
+        return RebindCommit::uncertain;
+    }
+    // Retire the maintenance instance, even after a successful readback.
+    locked_=true;
+    return RebindCommit::committed;
+}
+
 }
