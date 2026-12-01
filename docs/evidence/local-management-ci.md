@@ -51,3 +51,11 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46592217536
 - Actual TLS/socket read, write and close behavior, mbedTLS qualification and target resources remain open. A later request is not processed; trailing bytes not yet read cannot be proven absent. Caller must exclusively supply fresh workspaces, no throwing driver, and actual transport deadlines. New target CI pending at collection. No hardware or production change.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46593567387
+
+## Target compile/link preparation
+- 2c2dae4, 2b995a1, 49f151d: CI PASS.
+- 49f151dff94ccaba15fd3f93314b2441b09f3b29, run 46596189885: independent diagnostic artifact integrity/layout PASS; app 1118208 bytes, SHA256 192f20203330777487ee0b6f396ad67a88abca2902093793cfb2a0900034db4f. Scratch removed.
+- 2b6c5c0: default-off target QA probe and ELF checks published; target CI 46596794218 pending at collection.
+- Shared workspace host size regression: request 4112, response 4888, snapshot 104, session 56, aggregate 9104 bytes, 10240-byte cap. Host fixture PASS. No measured target peak resource result, TLS handshake, listener or physical flash.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46596189885

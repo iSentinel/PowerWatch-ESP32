@@ -2,6 +2,7 @@
 
 #if defined(CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA) && CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA
 #include "read_connection.hpp"
+#include "management_workspace.hpp"
 #include "esp_log.h"
 #include "mbedtls/ssl.h"
 #include "mbedtls/version.h"
@@ -34,13 +35,7 @@ struct OfflineDriver {
     bool close() { closed=true; return true; }
 };
 // Static QA-only workspaces; no additional allocation on app_main stack.
-struct Workspace {
-    RequestFrame request;
-    ReadResponse response;
-    StatusSnapshot snapshots;
-};
-static Workspace workspace;
-static_assert(sizeof(Workspace)<=10240,"Management QA workspace exceeds budget");
+static ManagementWorkspace workspace;
 
 bool tls_config_probe() {
     mbedtls_ssl_config config;
@@ -67,7 +62,7 @@ extern "C" bool pw_management_qa() {
         "mbedtls=%s request=%u response=%u snapshot=%u workspace=%u ssl_context=%u ssl_config=%u",
         MBEDTLS_VERSION_STRING,static_cast<unsigned>(sizeof(RequestFrame)),
         static_cast<unsigned>(sizeof(ReadResponse)),static_cast<unsigned>(sizeof(StatusSnapshot)),
-        static_cast<unsigned>(sizeof(Workspace)),static_cast<unsigned>(sizeof(mbedtls_ssl_context)),
+        static_cast<unsigned>(sizeof(ManagementWorkspace)),static_cast<unsigned>(sizeof(mbedtls_ssl_context)),
         static_cast<unsigned>(sizeof(mbedtls_ssl_config)));
     return tls_config_probe() && offline_exchange();
 }

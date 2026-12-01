@@ -208,3 +208,15 @@ configuration initialization/free, without handshake or socket.
 These checks establish neither actual mTLS evidence nor peak heap,
 stack, fragmentation, deadlines or coexistence under network load.
 No keys, credentials or firmware flashing in this increment.
+
+The shared ManagementWorkspace defines the single static aggregate
+used by the QA probe and host size regression. On the observed
+x86_64 ABI, the aggregate is 9104 bytes (request 4112, response
+4888, snapshot 104); the separate session is 56 bytes. These are
+sizeof measurements, not peak heap or target ABI values. Per-type
+host assertions and the shared 10240-byte aggregate limit prevent
+unreviewed growth. The request accumulator is single-use; this
+aggregate is not a reusable production connection pool. Future
+integration must separate the persistent snapshot owner from
+per-connection lifetimes. TLS allocations, task stack, driver and
+allocator overhead are excluded.

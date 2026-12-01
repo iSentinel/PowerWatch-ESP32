@@ -579,6 +579,15 @@ def main():
                 "tests/read_connection_test.cpp", "-o", str(connection),
             ], cwd=ROOT, check=True)
             subprocess.run([str(connection)], check=True)
+            workspace = pathlib.Path(directory) / "management_workspace_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "tests/management_workspace_test.cpp", "-o", str(workspace),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(workspace)], check=True)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"

@@ -143,7 +143,8 @@
 - [x] Isolated host mTLS MemoryBIO qualification with synthetic certificates, trust/usage/identity rejection and separate exact-leaf reader authorization fixture, CI PASS (84a892e).
 - [x] Bounded one-shot request frame accumulation with split-boundary and trailing-byte QA, target CI PASS (2c2dae4).
 - [x] Offline single-request connection adapter with bounded fragmented reads, session revalidation and mandatory close callback, target CI PASS (2b995a1).
-- [x] Default-off target local-management link/config QA probe and static workspace limit (target CI pending).
+- [ ] Qualify default-off target local-management link/config QA probe (implemented, target CI pending).
+- [x] Shared static workspace limit and host ABI size regression.
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles
