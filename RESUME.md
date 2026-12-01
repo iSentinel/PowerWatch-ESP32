@@ -177,3 +177,5 @@ DeliveryNvs now acquires an atomic exclusive instance lease on first admitted op
 0.5.0 independent graphics started: four-bit palette streaming PNG encoder, max 800x600, one index row and one stored DEFLATE block, no full-frame allocation. Host exact-pixel and sink-failure QA, target component compile pending. No SD writes, history, media delivery or final report design.
 
 c69c64f diagnostic artifact independently verified; scratch removed. 014973b shared outbound arbitration and b345212 indexed PNG foundation published with host QA. Next check target CI, implement provisional V5 layout and Ukrainian glyphs using synthetic data; history/SD operation remains blocked from earlier tool refusal and is not retried. No live activation.
+
+014973b/b345212/8cc9ba5 all target CI PASS. Provisional V5 report layout 720x480, restricted Ukrainian glyphs and bounded immutable 2..120 sample model; missing values break traces, 0/400 V valid. Golden-pixel fixture and all-missing row QA. No real timestamps, history, SD writes, media or hardware acceptance.

@@ -15,3 +15,19 @@ Callbacks must honor the provided spans and consume bytes synchronously.
 The independent host fixture checks chunk order, CRC, zlib decoding and
 exact odd-width pixels, maximum dimensions and failures. Fixtures are
 temporary. This is not yet a V5 chart renderer, SD writer or media upload.
+
+## Provisional three-phase report
+The 720 x 480 layout draws three separate L1/L2/L3 panels with fixed
+0–400 V scales, latest-value labels, compact uppercase Ukrainian glyphs
+and distinct trace colors. The borrowed immutable model accepts 2–120
+equally spaced samples, each with three tenths-of-a-volt integers or an
+explicit missing sentinel. Invalid range rejects the model. Unknown
+samples break the trace and the latest missing value is shown as -- В.
+Real zero is distinct from missing; no outage classification is inferred
+by the renderer. Time is ordinal only (no invented timestamps).
+Each row is rendered directly into the encoder's existing index array.
+The font covers only fixed report vocabulary, not arbitrary Ukrainian
+text; final design and full typography require review. The synthetic
+fixture checks exact decoded pixel SHA256, gap isolation, zero/max,
+latest missing value, glyph coverage, row guards, invalid input and an
+all-missing maximum sample model. No SD access or network.

@@ -1,0 +1,106 @@
+#include "voltage_report.hpp"
+#include "report_font.hpp"
+#include <algorithm>
+#include <string_view>
+
+namespace powerwatch::graphics {
+namespace {
+enum Color : std::uint8_t { bg,panel,grid,white,muted,phase1,phase2,phase3 };
+constexpr Rgb palette[]={{12,19,31},{23,34,50},{51,65,85},{241,245,249},
+                         {148,163,184},{52,211,153},{96,165,250},{251,191,36}};
+constexpr int left=116,right=688,span=right-left;
+struct Row {
+    int y;
+    std::uint8_t* pixels;
+    void rect(int x,int top,int w,int h,Color color) {
+        if(y<top || y>=top+h) return;
+        const int a=std::max(0,x),b=std::min(static_cast<int>(report_width),x+w);
+        if(a<b) std::fill(pixels+a,pixels+b,color);
+    }
+    void text(int x,int top,std::u32string_view text,int scale,Color color) {
+        if(y<top || y>=top+7*scale) return;
+        for(auto c:text) {
+            const auto bits=report_glyph(c)[(y-top)/scale];
+            for(int k=0;k<5;++k)
+                if(bits&(1U<<(4-k))) rect(x+k*scale,y,scale,1,color);
+            x+=6*scale;
+        }
+    }
+};
+int x_of(std::size_t i,std::size_t count) {
+    return left+static_cast<int>(i*span/(count-1));
+}
+int y_of(unsigned value,int bottom) {
+    return bottom-static_cast<int>((value*64+2000)/4000);
+}
+void segment(Row& row,int x0,int y0,int x1,int y1,Color color) {
+    // Cover every intermediate vertical pixel, including steep changes.
+    const int dx=x1-x0;
+    for(int x=x0;x<=x1;++x) {
+        const int a=y0+(y1-y0)*(x-x0)/dx;
+        const int b=y0+(y1-y0)*std::min(x-x0+1,dx)/dx;
+        if(row.y>=std::min(a,b) && row.y<=std::max(a,b))
+            row.rect(x,row.y,1,1,color);
+    }
+}
+void value_text(Row& row,int top,std::uint16_t v,Color color) {
+    if(v==missing_voltage) { row.text(558,top,U"-- В",2,muted); return; }
+    std::array<char32_t,8> text{};
+    unsigned n=0,whole=v/10;
+    if(whole>=100) text[n++]=U'0'+whole/100;
+    if(whole>=10) text[n++]=U'0'+(whole/10)%10;
+    text[n++]=U'0'+whole%10; text[n++]=U'.'; text[n++]=U'0'+v%10;
+    text[n++]=U' '; text[n++]=U'В';
+    row.text(558,top,{text.data(),n},2,color);
+}
+void chart(Row& row,const VoltageReport& model,unsigned phase) {
+    const int top=74+static_cast<int>(phase)*126;
+    const int bottom=top+104;
+    const auto color=static_cast<Color>(phase1+phase);
+    row.rect(16,top,688,116,panel);
+    const char32_t label[]{U'L',U'1'+phase};
+    row.text(30,top+8,{label,2},3,color);
+    value_text(row,top+10,model.samples[model.count-1][phase],color);
+    for(int k=0;k<=2;++k) {
+        const int y=bottom-k*32;
+        row.rect(left,y,span+1,1,grid);
+        row.text(70,y-3,k==0?U"0":k==1?U"200":U"400",1,muted);
+    }
+    if(row.y<bottom-64 || row.y>bottom) return;
+    for(std::size_t i=0;i<model.count;++i) {
+        const auto v=model.samples[i][phase];
+        if(v==missing_voltage) continue;
+        const int x=x_of(i,model.count), y=y_of(v,bottom);
+        if(row.y==y) row.rect(x,y,1,1,color);
+        if(i && model.samples[i-1][phase]!=missing_voltage)
+            segment(row,x_of(i-1,model.count),y_of(model.samples[i-1][phase],bottom),
+                    x,y,color);
+    }
+}
+}
+bool valid_voltage_report(const VoltageReport& report) {
+    if(!report.samples || report.count<2 || report.count>report_max_samples) return false;
+    for(std::size_t i=0;i<report.count;++i)
+        for(auto v:report.samples[i]) if(v!=missing_voltage && v>4000) return false;
+    return true;
+}
+bool render_voltage_row(void* report,unsigned y,std::uint8_t* pixels,std::size_t width) {
+    if(!report || !pixels || width!=report_width || y>=report_height) return false;
+    const auto& model=*static_cast<const VoltageReport*>(report);
+    if(!valid_voltage_report(model)) return false;
+    Row row{static_cast<int>(y),pixels};
+    row.rect(0,0,report_width,report_height,bg);
+    row.text(20,13,U"НАПРУГА",4,white);
+    row.text(20,49,U"ТРИ ФАЗИ",2,muted);
+    row.text(490,49,U"ШКАЛА 0-400 В",2,muted);
+    for(unsigned p=0;p<3;++p) chart(row,model,p);
+    row.text(116,457,U"ПОЧАТОК",2,muted);
+    row.text(618,457,U"КІНЕЦЬ",2,muted);
+    return true;
+}
+bool voltage_report_png(const VoltageReport& report,ByteSink sink,void* context) {
+    if(!valid_voltage_report(report)) return false;
+    auto view=report;
+    return indexed_png(report_width,report_height,palette,8,render_voltage_row,&view,sink,context);
+}
+}

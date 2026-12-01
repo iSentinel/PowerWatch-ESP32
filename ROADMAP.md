@@ -100,12 +100,13 @@
 - [x] Validate durable scope/cooldown before preflight; persist authenticated read-only 429 and latch worker (host and target CI PASS, 8e9b4a6).
 - [x] Process-wide exclusive DeliveryNvs instance lease across reads, writes and maintenance; mock and target CI PASS (15de835).
 - [x] End-to-end TelegramRuntime host test using actual NVS/POST adapters, SDK mocks and pinned cJSON, target CI PASS (15f5a97).
-- [x] Shared outbound worker lease, nonblocking contention and cleanup-failure latch; host QA.
+- [x] Shared outbound worker lease, nonblocking contention and cleanup-failure latch; host and target CI PASS (014973b).
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics
-- [x] Four-bit indexed row-stream PNG encoder, bounded scratch, independent zlib/CRC and golden-pixel host fixture.
-- [ ] V5 report layout, Ukrainian fonts, history data projection, media delivery and hardware memory qualification.
+- [x] Four-bit indexed row-stream PNG encoder, bounded scratch, independent zlib/CRC and golden-pixel host fixture and target CI PASS (b345212).
+- [x] Provisional three-phase 720x480 layout, restricted Ukrainian glyphs, explicit missing/zero and golden-pixel QA.
+- [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules
 - [ ] YASNO/DTEK adapters, freshness and unknown-state behavior.

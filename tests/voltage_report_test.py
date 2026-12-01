@@ -1,0 +1,75 @@
+"""Independent decode and semantic checks for the provisional V5 report."""
+import argparse
+import hashlib
+import pathlib
+import struct
+import subprocess
+import tempfile
+import zlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+def decode(data):
+    """Return indexed pixels after validating PNG framing."""
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    cursor, compressed = 8, bytearray()
+    while cursor < len(data):
+        n, kind = struct.unpack_from(">I4s", data, cursor)
+        body = data[cursor + 8:cursor + 8 + n]
+        assert zlib.crc32(kind + body) == struct.unpack_from(">I", data, cursor+8+n)[0]
+        if kind == b"IHDR":
+            assert struct.unpack(">IIBBBBB", body) == (720, 480, 4, 3, 0, 0, 0)
+        if kind == b"IDAT":
+            compressed.extend(body)
+        cursor += 12+n
+    assert cursor == len(data)
+    raw = zlib.decompress(compressed)
+    assert len(raw) == 361*480
+    rows = []
+    for y in range(480):
+        row = raw[y*361:(y+1)*361]
+        assert row[0] == 0
+        rows.append(bytes(v for b in row[1:] for v in (b >> 4, b & 15)))
+    return rows
+
+
+def verify(rows):
+    """Verify gaps, zero, max, label pixels, and separate phase colors."""
+    assert rows[141][116] == 5  # 230 V: y=178-37
+    assert all(rows[y][402] != 5 for y in range(114, 179))  # missing L1
+    assert rows[266][402] == 6  # 240 V: y=304-38
+    assert all(rows[y][259] != 6 for y in range(240, 305))
+    assert rows[430][116] == 7  # real zero
+    assert rows[366][402] == 7  # real 400 V
+    assert all(rows[y][x] != 6 for y in range(114, 179) for x in range(116,689))
+    assert any(3 in row[20:220] for row in rows[13:41])
+    assert any(4 in row[558:630] for row in rows[210:224])  # missing latest L2
+    digest = hashlib.sha256(b"".join(rows)).hexdigest()
+    assert digest == "a0e483502f093d1ceee5d2f2ace0eaaa5e04851d99cb3aeee6812c541155300c"
+    print("Golden pixel SHA256:", digest)
+
+
+def main():
+    """Compile in scratch and decode without a target SDK or network."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cxx", default="g++")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp:
+        exe = pathlib.Path(tmp) / "report"
+        png = pathlib.Path(tmp) / "report.png"
+        subprocess.run([
+            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Icomponents/report_graphics/include",
+            "components/report_graphics/indexed_png.cpp",
+            "components/report_graphics/report_font.cpp",
+            "components/report_graphics/voltage_report.cpp",
+            "tests/voltage_report_fixture.cpp", "-o", str(exe),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(exe), str(png)], check=True)
+        verify(decode(png.read_bytes()))
+    print("V5 report independent decode: PASS")
+
+
+if __name__ == "__main__":
+    main()
