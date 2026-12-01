@@ -2,6 +2,7 @@
 #include "esp_err.h"
 #include <cstddef>
 #include <cstdint>
+constexpr esp_err_t ESP_ERR_NVS_NOT_FOUND=0x1102;
 using nvs_handle_t=std::uint32_t;
 enum nvs_open_mode_t { NVS_READONLY, NVS_READWRITE };
 esp_err_t nvs_open(const char*,nvs_open_mode_t,nvs_handle_t*);

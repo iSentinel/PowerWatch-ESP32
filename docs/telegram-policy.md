@@ -226,3 +226,15 @@ This is not a multi-writer CAS; exclusive ownership and actual owner
 approval are external obligations. No automatic boot invocation.
 Mock NVS tests exercise commit, stale review, failed set, failed commit,
 bad readback and preserved cooldown after loading a separate owner.
+
+## Explicit fresh-device initialization
+The maintenance API requires a separately confirmed new device and
+explicit approval for bot/chat/boot. It requires an existing namespace
+and exact NVS_NOT_FOUND for the delivery key, checked again immediately
+before writing under the exclusive-owner contract. Existing records,
+including corrupted/legacy records, are never replaced by initialization.
+A commit/readback failure is uncertain and retires the maintenance
+instance. A missing record is not proof of fresh hardware; that
+attestation must come from an independent owner-approved process.
+No automatic invocation or live initialization. The profile namespace
+is not itself proof of identity, permissions or fresh hardware.

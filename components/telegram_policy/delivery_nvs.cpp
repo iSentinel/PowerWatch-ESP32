@@ -51,6 +51,39 @@ bool DeliveryNvs::write(const DeliveryRecord& record) {
     loaded_=false; // Require an explicit readback before another write.
     return true;
 }
+InitCommit DeliveryNvs::initialize(std::uint64_t boot,std::int64_t chat,
+                                   std::uint64_t bot,bool approved,bool fresh_device) {
+    constexpr auto limit=static_cast<std::int64_t>(bot_id_max);
+    if (!admitted_ || locked_ || loaded_ || maintenance_used_ || !approved ||
+        !fresh_device || !boot || !chat || chat < -limit || chat>limit ||
+        !bot || bot>bot_id_max) return InitCommit::denied;
+    maintenance_used_=true;
+    locked_=true;
+    // A preexisting namespace is required. Do not create one implicitly.
+    nvs_handle_t h{};
+    if (nvs_open(ns,NVS_READONLY,&h)!=ESP_OK) return InitCommit::denied;
+    std::size_t size=0;
+    const auto probe=nvs_get_blob(h,key,nullptr,&size);
+    nvs_close(h);
+    if (probe==ESP_OK) return InitCommit::exists;
+    if (probe!=ESP_ERR_NVS_NOT_FOUND) return InitCommit::denied;
+    DeliveryState state{};
+    state.initialized=true; state.bot_id=bot; state.chat_id=chat; state.boot_id=boot;
+    DeliveryRecord next{}, check{};
+    if (!encode_delivery(state,next)) return InitCommit::denied;
+    if (nvs_open(ns,NVS_READWRITE,&h)!=ESP_OK) return InitCommit::uncertain;
+    size=0;
+    const auto again=nvs_get_blob(h,key,nullptr,&size);
+    if (again!=ESP_ERR_NVS_NOT_FOUND) {
+        nvs_close(h);
+        return again==ESP_OK?InitCommit::exists:InitCommit::uncertain;
+    }
+    const bool ok=nvs_set_blob(h,key,next.data(),next.size())==ESP_OK &&
+        nvs_commit(h)==ESP_OK && read_blob(h,check) && check==next;
+    nvs_close(h);
+    return ok?InitCommit::committed:InitCommit::uncertain;
+}
+
 RebindCommit DeliveryNvs::rebind(const DeliveryRecord& reviewed,std::uint64_t boot,
                                  std::int64_t chat,std::uint64_t bot,bool approved) {
     if (!admitted_ || locked_ || loaded_ || maintenance_used_ || !approved)

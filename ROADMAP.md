@@ -90,9 +90,10 @@
 - [x] Explicit single-step Telegram NVS/POST driver bridge, one-shot live gate and response-buffer cleanup (host and target CI PASS, 8a5b9d8).
 - [x] Delivery record v3 bot-ID scope, immutable runtime token and mismatch rejection (host and target CI PASS, 72c195a).
 - [x] Private Telegram profile, read-only NVS and combined offline provisioning (host and SDK target CI PASS, 4fd6e6e).
-- [x] Review-bound boot-rebind proposal retaining message identity and cooldown, rejecting pending/latched states (host QA).
+- [x] Review-bound boot-rebind proposal retaining message identity and cooldown, rejecting pending/latched states (host and target CI PASS, c4d3063).
 - [x] Explicit reviewed boot rebind NVS commit/readback, retired maintenance owner and failure QA (mock).
-- [ ] Physical NVS power-loss qualification, initialization and boot reconciliation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
+- [x] Explicit fresh-device initialization, absent-key-only commit/readback and mock failure QA.
+- [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics
 - [ ] Streaming/indexed PNG, bounded memory, Ukrainian fonts, golden-image tests.
