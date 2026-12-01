@@ -117,6 +117,10 @@ void monitor_loop(powerwatch::LocalHybrid& local) {
 extern "C" bool pw_management_qa();
 #endif
 
+#if defined(CONFIG_POWERWATCH_HA_QA) && CONFIG_POWERWATCH_HA_QA
+extern "C" bool pw_ha_qa();
+#endif
+
 extern "C" void app_main() {
     constexpr char tag[] = "powerwatch";
     esp_chip_info_t chip{};
@@ -140,6 +144,13 @@ extern "C" void app_main() {
         return;
     }
     ESP_LOGI(tag, "Offline local management QA PASS");
+#endif
+#if defined(CONFIG_POWERWATCH_HA_QA) && CONFIG_POWERWATCH_HA_QA
+    if (!pw_ha_qa()) {
+        ESP_LOGE(tag, "Offline Home Assistant QA FAIL");
+        return;
+    }
+    ESP_LOGI(tag, "Offline Home Assistant QA PASS");
 #endif
     const auto state = powerwatch::classify({}, 0, 15000, 30.0F);
     ESP_LOGI(tag, "Initial state=%s; integrations disabled",

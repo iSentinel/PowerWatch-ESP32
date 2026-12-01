@@ -25,4 +25,12 @@ config POWERWATCH_LOCAL_MANAGEMENT_QA
         Probes mbedTLS server configuration without handshaking or networking.
         No credentials, listener or service activation. Do not enable in release.
 
+config POWERWATCH_HA_QA
+    bool "Compile offline Home Assistant diagnostic"
+    default n
+    help
+        Synthetic startup and periodic publication sequence only.
+        No broker, network access, credentials or actual publication.
+        Keep disabled in release builds.
+
 endmenu

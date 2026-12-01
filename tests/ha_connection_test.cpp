@@ -1,4 +1,4 @@
-#include "ha_connection.hpp"
+#include "ha_qa_smoke.hpp"
 #include <cassert>
 #include <cstdio>
 using namespace powerwatch::ha;
@@ -126,5 +126,8 @@ void periodic_failures() {
 }
 int main() {
     reconnect(); admission(); failures(); periodic(); periodic_failures();
+    HaQaWorkspace workspace{};
+    assert(offline_ha_smoke(workspace));
+    std::printf("HA shared target smoke: PASS (host workspace=%zu bytes)\n",sizeof(workspace));
     std::puts("HA connection owner: PASS (fresh generations, stale ACK, lost admission, confirmed retirement, cleanup lock, periodic batches)");
 }

@@ -97,3 +97,18 @@ The cadence and freshness limits are provisional. No actual timer,
 PUBACK mapping, broker transport, retry or retained cleanup is
 implemented. A caller must poll and enforce the real transport
 deadlines; this does not guarantee end-to-end freshness.
+
+## Target link diagnostic
+
+POWERWATCH_HA_QA defaults off and is enabled in the existing
+nonpublished opt-in target CI build only. The shared offline
+smoke exercises eight startup and three periodic publications
+with synthetic time, identity and confirmation evidence, plus
+retirement. No transport exists in the probe. It uses a static
+caller-owned aggregate limited to 2048 bytes; this excludes
+temporary stack and any future MQTT allocations. Host regression
+executes the same function. CI checks the default ELF excludes
+the diagnostic entry point and opt-in ELF includes the entry,
+shared smoke, startup and periodic APIs. Actual ESP32 execution,
+TLS/broker behavior, packet-ID mapping and memory peaks remain
+unqualified.

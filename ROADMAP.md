@@ -163,6 +163,7 @@
 - [x] Offline ordered startup transaction with one outstanding publication, connection-bound confirmation, coherent phase batch and timeout/cancellation QA, CI PASS (6c558b0).
 - [x] Offline connection ownership with boot-local generations, external admission and cleanup-failure lock, CI PASS (c4902a6).
 - [x] Offline periodic coherent phase batches, bounded cadence, continuous publication ordinals and confirmation regression (host QA).
+- [ ] Qualify default-off target HA synthetic exchange link probe (implemented, target CI pending).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
