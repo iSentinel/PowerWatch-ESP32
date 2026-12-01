@@ -146,7 +146,8 @@
 - [x] Default-off target local-management link/config QA probe, target CI PASS (f8edac6); runtime unqualified.
 - [x] Shared static workspace limit, host ABI regression and target ELF size 9088 bytes (f8edac6).
 - [x] Exclusive one-connection workspace, fresh request lifetime, persistent snapshot and close-failure latch, target CI PASS (0020a52).
-- [x] mbedTLS reader-evidence extraction and exact pinned leaf authorization, SDK mock/real SHA256 fixtures (target CI pending).
+- [x] mbedTLS reader-evidence extraction and exact pinned leaf authorization, SDK mock/real SHA256 fixtures, target CI PASS (7420ef6).
+- [x] Boot-local qualified time admission from independently verified source evidence, source/revision binding, replay, expiry and rollback policy (host QA).
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

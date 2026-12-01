@@ -258,3 +258,24 @@ fixture tests the extraction/authorization boundary with real SHA256;
 synthetic bytes are not X.509 certificates. The opt-in target probe
 links the adapter but calls only its denied path. Actual target TLS
 handshake and runtime resource validation remain open.
+
+## Qualified time admission
+The existing ClockPolicy/SNTP service only checks plausibility.
+QualifiedTime instead accepts a boot-local observation from a
+separately qualified time owner, with an exact nonzero source and
+policy revision, verified evidence, increasing sequence, and a UTC
+estimate associated with the same local monotonic instant. The
+initial limits are 1000ms claimed uncertainty, two seconds of
+wall-clock deviation and a five-minute observation lifetime.
+Every use checks current source authorization, scope, wall-clock
+range and drift. Invalid or expired evidence hides the lease;
+monotonic rollback permanently locks the instance. Recovery needs
+new evidence with a strictly newer sequence, except after rollback.
+The replay guard is RAM-only and does not survive reboot. Authority
+revocation and revision changes are external owner responsibilities.
+
+This does not establish a trusted time source, verify a signature,
+set system time or establish certificate validity margins. Actual
+TLS verification must also qualify the clock during the handshake;
+a post-handshake check alone is insufficient. Clock uncertainty,
+network time provisioning and cross-boot trust remain open.

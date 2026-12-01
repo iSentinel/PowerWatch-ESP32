@@ -249,6 +249,13 @@ def main():
                 "tests/clock_policy_test.cpp", "-o", str(clock),
             ], cwd=ROOT, check=True)
             subprocess.run([str(clock)], check=True)
+            qualified_time = pathlib.Path(directory) / "qualified_time_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "tests/qualified_time_test.cpp", "-o", str(qualified_time),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(qualified_time)], check=True)
             adapter = pathlib.Path(directory) / "https_adapter_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
