@@ -187,3 +187,5 @@ V5 exact stream length implemented, fixed report 181551 bytes, odd-width and max
 6d38ae8 and prior graphics CI PASS. Optional elapsed-seconds report axis, strictly increasing offsets, 7-day bound, explicit maximum gap and same-column rendering. Both golden fixtures PASS. No absolute time, persistent history or SD access.
 
 Offline sendPhoto body stream: fixed caption, negative numeric chat, exact length, bounded model snapshot and pre-emission boundary scan. Host MIME/PNG verification; no transport or delivery authorization. Next media transaction mode/edit planning and target CI.
+
+6d38ae8 diagnostic artifact independently verified; scratch removed. bfb45c5 timed axis full host QA and bafc086 offline multipart fixture PASS. Next verify CI, design media create/edit transaction binding and immutable input qualification; no actual sendPhoto or editMessageMedia. Earlier blocked SD operation not retried.
