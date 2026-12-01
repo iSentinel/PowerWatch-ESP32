@@ -33,3 +33,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46589796799
 - Initial mTLS reader-role qualification candidate is not implemented authentication. No actual certificates, credentials, TLS listener, request parser, socket cleanup or real deadline guarantees. New target CI pending at collection. No physical or production changes.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46591426276
+
+## Read request and host mTLS
+- 48f19db, 94ef926 and 59ab267a2820cceebd20b6e2221e14958b1ae229: target CI PASS.
+- 59ab267a2820cceebd20b6e2221e14958b1ae229, run 46592217536: independent diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 e596ef9afe7d45d3738dbdbf26190412f04003b192260788e30fe090c66a344e. Scratch removed.
+- 30f51ae: complete-frame HTTP/1.1 GET subset, exact authority, 4096-byte cap and bounded unique headers; malformed/framing/bounds fixtures PASS.
+- 84a892e: seven isolated real host TLS MemoryBIO scenarios; exact DER leaf fingerprint distinguishes trusted but unlisted client, including same CN. Disposable synthetic certificates removed. Full Host QA PASS.
+- No real ESP-IDF TLS adapter, listener, socket, credentials, production changes or physical flash. Target CI for new commits checked separately. Parser is complete-frame only; actual framing/accumulation and authority qualification remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46592217536
