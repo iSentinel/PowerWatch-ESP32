@@ -535,6 +535,21 @@ def main():
                 "tests/read_session_test.cpp", "-o", str(session),
             ], cwd=ROOT, check=True)
             subprocess.run([str(session)], check=True)
+            exchange = pathlib.Path(directory) / "read_exchange_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "components/local_management/read_session.cpp",
+                "components/local_management/read_response.cpp",
+                "components/local_management/read_route.cpp",
+                "components/local_management/status_snapshot.cpp",
+                "components/local_management/status_html.cpp",
+                "components/local_management/status_json.cpp",
+                "tests/read_exchange_test.cpp", "-o", str(exchange),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(exchange)], check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

@@ -255,3 +255,5 @@ fd97382 snapshot handoff published. Offline ReadResponse uses caller-owned 4096-
 b6f4f1c diagnostic artifact independently verified; scratch removed. fd97382 snapshot handoff and d5509df offline HTTP framing published, full host PASS. Next verify target CI and define authentication/session and local TLS qualification contract. No live listener or automatic startup; prior blocked Media HTTPS/MicroSD operations not retried.
 
 4c56db3/d5509df/fd97382 target CI PASS. Initial local management TLS qualification candidate: mutually authenticated TLS and explicit reader role. ReadSession is pure one-request lifecycle, verifies supplied connection/principal/policy revision, five-second lifetime and revalidation, closes on mismatch/revocation/rollback. Host fixture; no actual certificate verification, listener or credential provisioning.
+
+48f19db authorization lifecycle published/host PASS. Read exchange template connects session claim to snapshot response, sends at most 512 bytes per mock write, revalidates peer/time before and after each write, 250ms successful-response budget from capture, no replay, resets workspace. Host regression; no network or TLS adapter.

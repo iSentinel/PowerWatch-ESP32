@@ -107,3 +107,21 @@ connection and serializes access to the session. No TLS verification,
 cryptographic credential, principal registry, random session ID,
 listener or actual network activity is implemented. A session cannot
 be treated as proof that the external evidence was honestly obtained.
+
+## Single response exchange contract
+The synchronous adapter template claims a previously qualified
+ReadSession once, prepares a response from the snapshot mailbox and
+passes header/body segments of at most 512 bytes to the driver.
+It checks current connection evidence and monotonic time before
+and after each write and denies short writes rather than retrying
+an uncertain transfer. Successful responses have an additional
+provisional 250ms cooperative budget from preparation start.
+The mailbox's one-second age bound applies at acquisition; the
+additional budget can extend age at the end of transfer. Error
+responses still obey session lifetime. Every outcome retires the
+session and resets the caller workspace. On failure, the driver
+must close the underlying connection and discard incomplete response
+framing. Bytes already accepted cannot be recalled, and a blocking
+driver cannot be preempted by these checks. No actual driver, TLS
+validation, request parsing, real deadline or socket cleanup is
+qualified. The reset is ordinary buffer clearing, not secure erasure.
