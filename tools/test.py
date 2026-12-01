@@ -472,6 +472,8 @@ def main():
                 "tests/schedule_timeline_test.cpp", "-o", str(timeline),
             ], cwd=ROOT, check=True)
             subprocess.run([str(timeline)], check=True)
+            subprocess.run(["python3","tests/schedule_raster_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/indexed_png_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/voltage_report_test.py",

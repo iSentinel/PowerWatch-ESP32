@@ -98,3 +98,18 @@ limit is also enforced at projection time; renewing receipt freshness
 does not extend that limit. This is a pure UI input, not rendered or
 connected to a live provider. Future scheduled cells do not guarantee
 that the source will remain fresh or the schedule will remain valid.
+
+## Independent GEEK schedule raster
+A single-owner screen projection captures the display status and rolling
+timeline from the same cache and clock sample. The independent
+135x240 RGB565 renderer shares the voltage screen's bounded band and
+glyph primitives, using at most eight scan lines per call (2160 bytes
+of caller-provided pixel storage). Four rows of twelve cells represent
+successive six-hour spans with relative elapsed labels. The known
+interval end includes date, time and explicit offset. Unknown/stale
+or emergency states hide the end and use unknown cells, never a
+measured-state assertion. Five preliminary colors distinguish planned
+on/off, possible off, mixed and unknown. Three synthetic full-screen
+pixel hashes, all cell colors, bounds/guards and glyph coverage are
+checked independently. No actual screen switching, provider traffic
+or hardware acceptance in this increment.

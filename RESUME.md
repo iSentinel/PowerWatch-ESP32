@@ -217,3 +217,5 @@ cb6ae9e/6294843/9ba0c27 target CI PASS. UTC-to-Kyiv inverse and Ukrainian displa
 aec4e31 schedule display/UTC inverse published. Added rolling 24 elapsed-hour timeline (48 half-hour buckets), requires complete known coverage for color, mixed known states explicit, no extrapolation. Cache publication age now checked during projection, not just receipt. Full host QA; target CI pending. No actual provider or display activation.
 
 9ba0c27 diagnostic artifact independently verified, scratch removed. aec4e31 and 05f85df published with host PASS. Next verify CI, independent LCD schedule raster and golden-pixel fixtures; actual provider activation remains unqualified. Earlier blocked operations not retried.
+
+e49e527, aec4e31 and 05f85df target CI PASS. Independent schedule raster shares monitor band primitives/glyphs, 135x240, 48 cells in 4 rows, relative elapsed labels, explicit local interval end. Three synthetic RGB565 goldens, guards and glyph coverage. Full host regression. No real LCD switch/provider integration.
