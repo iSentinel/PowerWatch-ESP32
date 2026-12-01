@@ -30,6 +30,10 @@ jobs:
           grep -qx '# CONFIG_POWERWATCH_HA_QA is not set' sdkconfig
           xtensa-esp32s3-elf-nm build/powerwatch.elf > "build/pw-default-symbols.txt"
           if grep -Eq ' (pw_management_qa|pw_ha_qa)$' "build/pw-default-symbols.txt"; then exit 1; fi
+          if grep -Eq ' [TtWw] esp_mqtt_client_' "build/pw-default-symbols.txt"; then
+            echo "Unexpected MQTT client in default firmware"
+            exit 1
+          fi
           rm -f "build/pw-default-symbols.txt"
           mkdir -p qa-firmware
           (cd build && cp --parents powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin ../qa-firmware/)
@@ -57,6 +61,11 @@ jobs:
           . /opt/esp/idf/export.sh
           work=$(mktemp -d)
           trap 'rm -rf -- "$work"' EXIT
+          test "$(git -C "$IDF_PATH/components/mqtt/esp-mqtt" rev-parse HEAD)" = 0e9ec171b448db2101ea537300976b7ffe595941
+          if git grep -n -E 'esp_mqtt_client_(start|publish|enqueue|reconnect|subscribe|disconnect)[[:space:]]*\(' -- main components; then
+            echo "Unexpected live MQTT API call site"
+            exit 1
+          fi
           cp sdkconfig.defaults "$work/defaults"
           printf '\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3

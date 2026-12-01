@@ -297,3 +297,11 @@ retirement safety for a running client. Host mock tests verify exact
 fields and five error paths. Target CI checks real SDK symbols, not
 runtime behavior. No host, port or credentials are provisioned for an
 actual broker. Real TLS, task stop and abnormal cleanup remain open.
+
+The diagnostic CI additionally checks the exact ESP-MQTT gitlink,
+rejects linked MQTT client functions in the default firmware and
+checks that application source has no direct calls to the listed
+live start/publish/enqueue/reconnect/subscribe/disconnect APIs.
+This is a regression guard for the current unstarted diagnostic,
+not a general static analysis of network side effects. A future
+live driver needs a deliberately reviewed replacement for this guard.

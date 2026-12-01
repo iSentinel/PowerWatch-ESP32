@@ -7,7 +7,7 @@ using esp_mqtt_client_handle_t=esp_mqtt_client*;
 using esp_event_base_t=const char*;
 using esp_event_handler_t=void(*)(void*,esp_event_base_t,std::int32_t,void*);
 enum esp_mqtt_event_id_t {
-    MQTT_EVENT_ERROR, MQTT_EVENT_CONNECTED, MQTT_EVENT_DISCONNECTED,
+    MQTT_EVENT_ANY=-1, MQTT_EVENT_ERROR=0, MQTT_EVENT_CONNECTED, MQTT_EVENT_DISCONNECTED,
     MQTT_EVENT_SUBSCRIBED, MQTT_EVENT_UNSUBSCRIBED, MQTT_EVENT_PUBLISHED,
     MQTT_EVENT_DATA, MQTT_EVENT_BEFORE_CONNECT, MQTT_EVENT_DELETED, MQTT_USER_EVENT
 };
@@ -25,7 +25,6 @@ struct esp_mqtt_event_t {
 #include "esp_err.h"
 enum esp_mqtt_transport_t { MQTT_TRANSPORT_UNKNOWN, MQTT_TRANSPORT_OVER_TCP,
                            MQTT_TRANSPORT_OVER_SSL };
-constexpr auto MQTT_EVENT_ANY=static_cast<esp_mqtt_event_id_t>(-1);
 struct esp_mqtt_client_config_t {
     struct {
         struct {
