@@ -126,3 +126,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46659825950
 - Receipt-age limits are provisional and do not establish remote measurement age. No radio activation, physical testing or control plane. Previous blocked operations not retried. No production changes.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46679571612
+
+## ESP-NOW offline session epoch and checkpoint
+- 7c24740, ad7531e and 33aa14c65e63953c417982d99363a37f04060d90: all five CI jobs PASS.
+- 33aa14c65e63953c417982d99363a37f04060d90 default artifact, run 46687560430: independent integrity/layout PASS, application 1118208 bytes, SHA256 233ca33f099ad804626031074ee6ff57156770f7add1c26446b49c24a1f30b3a; scratch removed.
+- a3247c8: offline one-session admission against verified scope/epoch watermark, strictly newer externally qualified epoch, exact durable receipt before binding, terminal lock on uncertain receipt. Host 48-byte owner; restart/gate/fault fixtures PASS. Shared opt-in smoke uses synthetic receipts; target CI tracked separately.
+- 0b12915: proposed 44-byte PWEC checkpoint codec, Python struct/zlib independent golden fixture and all 352 single-bit corruption tests PASS.
+- Full Host QA and radio call-site guard PASS. Actual durable anti-rollback storage, epoch allocation, authenticated freshness evidence, exclusive receiver ownership and radio runtime remain unqualified. CRC alone does not establish any of these. No physical or production changes; previously blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46687560430
