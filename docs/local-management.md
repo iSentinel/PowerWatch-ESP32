@@ -13,3 +13,17 @@ caller owns the source snapshots and cache during projection. No HTTP
 listener, authentication, persistence, credential handling or automatic
 activation is included. Physical measurements and runtime wiring remain
 unqualified. This model intentionally does not claim inferred outages.
+
+## Offline JSON response (schema 1)
+The serializer uses a fixed allowlist of fields and enum literals, with
+integer uptime milliseconds, numeric voltage to one decimal place or
+null, resource byte counts or null, independent service phases and
+forecast mode/slot/UTC interval end. A 768-byte caller buffer is enough
+for the specified types. Insufficient capacity returns zero and clears
+the first byte; the caller must not send a failed serialization.
+Unknown enum values map to unknown. A non-ready network suppresses
+measurement fields; emergency mode suppresses forecast interval end.
+Consumers must use a representation that preserves uint64 uptime
+precision if needed. No arbitrary text is serialized. This is an
+offline response contract, not an HTTP route, listener, authenticated
+session, live status collector or configuration endpoint.

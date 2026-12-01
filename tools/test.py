@@ -497,6 +497,8 @@ def main():
                 "tests/device_status_test.cpp", "-o", str(status),
             ], cwd=ROOT, check=True)
             subprocess.run([str(status)], check=True)
+            subprocess.run(["python3","tests/status_json_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

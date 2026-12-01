@@ -132,6 +132,7 @@
 
 ## 0.7.0 — Local management
 - [x] Independent typed diagnostic status projection, fresh measured voltage, separate forecast, bounded resources/service states (host QA).
+- [x] Offline versioned JSON status response, fixed field allowlist, bounded serialization and independent parser QA.
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles
