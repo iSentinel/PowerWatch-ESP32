@@ -134,6 +134,7 @@
 - [x] Independent typed diagnostic status projection, fresh measured voltage, separate forecast, bounded resources/service states, target CI PASS (0a4ad76).
 - [x] Offline versioned JSON status response, fixed field allowlist, bounded serialization and independent parser QA, target CI PASS (c9582f1).
 - [x] Offline Ukrainian read-only HTML dashboard, bounded streaming and independent parser QA.
+- [x] Offline exact GET route allowlist and explicit disabled/local/secure/authenticated admission policy (host QA).
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

@@ -501,6 +501,18 @@ def main():
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/status_html_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            route = pathlib.Path(directory) / "read_route_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "components/local_management/status_json.cpp",
+                "components/local_management/status_html.cpp",
+                "components/local_management/read_route.cpp",
+                "tests/read_route_test.cpp", "-o", str(route),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(route)], check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

@@ -40,3 +40,18 @@ The fixture checks nesting, language, field text, missing values,
 absence of external/active content and a bounded output size under
 4096 bytes. Browser visual acceptance, HTTP framing, authentication,
 runtime snapshot ownership and deployment remain open.
+
+## Offline read route policy
+The only successful plans are exact GET / and GET /api/v1/status.
+Disabled, non-local, non-secure or unauthenticated admission is denied
+before evaluating paths or producing a response body. Other methods
+and unrecognized paths are rejected; no decoding, query handling,
+redirects, configuration actions or filesystem lookup is supported.
+Admission flags must originate in a separately qualified listener and
+authentication owner, never from client headers or query parameters.
+The pure body dispatcher independently checks admission and calls
+the HTML or JSON renderer. A false return means discard partial output.
+The plan status codes and content types are not a complete HTTP
+implementation. Future listener qualification must enforce exact raw
+target/method semantics, bounded requests, secure sessions and
+no-store/security headers, as well as correct error framing.
