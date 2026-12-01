@@ -1,8 +1,18 @@
 #include "ha_qa_smoke.hpp"
 
 namespace powerwatch::ha {
+namespace {
+constexpr ConnectionAdmission synthetic{true,true,true,true,true};
+bool simulated_ack(HaQaWorkspace& w,PublicationTicket ticket,std::uint64_t now) {
+    // Deliberately distinct packet IDs and internal ordinals.
+    const auto packet=100+static_cast<int>(ticket.ordinal);
+    PublicationTicket confirmed{};
+    return w.confirmations.bind(ticket,packet) &&
+        w.confirmations.confirm(w.owner.generation(),packet,confirmed) &&
+        w.owner.acknowledge(synthetic,confirmed,now,true);
+}
+}
 bool offline_ha_smoke(HaQaWorkspace& w) {
-    constexpr ConnectionAdmission synthetic{true,true,true,true,true};
     constexpr std::string_view id="1234567890abcdef";
     PublicationTicket ticket{};
     w.sample={};
@@ -13,7 +23,7 @@ bool offline_ha_smoke(HaQaWorkspace& w) {
     for(unsigned i=0;i<startup_items;++i) {
         if(!w.owner.next(synthetic,w.sample,1000,ticket,w.message) ||
            ticket.ordinal!=i+1 ||
-           !w.owner.acknowledge(synthetic,ticket,1000,true)) return false;
+           !simulated_ack(w,ticket,1000)) return false;
     }
     if(w.owner.state()!=ConnectionState::online ||
        w.owner.next(synthetic,w.sample,5999,ticket,w.message)) return false;
@@ -23,8 +33,9 @@ bool offline_ha_smoke(HaQaWorkspace& w) {
         if(!w.owner.next(synthetic,w.sample,6000,ticket,w.message) ||
            ticket.ordinal!=startup_items+i+1 || w.message.retain ||
            std::string_view(w.message.payload.data())!=values[i] ||
-           !w.owner.acknowledge(synthetic,ticket,6000,true)) return false;
+           !simulated_ack(w,ticket,6000)) return false;
     }
+    w.confirmations.cancel();
     w.owner.disconnected();
     return w.owner.retired(true) && w.owner.state()==ConnectionState::idle;
 }

@@ -72,6 +72,8 @@ jobs:
           grep 'powerwatch::ha::offline_ha_smoke(' "$work/symbols"
           grep 'powerwatch::ha::StartupTransaction::next(' "$work/symbols"
           grep 'powerwatch::ha::PeriodicPublication::next(' "$work/symbols"
+          grep 'powerwatch::ha::MqttConfirmation::bind(' "$work/symbols"
+          grep 'powerwatch::ha::MqttConfirmation::confirm(' "$work/symbols"
           grep 'powerwatch::management::prepare_read_response(' "$work/symbols"
           grep 'powerwatch::management::parse_read_request(' "$work/symbols"
           grep 'mbedtls_ssl_config_defaults$' "$work/symbols"

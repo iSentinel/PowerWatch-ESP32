@@ -165,6 +165,7 @@
 - [x] Offline periodic coherent phase batches, bounded cadence, continuous publication ordinals and confirmation regression, CI PASS (96bea8d).
 - [x] Default-off target HA synthetic exchange link probe, target CI PASS (1111e27).
 - [x] Offline QoS confirmation ID binding with bounded no-reuse history, exact generation and ordinal, host QA.
+- [ ] Qualify confirmation mapping in the shared default-off target HA probe (implemented; host smoke PASS, target CI pending).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability

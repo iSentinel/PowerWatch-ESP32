@@ -131,3 +131,10 @@ and confirm actual client/outbox retirement before reusing storage.
 This mapper does not authenticate events, prevent SDK retransmission
 or qualify delivery, timeouts, MQTT session cleanup or broker behavior.
 No actual SDK client is invoked.
+
+The shared offline target diagnostic now includes MqttConfirmation
+and routes its eleven simulated acknowledgements through distinct
+packet IDs before advancing the connection model. The aggregate
+2048-byte static limit remains unchanged. Opt-in ELF checks require
+both mapping methods. The diagnostic does not qualify SDK callbacks,
+actual QoS delivery, outbox cleanup or a long-running session.
