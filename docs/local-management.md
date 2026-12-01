@@ -324,3 +324,15 @@ A failed serialization returns zero and an empty C string.
 This is a single already-projected snapshot, not historical logging,
 a file writer, a MicroSD reader or an HTTP route. Future exports must
 qualify snapshot freshness and actual authorization separately.
+
+## Resource diagnostics
+The projection and all three renderers share a 60-second inclusive
+resource capture-age bound at the diagnostic snapshot's uptime;
+future timestamps and inconsistent counters are unavailable.
+The HTML page additionally reports sample age in milliseconds and
+the largest free internal block divided by total free internal RAM,
+in tenths of a percent. The ratio is unknown when total free is zero.
+It is a descriptive contiguous-block share, not an exact fragmentation
+percentage, allocation guarantee or TLS admission threshold. JSON
+and CSV schema 1 remain unchanged. Actual live resource collection,
+peak TLS allocations and target runtime measurements remain open.

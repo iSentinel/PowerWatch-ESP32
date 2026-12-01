@@ -69,7 +69,8 @@ def main():
         normal, denied = tmp / "normal.html", tmp / "denied.html"
         subprocess.run([str(exe), str(normal), str(denied)], check=True)
         check(normal, ["230.2", "0.0", "--"],
-              ["Не всі фази", "За графіком немає світла", "123456"], [])
+              ["Не всі фази", "За графіком немає світла", "123456", "90.0",
+               "Вік знімка ресурсів, мс"], [])
         check(denied, ["--"]*3, ["Немає даних", "Екстрені відключення"],
               ["Не всі фази", "За графіком немає світла", "123456"])
     print("Dashboard HTML parser: PASS (language, nesting, null/zero, forecast, no active content)")

@@ -1,4 +1,5 @@
 #include "device_status.hpp"
+#include "resource_diagnostics.hpp"
 #include <cmath>
 
 namespace powerwatch::management {
@@ -45,9 +46,7 @@ DeviceStatus device_status(const IPv4& expected,const BoundMeasurement& meter,
         out.telegram=valid_service(services.telegram);
         out.healthchecks=valid_service(services.healthchecks);
     }
-    if(resources.available && fresh(now,resources.published_ms,60000) &&
-       resources.internal_min<=resources.internal_free &&
-       resources.internal_largest<=resources.internal_free) out.resources=resources;
+    if(resource_diagnostics(resources,now).available) out.resources=resources;
     if(cache && clock.monotonic_ms==now) {
         const auto forecast=cache->view(clock);
         out.forecast_mode=forecast.mode; out.forecast_slot=forecast.slot;

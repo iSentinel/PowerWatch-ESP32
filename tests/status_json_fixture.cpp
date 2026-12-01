@@ -22,12 +22,12 @@ int main() {
     s.uptime_ms=123456; s.network=true; s.supply=Supply::partial;
     s.voltage={2302,0,no_voltage};
     s.telegram=Service::running; s.healthchecks=Service::waiting;
-    s.resources={10000,8000,9000,123456,0,true};
+    s.resources={10000,8000,9000,123456,s.uptime_ms,true};
     s.forecast_mode=Mode::scheduled; s.forecast_slot=Slot::scheduled_off;
     s.forecast_interval_end=1796085000;
     emit(s);
     s.uptime_ms=std::numeric_limits<std::uint64_t>::max();
-    s.resources={0xffffffffU,0xffffffffU,0xffffffffU,0xffffffffU,0,true};
+    s.resources={0xffffffffU,0xffffffffU,0xffffffffU,0xffffffffU,s.uptime_ms,true};
     s.voltage={4000,4001,1}; s.supply=Supply::unknown;
     emit(s);
     s.network=false; s.supply=Supply::present;

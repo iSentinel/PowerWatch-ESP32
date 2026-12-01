@@ -1,4 +1,5 @@
 #include "status_html.hpp"
+#include "resource_diagnostics.hpp"
 #include <cstdio>
 
 namespace powerwatch::management {
@@ -87,15 +88,24 @@ bool phases(Writer& w,const DeviceStatus& s) {
     }
     return w.put("</div></section>");
 }
-bool resources(Writer& w,const ResourceSnapshot& r) {
+bool resources(Writer& w,const ResourceSnapshot& r,std::uint64_t now) {
     if(!w.put("<section><h2>Ресурси</h2>")) return false;
-    if(!r.available || r.internal_min>r.internal_free ||
-       r.internal_largest>r.internal_free)
-        return w.put("<p>Немає даних</p></section>");
+    const auto d=resource_diagnostics(r,now);
+    if(!d.available) return w.put("<p>Немає даних</p></section>");
+    char share[8]="--";
+    if(d.share_known) {
+        const auto n=std::snprintf(share,sizeof(share),"%u.%u",
+            static_cast<unsigned>(d.largest_share_permille/10),
+            static_cast<unsigned>(d.largest_share_permille%10));
+        if(n<0 || static_cast<std::size_t>(n)>=sizeof(share)) return false;
+    }
     return w.put("<dl>") && w.integer("Вільна внутрішня RAM, Б",r.internal_free) &&
         w.integer("Мінімум RAM, Б",r.internal_min) &&
         w.integer("Найбільший блок RAM, Б",r.internal_largest) &&
-        w.integer("Вільна PSRAM, Б",r.psram_free) && w.put("</dl></section>");
+        w.item("Частка найбільшого вільного блока RAM, %",share) &&
+        w.integer("Вільна PSRAM, Б",r.psram_free) &&
+        w.integer("Вік знімка ресурсів, мс",d.age_ms) &&
+        w.put("</dl><p class=\"muted\">Частка блока не гарантує успішне виділення пам'яті.</p></section>");
 }
 }
 bool status_html(const DeviceStatus& s,HtmlSink sink,void* context) {
@@ -110,7 +120,7 @@ bool status_html(const DeviceStatus& s,HtmlSink sink,void* context) {
         w.put("</dl></section><section><h2>Графік відключень</h2><p id=\"forecast\">") &&
         w.put(forecast(s)) &&
         w.put("</p><p class=\"muted\">Прогноз, не вимірювання.</p></section>") &&
-        resources(w,s.resources) &&
+        resources(w,s.resources,s.uptime_ms) &&
         w.put("<footer><p class=\"muted\">Знімок стану на момент формування. Оновіть сторінку для нових даних.</p></footer></main></body></html>");
 }
 }

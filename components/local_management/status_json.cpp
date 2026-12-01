@@ -10,8 +10,8 @@ void voltage(std::uint16_t v,char (&b)[8]) {
     std::snprintf(b,sizeof(b),"%u.%u",static_cast<unsigned>(v/10),
         static_cast<unsigned>(v%10));
 }
-void memory(const ResourceSnapshot& r,char (&b)[128]) {
-    if(!valid_resources(r)) {
+void memory(const ResourceSnapshot& r,std::uint64_t now,char (&b)[128]) {
+    if(!valid_resources(r,now)) {
         std::snprintf(b,sizeof(b),"null"); return;
     }
     std::snprintf(b,sizeof(b),
@@ -25,7 +25,7 @@ std::size_t status_json(const DeviceStatus& s,char* out,std::size_t cap) {
     out[0]=0;
     char v[3][8]{},r[128]{},end[24]{};
     for(unsigned i=0;i<3;++i) voltage(s.network?s.voltage[i]:no_voltage,v[i]);
-    memory(s.resources,r);
+    memory(s.resources,s.uptime_ms,r);
     const auto fs=detail::forecast_slot(s);
     if(detail::valid_interval_end(s))
         std::snprintf(end,sizeof(end),"%lld",static_cast<long long>(s.forecast_interval_end));

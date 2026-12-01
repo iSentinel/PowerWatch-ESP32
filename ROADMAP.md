@@ -152,7 +152,8 @@
 - [x] Native pinned mbedTLS 3.6.7 memory handshake fixture, seven real TLS scenarios, CI PASS (c548b7d).
 - [ ] Authenticated time source and continuous handshake-time qualification.
 - [x] Offline single-snapshot CSV schema 1, bounded output and independent JSON parity QA (host QA).
-- [ ] Authenticated Web UI, service configuration, CSV history/transport, diagnosis.
+- [x] Offline resource diagnostics: consistent freshness, largest-block share and Ukrainian dashboard sample age (host QA).
+- [ ] Authenticated Web UI, service configuration, CSV history/transport, live resource collection.
 
 ## 0.8.0 — Optional integrations and board profiles
 - [ ] Home Assistant, ESP-NOW, independently qualified 8 MiB PSRAM boards.

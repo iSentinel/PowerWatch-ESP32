@@ -1,6 +1,7 @@
 #pragma once
 #include "device_status.hpp"
 #include "clock_policy.hpp"
+#include "resource_diagnostics.hpp"
 
 namespace powerwatch::management::detail {
 inline const char* supply(Supply s) {
@@ -37,9 +38,8 @@ inline const char* slot(schedule::Slot s) {
     default:return "unknown";
     }
 }
-inline bool valid_resources(const ResourceSnapshot& r) {
-    return r.available && r.internal_min<=r.internal_free &&
-        r.internal_largest<=r.internal_free;
+inline bool valid_resources(const ResourceSnapshot& r,std::uint64_t now) {
+    return resource_diagnostics(r,now).available;
 }
 inline schedule::Slot forecast_slot(const DeviceStatus& s) {
     if(s.forecast_mode!=schedule::Mode::scheduled) return schedule::Slot::unknown;

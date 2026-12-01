@@ -504,6 +504,15 @@ def main():
                 "tests/device_status_test.cpp", "-o", str(status),
             ], cwd=ROOT, check=True)
             subprocess.run([str(status)], check=True)
+            resources = pathlib.Path(directory) / "resource_diagnostics_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "tests/resource_diagnostics_test.cpp", "-o", str(resources),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(resources)], check=True)
             subprocess.run(["python3","tests/status_json_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/status_csv_test.py",

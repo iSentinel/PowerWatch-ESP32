@@ -13,8 +13,8 @@ void voltage(std::uint16_t v,char (&out)[8]) {
     if(v<=4000) std::snprintf(out,sizeof(out),"%u.%u",
         static_cast<unsigned>(v/10),static_cast<unsigned>(v%10));
 }
-void memory(const ResourceSnapshot& r,char (&out)[4][16]) {
-    if(!valid_resources(r)) return;
+void memory(const ResourceSnapshot& r,std::uint64_t now,char (&out)[4][16]) {
+    if(!valid_resources(r,now)) return;
     const std::uint32_t counts[]{r.internal_free,r.internal_min,
         r.internal_largest,r.psram_free};
     for(unsigned i=0;i<4;++i)
@@ -26,7 +26,7 @@ std::size_t status_csv(const DeviceStatus& s,char* out,std::size_t cap) {
     out[0]=0;
     char volts[3][8]{},resources[4][16]{},end[24]{};
     for(unsigned i=0;i<3;++i) voltage(s.network?s.voltage[i]:no_voltage,volts[i]);
-    memory(s.resources,resources);
+    memory(s.resources,s.uptime_ms,resources);
     if(detail::valid_interval_end(s))
         std::snprintf(end,sizeof(end),"%lld",static_cast<long long>(s.forecast_interval_end));
     const auto n=std::snprintf(out,cap,
