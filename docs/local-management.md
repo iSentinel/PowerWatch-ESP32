@@ -289,3 +289,23 @@ actual TLS owner must supply the real local time read and independently
 qualified source authorization, revalidate before and during handshake
 and after it, and fail closed on loss of trust. No caller that supplies
 only unauthenticated SNTP plausibility can satisfy this contract.
+
+## Native pinned mbedTLS qualification
+The separate CI job builds native static libraries from the exact
+ESP-IDF v5.5.6 mbedTLS submodule commit
+2b96dd8eebe880f304c69976b3c2fa0c5100cbb6 (3.6.7). It requires
+the actual submodule checkout and rejects a different or modified
+tracked tree. It uses the library's native default configuration,
+not the ESP32 hardware-accelerated port configuration. Two bounded
+in-memory pipes carry TLS 1.2 handshakes; fresh contexts, no session
+cache, no sockets or listener. Temporary synthetic certificates
+exercise required peer verification, same-name unlisted leaf,
+missing certificate, untrusted client/server, incorrect client EKU
+and hostname mismatch. Successful exchanges use the production
+reader extraction API, an independent leaf hash and a synthetic
+QualifiedTime observation; expiry denies reader extraction.
+The private temporary directory is removed on completion, including
+failed tests. No generated keys or native artifacts are published.
+The new CI job must pass before claiming native qualification.
+ESP32 handshake execution, allocator behavior, real trust provisioning,
+revocation and authenticated time remain unqualified.

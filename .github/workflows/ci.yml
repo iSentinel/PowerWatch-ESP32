@@ -73,3 +73,16 @@ jobs:
           grep 'powerwatch::management::mbedtls_reader(' "$work/symbols"
           grep 'workspace$' "$work/symbols" | grep '(anonymous namespace)' || true
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
+
+  native-mbedtls:
+    runs-on: ubuntu-24.04
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Qualify pinned mbedTLS in memory (native host)
+        shell: bash
+        run: |
+          set -e
+          . /opt/esp/idf/export.sh
+          export PYTHONDONTWRITEBYTECODE=1
+          python3 tests/mbedtls_native_test.py --source "$IDF_PATH/components/mbedtls/mbedtls"

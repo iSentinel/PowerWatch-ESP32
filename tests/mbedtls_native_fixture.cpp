@@ -1,0 +1,167 @@
+#include "mbedtls_reader.hpp"
+#include "mbedtls/ctr_drbg.h"
+#include "mbedtls/entropy.h"
+#include "mbedtls/pk.h"
+#include "mbedtls/version.h"
+#include "mbedtls/x509_crt.h"
+#if defined(MBEDTLS_PSA_CRYPTO_C)
+#include "psa/crypto.h"
+#endif
+#include <algorithm>
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <ctime>
+#include <fstream>
+#include <string>
+
+namespace {
+using namespace powerwatch;
+using namespace powerwatch::management;
+struct Pipe {
+    std::array<unsigned char,65536> bytes{};
+    std::size_t used=0;
+};
+struct Wire { Pipe& in; Pipe& out; };
+int send(void* context,const unsigned char* data,std::size_t count) {
+    auto& pipe=static_cast<Wire*>(context)->out;
+    if(count>pipe.bytes.size()-pipe.used) return MBEDTLS_ERR_SSL_WANT_WRITE;
+    std::memcpy(pipe.bytes.data()+pipe.used,data,count);
+    pipe.used+=count;
+    return static_cast<int>(count);
+}
+int receive(void* context,unsigned char* data,std::size_t count) {
+    auto& pipe=static_cast<Wire*>(context)->in;
+    if(!pipe.used) return MBEDTLS_ERR_SSL_WANT_READ;
+    count=std::min(count,pipe.used);
+    std::memcpy(data,pipe.bytes.data(),count);
+    pipe.used-=count;
+    std::memmove(pipe.bytes.data(),pipe.bytes.data()+count,pipe.used);
+    return static_cast<int>(count);
+}
+struct Endpoint {
+    mbedtls_entropy_context entropy;
+    mbedtls_ctr_drbg_context random;
+    mbedtls_x509_crt trust,cert;
+    mbedtls_pk_context key;
+    mbedtls_ssl_config config;
+    mbedtls_ssl_context ssl;
+    Endpoint() {
+        mbedtls_entropy_init(&entropy);
+        mbedtls_ctr_drbg_init(&random);
+        mbedtls_x509_crt_init(&trust); mbedtls_x509_crt_init(&cert);
+        mbedtls_pk_init(&key);
+        mbedtls_ssl_config_init(&config); mbedtls_ssl_init(&ssl);
+    }
+    Endpoint(const Endpoint&)=delete;
+    Endpoint& operator=(const Endpoint&)=delete;
+    ~Endpoint() {
+        mbedtls_ssl_free(&ssl); mbedtls_ssl_config_free(&config);
+        mbedtls_pk_free(&key);
+        mbedtls_x509_crt_free(&cert); mbedtls_x509_crt_free(&trust);
+        mbedtls_ctr_drbg_free(&random); mbedtls_entropy_free(&entropy);
+    }
+    void configure(int role,const std::string& ca,const std::string& credential,
+                   Wire& wire,const char* hostname) {
+        assert(mbedtls_ctr_drbg_seed(&random,mbedtls_entropy_func,&entropy,
+            nullptr,0)==0);
+        assert(mbedtls_x509_crt_parse_file(&trust,ca.c_str())==0);
+        assert(mbedtls_ssl_config_defaults(&config,role,MBEDTLS_SSL_TRANSPORT_STREAM,
+            MBEDTLS_SSL_PRESET_DEFAULT)==0);
+        mbedtls_ssl_conf_rng(&config,mbedtls_ctr_drbg_random,&random);
+        mbedtls_ssl_conf_authmode(&config,MBEDTLS_SSL_VERIFY_REQUIRED);
+        mbedtls_ssl_conf_ca_chain(&config,&trust,nullptr);
+        mbedtls_ssl_conf_min_tls_version(&config,MBEDTLS_SSL_VERSION_TLS1_2);
+        mbedtls_ssl_conf_max_tls_version(&config,MBEDTLS_SSL_VERSION_TLS1_2);
+#if defined(MBEDTLS_SSL_SESSION_TICKETS) && defined(MBEDTLS_SSL_CLI_C)
+        if(role==MBEDTLS_SSL_IS_CLIENT)
+            mbedtls_ssl_conf_session_tickets(&config,MBEDTLS_SSL_SESSION_TICKETS_DISABLED);
+#endif
+        if(!credential.empty()) {
+            assert(mbedtls_x509_crt_parse_file(&cert,(credential+".pem").c_str())==0);
+            assert(mbedtls_pk_parse_keyfile(&key,(credential+".key").c_str(),nullptr,
+                mbedtls_ctr_drbg_random,&random)==0);
+            assert(mbedtls_ssl_conf_own_cert(&config,&cert,&key)==0);
+        }
+        assert(mbedtls_ssl_setup(&ssl,&config)==0);
+        if(hostname) assert(mbedtls_ssl_set_hostname(&ssl,hostname)==0);
+        mbedtls_ssl_set_bio(&ssl,&wire,send,receive,nullptr);
+    }
+};
+bool handshake(Endpoint& client,Endpoint& server) {
+    bool a=false,b=false;
+    for(unsigned i=0;i<128;++i) {
+        for(auto entry:{std::pair<Endpoint*,bool*>{&client,&a},{&server,&b}}) {
+            if(*entry.second) continue;
+            const auto rc=mbedtls_ssl_handshake(&entry.first->ssl);
+            if(!rc) *entry.second=true;
+            else if(rc!=MBEDTLS_ERR_SSL_WANT_READ && rc!=MBEDTLS_ERR_SSL_WANT_WRITE)
+                return false;
+        }
+        if(a && b) return true;
+    }
+    assert(false && "memory handshake did not converge");
+    return false;
+}
+ReaderPin pin_from(const std::string& folder) {
+    ReaderPin pin{};
+    pin.principal=3; pin.policy_revision=7;
+    std::ifstream f(folder+"/reader.sha256",std::ios::binary);
+    f.read(reinterpret_cast<char*>(pin.leaf.data()),pin.leaf.size());
+    assert(f.gcount()==static_cast<std::streamsize>(pin.leaf.size()));
+    assert(f.peek()==std::char_traits<char>::eof());
+    return pin;
+}
+void scenario(const std::string& folder,const char* credential,const char* host,
+              bool wrong_trust,bool expect_tls,bool expect_role) {
+    Pipe a,b;
+    Wire client_wire{a,b},server_wire{b,a};
+    Endpoint client,server;
+    server.configure(MBEDTLS_SSL_IS_SERVER,folder+"/fixture-ca.pem",
+        folder+"/server",server_wire,nullptr);
+    client.configure(MBEDTLS_SSL_IS_CLIENT,
+        folder+(wrong_trust?"/other-ca.pem":"/fixture-ca.pem"),
+        credential?folder+"/"+credential:"",client_wire,host);
+    const bool completed=handshake(client,server);
+    assert(completed==expect_tls);
+    if(!completed) return;
+    assert(mbedtls_ssl_get_verify_result(&client.ssl)==0);
+    assert(mbedtls_ssl_get_verify_result(&server.ssl)==0);
+    const auto pin=pin_from(folder);
+    constexpr TimeAuthority authority{1,1};
+    // Synthetic fixture authority; real system clock for X.509 verification.
+    TimeCheck now{authority,{static_cast<std::int64_t>(std::time(nullptr)),1000},true};
+    QualifiedTime clock(authority);
+    assert(clock.observe({authority,1,now.local,100,true},now));
+    constexpr TlsAdmission admitted{9,true,true,true,true};
+    const auto role=mbedtls_reader(&server.ssl,admitted,pin,clock,now);
+    assert(role.reader_role==expect_role && role.tls_verified==expect_role);
+    if(expect_role) {
+        assert(role.connection==9 && role.principal==3 && role.policy_revision==7);
+        now.local.monotonic_ms+=QualifiedTime::max_age_ms;
+        now.local.epoch+=QualifiedTime::max_age_ms/1000;
+        assert(!mbedtls_reader(&server.ssl,admitted,pin,clock,now).reader_role);
+        constexpr unsigned char payload[]{'o','k'};
+        unsigned char received[sizeof(payload)]{};
+        assert(mbedtls_ssl_write(&client.ssl,payload,sizeof(payload))==2);
+        assert(mbedtls_ssl_read(&server.ssl,received,sizeof(received))==2);
+        assert(std::memcmp(payload,received,sizeof(payload))==0);
+    }
+}
+}
+int main(int argc,char** argv) {
+    assert(argc==2);
+#if defined(MBEDTLS_PSA_CRYPTO_C)
+    assert(psa_crypto_init()==PSA_SUCCESS);
+#endif
+    const std::string folder=argv[1];
+    scenario(folder,"reader","powerwatch.invalid",false,true,true);
+    scenario(folder,"unlisted","powerwatch.invalid",false,true,false);
+    scenario(folder,nullptr,"powerwatch.invalid",false,false,false);
+    scenario(folder,"untrusted","powerwatch.invalid",false,false,false);
+    scenario(folder,"wrong","powerwatch.invalid",false,false,false);
+    scenario(folder,"reader","wrong.invalid",false,false,false);
+    scenario(folder,"reader","powerwatch.invalid",true,false,false);
+    std::printf("Native mbedTLS %s: PASS (7 memory handshake cases, reader pin and expiry)\n",
+                MBEDTLS_VERSION_STRING);
+}

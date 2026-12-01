@@ -147,8 +147,9 @@
 - [x] Shared static workspace limit, host ABI regression and target ELF size 9088 bytes (f8edac6).
 - [x] Exclusive one-connection workspace, fresh request lifetime, persistent snapshot and close-failure latch, target CI PASS (0020a52).
 - [x] mbedTLS reader-evidence extraction and exact pinned leaf authorization, SDK mock/real SHA256 fixtures, target CI PASS (7420ef6).
-- [x] Boot-local qualified time admission from independently verified source evidence, source/revision binding, replay, expiry and rollback policy (host QA).
-- [x] Require a fresh QualifiedTime lease at reader-evidence extraction instead of a standalone trusted-time Boolean (host QA).
+- [x] Boot-local qualified time admission from independently verified source evidence, source/revision binding, replay, expiry and rollback policy, CI PASS (7cf5b4b).
+- [x] Require a fresh QualifiedTime lease at reader-evidence extraction instead of a standalone trusted-time Boolean, target CI PASS (aa11644).
+- [ ] Native pinned mbedTLS memory handshake fixture (implemented, CI pending).
 - [ ] Authenticated time source and continuous handshake-time qualification.
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
