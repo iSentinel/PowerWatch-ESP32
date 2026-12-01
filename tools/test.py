@@ -525,6 +525,16 @@ def main():
             subprocess.run([str(snapshot)], check=True, timeout=20)
             subprocess.run(["python3","tests/read_response_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            session = pathlib.Path(directory) / "read_session_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "components/local_management/read_session.cpp",
+                "tests/read_session_test.cpp", "-o", str(session),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(session)], check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

@@ -86,3 +86,24 @@ TLS, peer admission, per-connection ownership, write deadlines and
 gate revalidation before sending. This code does not implement these.
 The capture TTL is checked at preparation, not during eventual send.
 No socket or network listener is opened by fixtures.
+
+## Connection authorization lifecycle
+The initial qualification candidate is mutually authenticated TLS with
+an independently verified client certificate mapped to an explicitly
+authorized reader principal. This avoids introducing a password
+database or bearer session before credential provisioning is designed.
+It is not a final product authentication decision. The TLS adapter
+must verify the certificate chain, identity, validity, intended usage,
+revocation policy and role; local peer checks must use actual socket
+and interface information, not client-supplied metadata.
+
+ReadSession accepts trusted adapter evidence once, binds nonzero
+connection and principal identities and authorization policy revision,
+and allows one request claim during a provisional five-second
+monotonic lifetime. A second claim, changed binding, lost admission,
+expiry or clock rollback permanently closes the instance. Revalidation
+is required before each response write. The caller owns a single
+connection and serializes access to the session. No TLS verification,
+cryptographic credential, principal registry, random session ID,
+listener or actual network activity is implemented. A session cannot
+be treated as proof that the external evidence was honestly obtained.
