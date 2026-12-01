@@ -36,3 +36,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46521926656
 - No actual Telegram traffic, credentials, device activation or physical qualification. Boot reconciliation, immutable bot identity binding, secret-log qualification, actual SDK parser tests and hard deadline remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46522943389
+
+## Bot scope, private profile and boot recovery proposal
+- 6080a78, 8a5b9d86680ed719ac63f669a60ce162aed01031, 7ef5558: all three CI jobs PASS.
+- 8a5b9d86680ed719ac63f669a60ce162aed01031, run 46565482217: diagnostic artifact independently verified, application 1104784 bytes; SHA256 af3f2ad6f74c6d87c4f048152491e2184c93ed8727015cbb970682664b35d78d. Verification scratch removed.
+- 72c195a: bot-scoped 72-byte delivery record v3, immutable token, full host/cJSON QA PASS; 72 corruption checks.
+- 4fd6e6e: 160-byte Telegram profile, Python/C++ fixture, read-only NVS and combined offline provisioning host QA PASS. Actual SDK fixture/target CI pending at publication.
+- c4d3063: reviewed boot rebind proposal, full host QA PASS, no NVS application.
+- No real credentials, network requests, flash, initialization or recovery writes. Bot identity verification and permissions, approved commit/readback, physical NVS/TLS and dedicated task remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46565482217
