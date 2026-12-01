@@ -169,3 +169,5 @@ Telegram startup now loads durable scope first, waits full persisted cooldown, t
 DeliveryNvs now acquires an atomic exclusive instance lease on first admitted operation and holds it through destruction, including locked maintenance instances. Contending instances fail before SDK access. Same-instance serialization and other direct SDK writers remain caller obligations. Host QA; target CI pending.
 
 8e9b4a6 and 5918e8b target CI PASS. Actual TelegramRuntime/NVS/POST adapters now exercised together against mocked SDK and pinned cJSON: cooldown, ordered preflight, committed pending, dedup, 429 and failures. No real requests or physical NVS. Next coordinate outbound transport workers and qualify graphics independently.
+
+5918e8b artifact verified; scratch removed. 15de835 exclusive storage and 15f5a97 full runtime mock QA published. Next check target CI and coordinate outbound transport ownership, then graphics. No live activation. Preserve historical QA evidence and backups; remove own scratch.

@@ -74,3 +74,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46568955364
 - Latest target CI pending at collection. No real requests, flash, NVS writes or automatic startup. Caller-exclusive maintenance/transport ownership, physical stack/TLS/time qualification, full runtime fault injection and continuous permissions remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46570475032
+
+## Exclusive storage and end-to-end runtime
+- df066d5, 8e9b4a6 and 5918e8bca9405433de8f553451d298955afc045a: target CI PASS.
+- 5918e8bca9405433de8f553451d298955afc045a, run 46572529186: diagnostic artifact independently verified, application 1110240 bytes; SHA256 969f7623a3462140491d9b6da4077e94bc959e967f9b0e8618b4f9b43e5d10d4. Verification scratch removed.
+- 15de835: exclusive DeliveryNvs lease; competing maintenance/read and cross-thread access denied before SDK I/O. Both host regression suites PASS after correcting a shadowed test context.
+- 15f5a97: actual TelegramRuntime, NVS and POST adapters with pinned cJSON and mocked SDK; end-to-end host QA PASS.
+- New target CI pending at collection. Shared outbound transport arbitration, physical NVS/TLS/FreeRTOS qualification and live admission remain open. No real traffic, flash or maintenance writes.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46572529186
