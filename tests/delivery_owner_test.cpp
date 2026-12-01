@@ -29,7 +29,32 @@ Store initial() {
     return store;
 }
 
+void test_preflight_limit() {
+    auto store=initial();
+    DeliveryOwner<Store> owner(store);
+    assert(owner.load(0) && owner.preflight_ready(0));
+    assert(owner.preflight_rate_limit(120,1));
+    assert(!owner.preflight_ready(120000) && owner.preflight_ready(120001));
+    DeliveryState state{};
+    assert(decode_delivery(store.bytes,state) && state.cooldown_seconds==120 &&
+           state.rate_failures==1 && !state.attempt && !state.acknowledged);
+    DeliveryOwner<Store> restarted(store);
+    assert(restarted.load(10));
+    assert(!restarted.preflight_ready(120009) && restarted.preflight_ready(120010));
+    assert(restarted.preflight_rate_limit(1,120010));
+    assert(restarted.preflight_ready(180010));
+    assert(restarted.preflight_rate_limit(1,180010) && restarted.locked());
+    DeliveryOwner<Store> latched(store);
+    assert(!latched.load(0));
+    auto broken=initial();
+    DeliveryOwner<Store> failed(broken);
+    assert(failed.load(0));
+    broken.writable=false;
+    assert(!failed.preflight_rate_limit(60,0) && failed.locked());
+    std::puts("Telegram startup cooldown: PASS (persist, restart, latch, failure)");
+}
 int main() {
+    test_preflight_limit();
     using A=DeliveryAction;
     MessageContext c{};
     c.admitted=true; c.observation_fresh=true;

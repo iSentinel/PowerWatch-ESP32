@@ -24,7 +24,8 @@ struct Driver {
     bool configure() {
         TelegramProfile p;
         return live(nullptr) && load_telegram_profile(true,meter,p) &&
-               runtime.configure_profile(p,boot,true,live,nullptr,cancel);
+               runtime.prepare_profile(p,boot,true,
+                   static_cast<std::uint64_t>(esp_timer_get_time()/1000));
     }
     ChainResult step() {
         return runtime.step(bound_shelly_snapshot(),live,nullptr,cancel);

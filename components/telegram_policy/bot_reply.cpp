@@ -158,6 +158,16 @@ bool verify_channel_member(std::string_view body,int status,
         static_cast<std::uint64_t>(id)==expected;
 }
 
+std::uint64_t preflight_retry_after(std::string_view body,int status,
+                                    bool authenticated_complete) {
+    if (!authenticated_complete || status!=429 ||
+        !bounded(body) || !canonical_numbers(body)) return 0;
+    auto root=parse_reply(body);
+    if (!root || !cJSON_IsFalse(field(root.get(),"ok"))) return 0;
+    const auto reply=failure(root.get(),status);
+    return reply.outcome==RetryResult::rate_limited?reply.retry_seconds:0;
+}
+
 BotReply decode_bot_reply(std::string_view body,int status,bool authenticated_complete,
                           const DeliveryState& pending) {
     if (!authenticated_complete||!delivery_valid(pending)||

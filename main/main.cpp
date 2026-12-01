@@ -164,8 +164,7 @@ extern "C" void app_main() {
     powerwatch::TelegramProfile telegram_profile;
     const bool profile_loaded=powerwatch::load_telegram_profile(false,{},telegram_profile);
     powerwatch::TelegramRuntime telegram(false);
-    const bool configured=telegram.configure_profile(telegram_profile,1,false,
-                                                       nullptr,nullptr,cancel_post);
+    const bool configured=telegram.prepare_profile(telegram_profile,1,false,0);
     const auto idle=telegram.step({}, nullptr,nullptr,cancel_post);
     const auto denied_post=powerwatch::bot_post({}, {}, nullptr,0,false,false,cancel_post);
     const auto denied_worker=powerwatch::start_telegram_worker({},0,false,nullptr);

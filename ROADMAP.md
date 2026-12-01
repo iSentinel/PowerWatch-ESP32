@@ -97,6 +97,7 @@
 - [x] Read-only getMe/getChatMember request builders, channel administrator permission decoder (host and target CI PASS, ce1fa7b).
 - [x] One-shot ordered getMe/member preflight required by explicit runtime configuration (host/mock and target CI PASS, 5c12f0e).
 - [x] Separate explicit FreeRTOS Telegram worker, boot-lifetime reservation, lifecycle and disabled smoke (host QA).
+- [x] Validate durable scope/cooldown before preflight; persist authenticated read-only 429 and latch worker (host QA).
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

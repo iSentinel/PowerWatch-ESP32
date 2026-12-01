@@ -27,6 +27,23 @@ public:
                state_.chat_id==chat && state_.bot_id==bot;
     }
 
+    // Read-only startup requests share the persisted delivery cooldown.
+    bool preflight_ready(std::uint64_t now) {
+        return loaded_ && !locked_ && !active_ && advance(now) && now>=due_;
+    }
+
+    bool preflight_rate_limit(std::uint64_t seconds,std::uint64_t now) {
+        if (!loaded_ || locked_ || active_ || !advance(now) || now<due_ ||
+            !seconds || seconds>std::numeric_limits<std::uint32_t>::max())
+            return fail();
+        auto next=state_;
+        next.cooldown_seconds=static_cast<std::uint32_t>(seconds>60?seconds:60);
+        ++next.rate_failures;
+        if (!delay(now,next.cooldown_seconds) || !persist(next)) return false;
+        if (next.rate_failures>=3) locked_=true;
+        return true;
+    }
+
     DeliveryPlan prepare(MessageContext context,std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
         if (!loaded_ || locked_ || active_ || !advance(now)) return {DeliveryAction::reconcile,state_};
         auto plan=plan_delivery(state_,context,boot,chat);

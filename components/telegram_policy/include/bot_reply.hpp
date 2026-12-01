@@ -14,6 +14,10 @@ bool verify_bot_identity(std::string_view body,int status,
 bool verify_channel_member(std::string_view body,int status,
                            bool authenticated_complete,std::uint64_t expected);
 
+// Read-only request rejection; zero means not a qualified 429.
+std::uint64_t preflight_retry_after(std::string_view body,int status,
+                                    bool authenticated_complete);
+
 struct BotReply {
     RetryResult outcome = RetryResult::uncertain;
     std::int64_t chat = 0, message = 0;

@@ -74,8 +74,19 @@ void preflight() {
     }
     std::puts("Telegram preflight: PASS (ordered identity/rights, exact request, failure short circuit)");
 }
+void startup_rate_limit() {
+    constexpr auto rate=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
+    assert(preflight_retry_after(rate,429,true)==120);
+    assert(!preflight_retry_after(rate,429,false));
+    assert(!preflight_retry_after(rate,200,true));
+    assert(!preflight_retry_after(
+        R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120.000000000000001}})",429,true));
+    assert(!preflight_retry_after(
+        R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":0}})",429,true));
+    std::puts("Telegram preflight 429 decoder: PASS (5 assertions)");
+}
 int main() {
-    identity(); member(); preflight();
+    identity(); member(); preflight(); startup_rate_limit();
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-1001234567890LL; s.boot_id=7;
     s.attempt=1; s.pending=MessageIntent::create; s.pending_sequence=1;

@@ -161,3 +161,5 @@ Ordered read-only bot preflight now mandatory for explicit TelegramRuntime confi
 7d63944 diagnostic artifact verified, scratch removed. ce1fa7b and 5c12f0e read-only channel rights and mandatory ordered preflight published, host QA PASS. Next verify target CI and design exclusive Telegram worker/admission lifecycle; preflight cooldown and live qualification remain open. No real API calls.
 
 72dcab5 and preflight CI PASS. Dedicated Telegram worker with one boot-lifetime reservation, caller-qualified live gate, 12 KiB provisional stack and 250 ms cadence. Host lifecycle QA and denied linked smoke; target CI pending. No automatic invocation, external gate or maintenance coordination implemented. Stop is cooperative; SDK calls may block.
+
+Telegram startup now loads durable scope first, waits full persisted cooldown, then checks identity/rights before delivery. Authenticated preflight 429 updates existing cooldown/rate budget without changing attempt or message identity; current worker locks. Host owner/cJSON QA, target CI pending. No automatic live startup or rebind; a failed cooldown write still needs operator reconciliation.

@@ -33,6 +33,14 @@ public:
         return true;
     }
 
+    bool preflight_ready(std::uint64_t now) {
+        return configured_ && !locked_ && owner_.preflight_ready(now);
+    }
+    bool preflight_rate_limit(std::uint64_t seconds,std::uint64_t now) {
+        return configured_ && !locked_ && owner_.preflight_rate_limit(seconds,now);
+    }
+    bool locked() const { return locked_ || owner_.locked(); }
+
     template<class Driver>
     ChainResult step(Driver& driver,BoundMeasurement sample,
                      std::uint64_t now,bool admitted) {

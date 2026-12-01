@@ -291,3 +291,17 @@ permanent for the boot and cancellation is cooperative. Runtime
 destruction clears its token before the task self-deletes.
 The caller must exclude maintenance and other transport owners.
 No automatic startup, real qualification callback, or physical QA.
+
+## Durable startup cooldown
+Runtime preparation now validates and loads the durable record before
+preflight. It waits for the full stored cooldown on every load. Pending,
+latched or wrong-scope records cannot start preflight. A verified
+read-only 429 updates the same durable cooldown and consecutive rate
+budget without allocating a delivery attempt or changing message ID.
+The current worker then terminates locked, even after a successful
+cooldown write. A third rejection prevents future loads; successful
+delivery resets the budget, not read-only checks. If persistence fails,
+the current owner locks but durability of the new delay is uncertain.
+No automatic retry or reboot recovery is authorized. The worker's
+running phase includes the startup wait and preflight; it is not proof
+of live publishing. Hardware verification remains pending.
