@@ -136,6 +136,7 @@
 - [x] Offline Ukrainian read-only HTML dashboard, bounded streaming and independent parser QA, target CI PASS (d143fd2).
 - [x] Offline exact GET route allowlist and explicit disabled/local/secure/authenticated admission policy, target CI PASS (8ee867f).
 - [x] Bounded nonblocking diagnostic snapshot handoff, expiry and concurrent reader QA.
+- [x] Offline bounded HTTP response preparation, fresh snapshot admission, exact Content-Length and restrictive headers (host QA).
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

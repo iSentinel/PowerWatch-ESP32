@@ -68,3 +68,21 @@ must be retried by the owner; readers still enforce the capture TTL.
 No pointers into live configuration or mutable cache are published.
 This is RAM-only, not a boot identity or actual FreeRTOS worker.
 The caller must ensure a valid monotonic clock and handle contention.
+
+## Offline response framing
+A caller-owned 4096-byte body workspace and 768-byte header workspace
+prepare a complete response before any send. Successful routes require
+a fresh coherent snapshot. Admission failures, unavailable snapshots
+and render failures produce empty error bodies. The output is reset
+before preparation, avoiding residual data from earlier responses.
+Headers use exact Content-Length, Connection: close, no-store,
+nosniff, DENY, no-referrer and restrictive CSP (inline style is needed
+by the static dashboard). No external content, cookie, redirect or
+transfer encoding is produced. Unsupported methods include Allow: GET.
+An unauthenticated 401 route plan maps to 403 at this temporary framing
+boundary because no authentication scheme/challenge is selected.
+The future listener must define actual authentication, request parsing,
+TLS, peer admission, per-connection ownership, write deadlines and
+gate revalidation before sending. This code does not implement these.
+The capture TTL is checked at preparation, not during eventual send.
+No socket or network listener is opened by fixtures.

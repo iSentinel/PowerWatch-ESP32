@@ -523,6 +523,8 @@ def main():
                 "tests/status_snapshot_test.cpp", "-o", str(snapshot),
             ], cwd=ROOT, check=True)
             subprocess.run([str(snapshot)], check=True, timeout=20)
+            subprocess.run(["python3","tests/read_response_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

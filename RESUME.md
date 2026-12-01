@@ -249,3 +249,5 @@ d143fd2 offline Ukrainian HTML published. Added pure read_route/read_body for ex
 0841e0c diagnostic artifact independently verified; scratch removed. d143fd2 offline HTML and 8ee867f read-route policy published; full host QA PASS. Next confirm target CI, bounded local management snapshot ownership and secure response framing design; live listener and actual authentication remain unqualified. No prior blocked operation retried.
 
 b6f4f1c/d143fd2/8ee867f CI PASS. Added nonblocking StatusSnapshot single-publisher/multiple-reader copy with 1s capture TTL, explicit invalidation, rollback latch and concurrent host QA. No worker/server wiring.
+
+fd97382 snapshot handoff published. Offline ReadResponse uses caller-owned 4096-byte body/768-byte header buffers, exact Content-Length, no-store/CSP and empty error responses; unauthenticated 401 plan maps to 403 until auth scheme qualified. Fresh snapshot required, otherwise 503. Full host QA pending target CI. No listener/auth/actual network.
