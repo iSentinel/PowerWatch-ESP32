@@ -56,3 +56,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46565482217
 - New target CI must be checked separately. No live credentials, getMe calls, flash or NVS maintenance performed. Real identity/permissions, qualified admission, exclusive worker lifecycle and physical power-loss testing remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46567881286
+
+## Read-only preflight
+- bc41c83, d5e8eb4, 4758835 and 7d6394481018df537938ad854419e5ec6cfc7581: CI PASS.
+- 7d6394481018df537938ad854419e5ec6cfc7581, run 46568955364: diagnostic artifact independently verified, application 1106032 bytes, SHA256 c3d06c5520fb8b174d772c4ecbe0a8d4b1b54880598a2d2432896a337913c450. Scratch removed.
+- ce1fa7b: read-only request allowlist/builders and channel member permission decoder; both host regression suites PASS.
+- 5c12f0e: ordered identity/member preflight, one-shot explicit runtime configuration, fixed endpoint mock checks and cJSON exchange fixtures; both host suites PASS.
+- No actual Telegram requests, real credentials, flash or maintenance writes. Latest target CI must be confirmed separately. Startup rights snapshot only; preflight cooldown across reboot, physical TLS/time qualification, exclusive worker and actual authorization remain open.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46568955364

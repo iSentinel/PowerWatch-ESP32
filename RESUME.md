@@ -157,3 +157,5 @@ getMe identity response verifier added using bounded SDK cJSON parser, strict ca
 7d63944 and preceding five CI PASS. Read-only identity/member requests and strict channel permission decoder host QA. No live API calls or permission changes. Next bind both responses to a one-shot admission exchange.
 
 Ordered read-only bot preflight now mandatory for explicit TelegramRuntime configure_profile, same token, one attempt per runtime, live gate checked around requests, no delivery configuration on failed identity/rights. Mock SDK and cJSON host QA; no live requests. Rights snapshot only, no periodic requalification or durable preflight cooldown; no automatic startup.
+
+7d63944 diagnostic artifact verified, scratch removed. ce1fa7b and 5c12f0e read-only channel rights and mandatory ordered preflight published, host QA PASS. Next verify target CI and design exclusive Telegram worker/admission lifecycle; preflight cooldown and live qualification remain open. No real API calls.
