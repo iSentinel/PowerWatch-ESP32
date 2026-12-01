@@ -29,6 +29,7 @@ public:
     bool submit(MqttEvent event);
     EventRead take(MqttEvent& out);
     void cancel();
+    std::uint64_t generation() const { return generation_; }
     bool rejected() const;
 private:
     static constexpr unsigned slots=capacity+1;

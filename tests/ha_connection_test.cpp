@@ -1,4 +1,5 @@
 #include "ha_qa_smoke.hpp"
+#include "mqtt_dispatch.hpp"
 #include <cassert>
 #include <cstdio>
 using namespace powerwatch::ha;
@@ -164,9 +165,59 @@ void retirement_failures() {
     assert(!partial.owner.next(yes,partial.status,6000,2,partial.ticket,partial.message));
     assert(partial.owner.state()==ConnectionState::cleanup);
 }
+void dispatch_faults() {
+    for(unsigned fault=0;fault<7;++fault) {
+        Fixture f;
+        MqttConfirmation confirmations(1);
+        MqttEvents events(1);
+        MqttDispatch dispatch(f.owner,confirmations,events);
+        assert(!dispatch.next(yes,f.status,1000,f.ticket,f.message));
+        assert(events.submit({1,MqttEventKind::connected,0}));
+        assert(dispatch.pump(yes,1000)==DispatchResult::connected);
+        if(fault==0) {
+            assert(events.submit({1,MqttEventKind::connected,0}));
+            assert(!dispatch.next(yes,f.status,1000,f.ticket,f.message));
+        } else if(fault==1) {
+            assert(events.submit({1,MqttEventKind::published,42}));
+            assert(!dispatch.next(yes,f.status,1000,f.ticket,f.message));
+        } else {
+            assert(dispatch.next(yes,f.status,1000,f.ticket,f.message));
+            if(fault==2) {
+                assert(events.submit({1,MqttEventKind::published,42}));
+                assert(dispatch.pump(yes,1000)==DispatchResult::waiting);
+                assert(!dispatch.bind(yes,1000,-1));
+            }
+            if(fault==3) {
+                assert(!events.submit({1,MqttEventKind::disconnected,0}));
+                assert(!dispatch.bind(yes,1000,42));
+            }
+            if(fault==4) {
+                assert(dispatch.bind(yes,1000,42));
+                assert(events.submit({1,MqttEventKind::published,43}));
+                assert(dispatch.pump(yes,1000)==DispatchResult::rejected);
+            }
+            if(fault==5) assert(dispatch.pump(yes,4000)==DispatchResult::rejected);
+            if(fault==6) {
+                assert(dispatch.bind(yes,1000,42));
+                assert(!dispatch.bind(yes,1000,42));
+            }
+        }
+        assert(f.owner.state()==ConnectionState::cleanup);
+        assert(confirmations.rejected() && events.rejected());
+        assert(!dispatch.next(yes,f.status,1000,f.ticket,f.message));
+        assert(!f.ticket.ordinal && !f.message.topic[0]);
+    }
+    Fixture f;
+    MqttConfirmation wrong(2);
+    MqttEvents events(1);
+    MqttDispatch dispatch(f.owner,wrong,events);
+    assert(dispatch.pump(yes,1000)==DispatchResult::rejected);
+    assert(f.owner.state()==ConnectionState::cleanup);
+}
 }
 int main() {
     reconnect(); admission(); failures(); periodic(); periodic_failures();
+    dispatch_faults();
     retirement(); retirement_failures();
     HaQaWorkspace workspace{};
     assert(offline_ha_smoke(workspace));

@@ -218,3 +218,19 @@ idle; verified client/outbox/callback retirement remains mandatory.
 The shared synthetic smoke exercises IDs 65524 through 65535
 including a complete startup, three measurements and offline.
 This is not a real broker disconnect or LWT implementation.
+
+## Offline event dispatch
+
+MqttDispatch provides a single-owner boundary between the mailbox,
+confirmation mapper and connection model. It requires identical
+nonzero generations and current admission, waits for a connected
+event, issues one message and binds the enqueue result. An early ACK
+remains queued until binding. Duplicate connected, unexpected ACK,
+wrong IDs, failed binding, timeout or a mailbox fault cancel the
+model. The dispatcher consumes at most one event per pump and
+rechecks the fault latch before advancing. The synthetic near-wrap
+smoke now exercises this shared code through twelve publications.
+The dispatcher is not a callback registration or transport driver.
+Its references must remain exclusive until confirmed actual client
+retirement; a concurrent fault can still occur after a check, and
+already-issued external effects cannot be recalled.

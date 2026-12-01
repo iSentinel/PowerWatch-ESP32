@@ -548,6 +548,7 @@ def main():
                 "components/ha_projection/ha_qa_smoke.cpp",
                 "components/ha_projection/mqtt_confirmation.cpp",
                 "components/ha_projection/mqtt_events.cpp",
+                "components/ha_projection/mqtt_dispatch.cpp",
                 "tests/ha_connection_test.cpp", "-o", str(ha_connection),
             ], cwd=ROOT, check=True)
             subprocess.run([str(ha_connection)], check=True)

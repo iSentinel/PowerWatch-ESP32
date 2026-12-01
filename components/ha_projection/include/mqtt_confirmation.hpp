@@ -14,6 +14,7 @@ public:
     bool bind(PublicationTicket ticket,int packet_id);
     bool confirm(std::uint64_t generation,int packet_id,PublicationTicket& out);
     void cancel() { rejected_=true; pending_={}; }
+    std::uint64_t generation() const { return generation_; }
     bool rejected() const { return rejected_; }
     unsigned remaining_ids() const { return max_publications-last_id_; }
     bool exhausted() const { return !remaining_ids() && !pending_.ordinal; }
