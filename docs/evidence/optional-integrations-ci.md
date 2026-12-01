@@ -112,3 +112,8 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46647635301
 - Prior evidence collection failed before SSH session establishment. Access restored at 17:24 on 2026-12-01. No production or physical changes.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46659825950
+
+## ESP-NOW provisional offline wire format
+- b3cd1f9: proposed fixed 40-byte voltage-only record with exact little-endian golden fixture, all 4001 numerical tenths values, explicit missing sentinel, exact size/reserved/version/identity validation and conservative 1-second source snapshot admission.
+- Focused Host QA and full Host regression PASS. No ESP-NOW initialization/send/add-peer/register-receive call sites in application source. New target CI pending at collection.
+- No radio activation, pairing, source authentication, boot admission, replay/freshness receiver, control, real delivery or physical testing. The frame format is provisional and must not be used to drive outage events. Earlier blocked MQTT timing and callback observation changes not retried.

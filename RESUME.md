@@ -373,3 +373,5 @@ b09405d all five CI jobs PASS (46658730439; HA-only job 142682160741). Replaced 
 b2f4f58 all-five CI PASS; default artifact independently verified 1118208 bytes SHA256 8ec1ed4bb1ef4e74767642ffa4d11bd8e0f5a110895094128168a41f95b4ae95; scratch removed. Earlier per-call timing/stricter callback edit blocked, not retried; lone BEFORE_CONNECT limitation remains. No physical MQTT runtime evidence. Continue independent ESP-NOW design/host fixtures, no radio activation.
 
 3fc0f0a MQTT CI evidence published. Added independent espnow_projection, proposed 40-byte voltage-only frame (fixed header, nonzero source/boot/sequence LE64, three LE16 tenths, reserved zero). Exact length and value validation, fresh network-ready DeviceStatus <=1s, golden byte/4001 voltage fixtures. No radio, auth, replay protection, receiver or control. Host QA; target CI pending. Earlier blocked MQTT timing edit not retried.
+
+b3cd1f9 provisional offline ESP-NOW voltage frame published, focused and full Host QA PASS, radio call-site check PASS. Next verify target CI and continue independent peer/boot admission design with no radio activation. MQTT physical runtime and blocked edits remain open.
