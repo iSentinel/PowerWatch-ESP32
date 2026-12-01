@@ -309,3 +309,18 @@ failed tests. No generated keys or native artifacts are published.
 The new CI job must pass before claiming native qualification.
 ESP32 handshake execution, allocator behavior, real trust provisioning,
 revocation and authenticated time remain unqualified.
+
+## Offline diagnostic CSV
+The schema 1 serializer emits a fixed ASCII header and one row
+with CRLF delimiters, bounded by a 768-byte caller buffer.
+The columns are schema, uptime milliseconds, network readiness,
+supply, three voltages in V, Telegram and Healthchecks states,
+four memory byte counts and the separate forecast mode/slot/end UTC.
+Unavailable numeric fields are empty, distinct from measured zero.
+No arbitrary strings, formulas, addresses or credentials are emitted.
+Shared JSON/CSV enum and resource validation keeps the formats
+consistent; invalid forecast slots or epoch bounds suppress the end.
+A failed serialization returns zero and an empty C string.
+This is a single already-projected snapshot, not historical logging,
+a file writer, a MicroSD reader or an HTTP route. Future exports must
+qualify snapshot freshness and actual authorization separately.

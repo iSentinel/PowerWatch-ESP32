@@ -1,0 +1,81 @@
+"""Independent CSV parser and JSON equivalence for offline status snapshots."""
+import argparse
+import csv
+import io
+import json
+import pathlib
+import subprocess
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FIELDS = (
+    "schema", "uptime_ms", "network_ready", "supply", "l1_v", "l2_v", "l3_v",
+    "telegram", "healthchecks", "internal_free_b", "internal_min_b",
+    "internal_largest_b", "psram_free_b", "forecast_mode", "forecast_slot",
+    "forecast_interval_end_utc",
+)
+
+
+def validate(prefix):
+    """Check exact schema, CRLF, numeric/null equivalence and inert cells."""
+    raw = prefix.with_suffix(".csv").read_bytes()
+    assert raw.endswith(b"\r\n") and raw.count(b"\r\n") == 2
+    text = raw.decode("ascii")
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    assert tuple(reader.fieldnames) == FIELDS
+    rows = list(reader)
+    assert len(rows) == 1 and set(rows[0]) == set(FIELDS)
+    row = rows[0]
+    assert all(value is not None and not value.startswith(("=", "+", "-", "@"))
+               for value in row.values())
+    data = json.loads(prefix.with_suffix(".json").read_text())
+    assert int(row["schema"]) == data["schema"]
+    assert int(row["uptime_ms"]) == data["uptime_ms"]
+    assert row["network_ready"] == str(data["network_ready"]).lower()
+    assert row["supply"] == data["measurement"]["state"]
+    for i, name in enumerate(("l1_v", "l2_v", "l3_v")):
+        assert (float(row[name]) if row[name] else None) == data["measurement"]["voltage_v"][i]
+    for name in ("telegram", "healthchecks"):
+        assert row[name] == data["services"][name]
+    for name in ("internal_free", "internal_min", "internal_largest", "psram_free"):
+        expected = data["resources"][name] if data["resources"] else None
+        cell = row[name + "_b"]
+        assert (int(cell) if cell else None) == expected
+    assert row["forecast_mode"] == data["forecast"]["mode"]
+    assert row["forecast_slot"] == data["forecast"]["slot"]
+    end = row["forecast_interval_end_utc"]
+    assert (int(end) if end else None) == data["forecast"]["interval_end_utc"]
+    return row
+
+
+def main():
+    """Build and parse six synthetic exports without persisting artifacts."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cxx", default="g++")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as directory:
+        work = pathlib.Path(directory)
+        exe = work / "fixture"
+        subprocess.run([
+            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            *[f"-Icomponents/{name}/include" for name in (
+                "local_management", "shelly_rpc", "power_core",
+                "network_policy", "energy_schedule")],
+            "components/local_management/status_csv.cpp",
+            "components/local_management/status_json.cpp",
+            "tests/status_csv_fixture.cpp", "-o", str(exe),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(exe), str(work)], check=True)
+        rows = {name: validate(work / name) for name in (
+            "blank", "partial", "maximum", "denied", "invalid_slot", "invalid_time")}
+        assert rows["partial"]["l2_v"] == "0.0" and not rows["partial"]["l3_v"]
+        assert rows["maximum"]["uptime_ms"] == str(2**64-1)
+        assert not rows["denied"]["l1_v"] and not rows["denied"]["internal_free_b"]
+        assert rows["invalid_slot"]["forecast_slot"] == "unknown"
+        assert not rows["invalid_slot"]["forecast_interval_end_utc"]
+        assert not rows["invalid_time"]["forecast_interval_end_utc"]
+    print("Status CSV: PASS (six fixtures, exact fields, JSON parity, no formula cells)")
+
+
+if __name__ == "__main__":
+    main()

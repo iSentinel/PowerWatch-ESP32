@@ -506,6 +506,8 @@ def main():
             subprocess.run([str(status)], check=True)
             subprocess.run(["python3","tests/status_json_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            subprocess.run(["python3","tests/status_csv_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/status_html_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             route = pathlib.Path(directory) / "read_route_test"

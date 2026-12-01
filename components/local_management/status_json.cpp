@@ -1,50 +1,17 @@
 #include "status_json.hpp"
+#include "status_fields.hpp"
 #include <cstdio>
 
 namespace powerwatch::management {
 namespace {
-const char* supply(Supply s) {
-    switch(s) {
-    case Supply::pending:return "pending";
-    case Supply::present:return "present";
-    case Supply::partial:return "partial";
-    case Supply::absent:return "absent";
-    default:return "unknown";
-    }
-}
-const char* service(Service s) {
-    switch(s) {
-    case Service::disabled:return "disabled";
-    case Service::waiting:return "waiting";
-    case Service::running:return "running";
-    case Service::locked:return "locked";
-    case Service::stopped:return "stopped";
-    default:return "unknown";
-    }
-}
-const char* mode(schedule::Mode m) {
-    switch(m) {
-    case schedule::Mode::scheduled:return "scheduled";
-    case schedule::Mode::emergency:return "emergency";
-    default:return "unknown";
-    }
-}
-const char* slot(schedule::Slot s) {
-    switch(s) {
-    case schedule::Slot::scheduled_on:return "planned_on";
-    case schedule::Slot::scheduled_off:return "planned_off";
-    case schedule::Slot::possible_off:return "possible_off";
-    default:return "unknown";
-    }
-}
+using namespace detail;
 void voltage(std::uint16_t v,char (&b)[8]) {
     if(v>4000) { std::snprintf(b,sizeof(b),"null"); return; }
     std::snprintf(b,sizeof(b),"%u.%u",static_cast<unsigned>(v/10),
         static_cast<unsigned>(v%10));
 }
 void memory(const ResourceSnapshot& r,char (&b)[128]) {
-    if(!r.available || r.internal_min>r.internal_free ||
-       r.internal_largest>r.internal_free) {
+    if(!valid_resources(r)) {
         std::snprintf(b,sizeof(b),"null"); return;
     }
     std::snprintf(b,sizeof(b),
@@ -59,10 +26,8 @@ std::size_t status_json(const DeviceStatus& s,char* out,std::size_t cap) {
     char v[3][8]{},r[128]{},end[24]{};
     for(unsigned i=0;i<3;++i) voltage(s.network?s.voltage[i]:no_voltage,v[i]);
     memory(s.resources,r);
-    const auto fs=s.forecast_mode==schedule::Mode::scheduled?
-        s.forecast_slot:schedule::Slot::unknown;
-    if(fs!=schedule::Slot::unknown && s.forecast_interval_end>0 &&
-       s.forecast_interval_end<2145916800)
+    const auto fs=detail::forecast_slot(s);
+    if(detail::valid_interval_end(s))
         std::snprintf(end,sizeof(end),"%lld",static_cast<long long>(s.forecast_interval_end));
     else std::snprintf(end,sizeof(end),"null");
     const auto n=std::snprintf(out,cap,
