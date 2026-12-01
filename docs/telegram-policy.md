@@ -276,3 +276,18 @@ startup snapshot of channel rights, not continuous authorization or
 proof that a particular historical message is editable. Preflight
 429 is not yet persisted across boots. No automatic worker or live
 request is enabled by the disabled boot smoke.
+
+## Explicit Telegram worker
+A separate priority-3 FreeRTOS task owns one runtime, with provisional
+12 KiB stack and 250 ms cadence; the LCD loop never performs its POSTs.
+The boot-lifetime reservation is atomic and never reused, including
+task creation failure. An explicit start supplies meter, boot ID and a
+boot-lifetime thread-safe qualification callback. The callback must
+independently qualify local runtime, time trust and transport and return
+quickly. The adapter checks local STA, subnet, clock plausibility and
+meter binding as well. Wait before preflight when closed; pause new
+delivery on gate loss, latch uncertain results. A stop request is
+permanent for the boot and cancellation is cooperative. Runtime
+destruction clears its token before the task self-deletes.
+The caller must exclude maintenance and other transport owners.
+No automatic startup, real qualification callback, or physical QA.

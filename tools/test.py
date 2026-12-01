@@ -401,6 +401,16 @@ def main():
                 "tests/power_check_runtime_test.cpp", "-o", str(power_runtime),
             ], cwd=ROOT, check=True)
             subprocess.run([str(power_runtime)], check=True)
+            telegram_worker = pathlib.Path(directory) / "telegram_lifecycle_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/telegram_policy/include",
+                "-Icomponents/integration_runtime/include",
+                "tests/telegram_lifecycle_test.cpp", "-o", str(telegram_worker),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(telegram_worker)], check=True)
             hybrid_lcd = pathlib.Path(directory) / "hybrid_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
