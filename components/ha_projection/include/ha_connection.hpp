@@ -1,5 +1,5 @@
 #pragma once
-#include "ha_startup.hpp"
+#include "ha_periodic.hpp"
 #include <algorithm>
 #include <limits>
 #include <optional>
@@ -47,18 +47,32 @@ public:
     bool next(ConnectionAdmission gate,const management::DeviceStatus& status,
               std::uint64_t now,PublicationTicket& ticket,Message& out) {
         ticket={}; out={};
-        if(state_!=ConnectionState::starting) return false;
-        if(!gate.allowed() || !startup_->next(status,now,ticket,out))
-            return cleanup();
+        if(state_!=ConnectionState::starting && state_!=ConnectionState::online)
+            return false;
+        if(!gate.allowed()) return cleanup();
+        if(state_==ConnectionState::online) {
+            const bool issued=periodic_->next(status,now,ticket,out);
+            if(periodic_->rejected()) return cleanup();
+            return issued;
+        }
+        if(!startup_->next(status,now,ticket,out)) return cleanup();
         return true;
     }
     bool acknowledge(ConnectionAdmission gate,PublicationTicket ticket,
                      std::uint64_t now,bool confirmed) {
-        if(state_!=ConnectionState::starting) return false;
-        if(!gate.allowed() || !startup_->acknowledge(ticket,now,confirmed))
-            return cleanup();
-        if(startup_->state()==StartupState::complete)
+        if(state_!=ConnectionState::starting && state_!=ConnectionState::online)
+            return false;
+        if(!gate.allowed()) return cleanup();
+        if(state_==ConnectionState::online)
+            return periodic_->acknowledge(ticket,now,confirmed) || cleanup();
+        if(!startup_->acknowledge(ticket,now,confirmed)) return cleanup();
+        if(startup_->state()==StartupState::complete) {
+            periodic_.emplace();
+            if(!periodic_->begin({id_.data(),id_.size()},generation_,now))
+                return cleanup();
+            startup_.reset();
             state_=ConnectionState::online;
+        }
         return true;
     }
     bool poll(ConnectionAdmission gate,std::uint64_t now) {
@@ -66,6 +80,8 @@ public:
             return false;
         if(!gate.allowed()) return cleanup();
         if(state_==ConnectionState::starting && !startup_->poll(now))
+            return cleanup();
+        if(state_==ConnectionState::online && !periodic_->poll(now))
             return cleanup();
         return true;
     }
@@ -78,6 +94,7 @@ public:
     bool retired(bool confirmed) {
         if(state_!=ConnectionState::cleanup) return false;
         startup_.reset();
+        periodic_.reset();
         state_=confirmed?ConnectionState::idle:ConnectionState::locked;
         return confirmed;
     }
@@ -86,11 +103,13 @@ public:
 private:
     bool cleanup() {
         if(startup_) startup_->cancel();
+        if(periodic_) periodic_->cancel();
         state_=ConnectionState::cleanup;
         return false;
     }
     std::array<char,16> id_{};
     std::optional<StartupTransaction> startup_{};
+    std::optional<PeriodicPublication> periodic_{};
     std::uint64_t generation_=0;
     ConnectionState state_=ConnectionState::unconfigured;
 };

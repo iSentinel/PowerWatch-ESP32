@@ -75,8 +75,56 @@ void failures() {
     assert(online.owner.state()==ConnectionState::cleanup);
     assert(online.owner.retired(true));
 }
+void start_online(Fixture& f) {
+    for(unsigned i=0;i<startup_items;++i) assert(f.next() && f.ack());
+    assert(f.owner.state()==ConnectionState::online);
+}
+void periodic() {
+    Fixture f; start_online(f);
+    assert(!f.owner.next(yes,f.status,5999,f.ticket,f.message));
+    assert(f.owner.state()==ConnectionState::online);
+    f.status.uptime_ms=6000;
+    f.status.voltage={2302,0,no_voltage};
+    const char* expected[]={"230.2","0.0","None"};
+    for(unsigned i=0;i<3;++i) {
+        assert(f.owner.next(yes,f.status,6000+i,f.ticket,f.message));
+        assert(f.ticket.connection==1 && f.ticket.ordinal==9+i);
+        assert(std::string_view(f.message.payload.data())==expected[i]);
+        assert(!f.message.retain);
+        assert(f.owner.acknowledge(yes,f.ticket,6000+i,true));
+        f.status.voltage={2222,2222,2222};
+    }
+    assert(!f.owner.next(yes,f.status,11001,f.ticket,f.message));
+    f.status.uptime_ms=11002;
+    assert(f.owner.next(yes,f.status,11002,f.ticket,f.message));
+    assert(f.ticket.ordinal==12);
+    assert(std::string_view(f.message.payload.data())=="222.2");
+    assert(f.owner.acknowledge(yes,f.ticket,11002,true));
+}
+void periodic_failures() {
+    for(unsigned fault=0;fault<6;++fault) {
+        Fixture f; start_online(f);
+        f.status.uptime_ms=6000;
+        if(fault==0) {
+            f.status.uptime_ms=4999;
+            assert(!f.owner.next(yes,f.status,6000,f.ticket,f.message));
+        } else {
+            assert(f.owner.next(yes,f.status,6000,f.ticket,f.message));
+            if(fault==1) assert(!f.owner.poll(yes,7001));
+            if(fault==2) {
+                f.ticket.ordinal=8;
+                assert(!f.owner.acknowledge(yes,f.ticket,6000,true));
+            }
+            if(fault==3) assert(!f.owner.acknowledge(yes,f.ticket,5999,true));
+            if(fault==4) assert(!f.owner.acknowledge(yes,f.ticket,6000,false));
+            if(fault==5) assert(!f.owner.next(yes,f.status,6000,f.ticket,f.message));
+        }
+        assert(f.owner.state()==ConnectionState::cleanup);
+        assert(f.owner.retired(true));
+    }
+}
 }
 int main() {
-    reconnect(); admission(); failures();
-    std::puts("HA connection owner: PASS (fresh generations, stale ACK, lost admission, confirmed retirement, cleanup lock)");
+    reconnect(); admission(); failures(); periodic(); periodic_failures();
+    std::puts("HA connection owner: PASS (fresh generations, stale ACK, lost admission, confirmed retirement, cleanup lock, periodic batches)");
 }

@@ -80,3 +80,20 @@ by the caller, not that measurements are still fresh; ongoing state
 publication and time checks require a later runtime owner. Generation
 uniqueness is only within one lifetime; boot/restart and actual broker
 session/packet-ID binding must be qualified independently.
+
+## Periodic state batches
+
+After confirmed startup, the offline connection owner schedules a
+three-phase batch no earlier than five seconds after the previous
+completion. Each batch freezes a single network-ready diagnostic
+sample. All phase publications and confirmations must occur while
+that sample is at most one second old. An early idle poll issues
+nothing; invalid data when due, a second pending claim, failed or
+wrong confirmation, rollback or expired active sample requires
+cleanup. Ordinals continue after the eight startup items and never
+wrap; each connection has its own generation. On a new connection,
+startup and periodic state begin anew after confirmed retirement.
+The cadence and freshness limits are provisional. No actual timer,
+PUBACK mapping, broker transport, retry or retained cleanup is
+implemented. A caller must poll and enforce the real transport
+deadlines; this does not guarantee end-to-end freshness.

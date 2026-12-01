@@ -544,6 +544,7 @@ def main():
                     "power_core", "shelly_rpc", "energy_schedule")],
                 "components/ha_projection/ha_voltage.cpp",
                 "components/ha_projection/ha_startup.cpp",
+                "components/ha_projection/ha_periodic.cpp",
                 "tests/ha_connection_test.cpp", "-o", str(ha_connection),
             ], cwd=ROOT, check=True)
             subprocess.run([str(ha_connection)], check=True)
