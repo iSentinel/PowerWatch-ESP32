@@ -1,4 +1,5 @@
 #include "espnow_receiver.hpp"
+#include "espnow_smoke.hpp"
 #include <cassert>
 #include <cstdio>
 #include <limits>
@@ -75,6 +76,7 @@ void admission_faults() {
 }
 }
 int main() {
+    assert(offline_voltage_smoke());
     sequence_and_age(); invalid_frames(); admission_faults();
     std::printf("ESP-NOW receiver: PASS (binding, replay, expiry, queue age, revocation; %zu bytes)\n",
                 sizeof(VoltageReceiver));

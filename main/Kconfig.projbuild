@@ -33,4 +33,12 @@ config POWERWATCH_HA_QA
         No broker, network access, credentials or actual publication.
         Keep disabled in release builds.
 
+config POWERWATCH_ESPNOW_QA
+    bool "Compile offline ESP-NOW voltage diagnostic"
+    default n
+    help
+        Synthetic frame and receiver test only.
+        No peer registration, radio activation or transmissions.
+        Keep disabled in release builds.
+
 endmenu

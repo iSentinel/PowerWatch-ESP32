@@ -71,3 +71,13 @@ never a local measurement or a source for power events. No radio,
 credential handling, pairing, persistent replay state or synchronization
 is implemented. Host fixtures cover receipt boundaries, source and
 boot mismatch, sequence gaps, max sequence, gate loss and rollback.
+
+## Target link diagnostic
+
+POWERWATCH_ESPNOW_QA defaults off. The combined opt-in CI build links
+the same synthetic smoke executed by Host QA: fresh three-phase
+projection, duplicate rejection, expiry, next sequence and revocation.
+The default firmware and separate HA-only configuration must exclude
+the diagnostic entry point. No radio APIs are called by this smoke.
+Target compilation does not establish runtime, peer authentication,
+ESP-NOW coexistence, delivery or remote measurement age.

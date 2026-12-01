@@ -543,6 +543,7 @@ def main():
                     "power_core", "shelly_rpc", "energy_schedule")],
                 "components/espnow_projection/espnow_voltage.cpp",
                 "components/espnow_projection/espnow_receiver.cpp",
+                "components/espnow_projection/espnow_smoke.cpp",
                 "tests/espnow_receiver_test.cpp", "-o", str(espnow_receiver),
             ], cwd=ROOT, check=True)
             subprocess.run([str(espnow_receiver)], check=True)

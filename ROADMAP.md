@@ -181,6 +181,7 @@
 - [x] Offline proposed ESP-NOW voltage-only 40-byte wire format, exact bounds, golden byte fixture and freshness projection, CI PASS (b3cd1f9).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility.
 - [x] Offline ESP-NOW single-source receiver, external admission gates, boot-local replay watermark, receipt expiry and terminal revocation (host QA).
+- [ ] ESP-NOW default-off shared target synthetic smoke (implemented, host QA; target link pending).
 - [ ] ESP-NOW authenticated peer/boot admission, replay/freshness policy, qualified radio coexistence and live QA.
 - [ ] Independently qualified 8 MiB PSRAM boards.
 

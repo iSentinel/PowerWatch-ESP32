@@ -377,3 +377,5 @@ b2f4f58 all-five CI PASS; default artifact independently verified 1118208 bytes 
 b3cd1f9 provisional offline ESP-NOW voltage frame published, focused and full Host QA PASS, radio call-site check PASS. Next verify target CI and continue independent peer/boot admission design with no radio activation. MQTT physical runtime and blocked edits remain open.
 
 76f54d3/b3cd1f9 all five CI PASS. Added offline VoltageReceiver fixed nonzero source/boot/peer/revision, four externally qualified gates, strictly increasing sequence (no replay refresh), local receipt queue age <=1s, display expiry at 5s, terminal admission loss/rollback/revoke. No actual peer authentication, secure boot enrollment, persistence or remote measurement-age proof. Host QA; target CI pending. No radio or control.
+
+7c24740 offline ESP-NOW receiver published, Host PASS, receiver 104 bytes. Added shared synthetic frame/receiver smoke with default-off POWERWATCH_ESPNOW_QA and opt-in combined target symbol checks, default and HA-only exclusion. No SDK radio APIs. Host smoke PASS; target CI pending.
