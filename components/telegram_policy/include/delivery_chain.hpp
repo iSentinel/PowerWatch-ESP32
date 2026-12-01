@@ -22,11 +22,11 @@ public:
     DeliveryChain& operator=(const DeliveryChain&)=delete;
 
     bool configure(const IPv4& meter,std::uint64_t boot,std::int64_t chat,
-                   bool opt_in,std::uint64_t now) {
+                   std::uint64_t bot,bool opt_in,std::uint64_t now) {
         constexpr std::int64_t limit=4503599627370495LL;
         if (configured_ || locked_ || !opt_in || !private_target(meter) ||
-            !boot || !chat || chat < -limit || chat>limit) return false;
-        if (!owner_.load(now)) { locked_=true; return false; }
+            !boot || !bot || bot>bot_id_max || !chat || chat < -limit || chat>limit) return false;
+        if (!owner_.load(now) || !owner_.scope_matches(boot,chat,bot)) { locked_=true; return false; }
         meter_=meter; boot_=boot; chat_=chat;
         configured_=true;
         last_=now;

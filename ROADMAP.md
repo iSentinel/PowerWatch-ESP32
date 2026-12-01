@@ -86,8 +86,9 @@
 - [x] Ukrainian three-phase voltage text projection, bound measured evidence and host/target CI PASS (8f14662).
 - [x] Single-caller delivery chain with mock POST, committed pending-state check, change-only edits, 429 and ambiguous-result recovery tests.
 - [x] Manual fixed-endpoint HTTPS POST adapter with mocked SDK and disabled linked smoke (target CI PASS, 628c011).
-- [x] Explicit chunked response framing, bounded decoded-body drain and overflow rejection (mock QA).
-- [x] Explicit single-step Telegram NVS/POST driver bridge, one-shot live gate and response-buffer cleanup (mock QA, target CI pending).
+- [x] Explicit chunked response framing, bounded decoded-body drain and overflow rejection (host and target CI PASS, 6080a78).
+- [x] Explicit single-step Telegram NVS/POST driver bridge, one-shot live gate and response-buffer cleanup (host and target CI PASS, 8a5b9d8).
+- [x] Delivery record v3 bot-ID scope, immutable runtime token and mismatch rejection (host QA).
 - [ ] Physical NVS power-loss qualification, initialization and boot reconciliation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

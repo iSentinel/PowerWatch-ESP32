@@ -137,3 +137,5 @@ Telegram delivery chain host QA: fresh projection -> pending commit -> mock POST
 TelegramRuntime explicit synchronous step wired to NVS owner and BotPostDriver; one attempt per driver, admission rechecked around allocation/POST, heap buffer wiped on destruction. No task, automatic startup, token profile or independently qualified live gate. Host QA and disabled linked smoke; target CI pending.
 
 628c011 diagnostic artifact verified; scratch removed. 6080a78 explicit chunked response and 8a5b9d8 admitted POST runtime bridge published; host QA PASS. Next qualify target CI, bot identity and private configuration, explicit boot reconciliation and dedicated task ownership. No live traffic.
+
+6080a78/8a5b9d8/7ef5558 all CI PASS. Delivery record v3 adds bot ID (72 bytes), same NVS key, older records rejected. Runtime token fixed at configure and wiped on destruction. Scope mismatch locks before POST; token prefix is not independently verified getMe identity. Host QA, target CI pending.

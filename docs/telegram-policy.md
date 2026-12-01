@@ -177,3 +177,15 @@ token loading, automatic boot reconciliation or real admission source
 is supplied. Never call this blocking step on the LCD loop. The target
 boot smoke invokes only an unconfigured disabled owner. Real target
 memory, SDK copies and secret-log behavior remain unqualified.
+
+## Bot scope and record v3
+The delivery envelope extends to 72 bytes, version 3, bot ID at bytes
+60–67 and CRC at 68–71. Existing NVS key remains unchanged; v1/v2 are
+rejected, never migrated automatically. No deployed live records.
+The configured bot ID must match the token's validated numeric prefix
+and the durable record. Boot, chat or bot mismatch prevents loading the
+delivery chain, before any write or request. Runtime owns an immutable
+token copy, clears it on destruction, and accepts no per-step token
+replacement. Prefix validation is not authenticated getMe verification.
+Actual bot identity/permissions, private provisioning, boot recovery,
+NVS power-loss and SDK log qualification remain open.

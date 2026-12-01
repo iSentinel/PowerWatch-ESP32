@@ -13,7 +13,7 @@ int main() {
     c.event_sequence=1;
     c.event={SupplyChange::baseline,MainsState::unknown,MainsState::present,100,false};
     assert(plan_delivery(state,c,1,-123).action==A::reconcile);
-    state.initialized=true; state.chat_id=-123; state.boot_id=1;
+    state.initialized=true; state.bot_id=1; state.chat_id=-123; state.boot_id=1;
     assert(plan_delivery(state,c,2,-123).action==A::reconcile);
     assert(plan_delivery(state,c,1,-124).action==A::reconcile);
     auto p=plan_delivery(state,c,1,-123);

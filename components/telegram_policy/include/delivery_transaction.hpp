@@ -1,5 +1,6 @@
 #pragma once
 #include "message_policy.hpp"
+#include "bot_identity.hpp"
 #include <limits>
 
 namespace powerwatch {
@@ -12,6 +13,7 @@ struct DeliveryState {
     std::uint64_t pending_sequence = 0;
     MessageIntent pending = MessageIntent::none;
     bool initialized = false;
+    std::uint64_t bot_id = 0;
     std::uint32_t cooldown_seconds = 0;
     std::uint8_t rate_failures = 0;
 };
@@ -23,7 +25,8 @@ struct DeliveryPlan {
 };
 
 constexpr bool delivery_valid(const DeliveryState& s) {
-    if (!s.initialized || !s.chat_id || !s.boot_id || s.message_id < 0)
+    if (!s.initialized || !s.chat_id || !s.boot_id || s.message_id < 0 ||
+        !s.bot_id || s.bot_id>bot_id_max)
         return false;
     if (s.rate_failures>3 || (s.rate_failures && s.cooldown_seconds<60) ||
         (s.cooldown_seconds && s.cooldown_seconds<60)) return false;

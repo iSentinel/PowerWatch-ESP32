@@ -17,7 +17,7 @@ int main() {
     assert(v.context.admitted && v.context.observation_fresh);
     assert(v.view()=="Є світло\nНапруга\nL1: 230.4 В\nL2: 228.7 В\nL3: 231.2 В");
     DeliveryState state{};
-    state.initialized=true; state.chat_id=-123; state.boot_id=1;
+    state.initialized=true; state.bot_id=1; state.chat_id=-123; state.boot_id=1;
     const auto plan=plan_delivery(state,v.context,1,-123);
     BotRequest request{};
     assert(plan.action==DeliveryAction::persist_then_send);

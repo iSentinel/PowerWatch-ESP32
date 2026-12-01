@@ -4,7 +4,7 @@
 #include <cstddef>
 
 namespace powerwatch {
-using DeliveryRecord = std::array<std::uint8_t, 64>;
+using DeliveryRecord = std::array<std::uint8_t, 72>;
 
 inline std::uint32_t delivery_crc(const std::uint8_t* p, std::size_t n) {
     std::uint32_t crc = 0xffffffffU;
@@ -29,7 +29,7 @@ inline std::uint64_t delivery_get(const DeliveryRecord& b,unsigned at,unsigned n
 inline bool encode_delivery(const DeliveryState& s, DeliveryRecord& b) {
     b.fill(0);
     if (!delivery_valid(s)) return false;
-    b[0]='P'; b[1]='W'; b[2]='D'; b[3]='1'; b[4]=2;
+    b[0]='P'; b[1]='W'; b[2]='D'; b[3]='1'; b[4]=3;
     b[5]=s.pending==MessageIntent::create?1:s.pending==MessageIntent::edit?2:0;
     b[6]=s.rate_failures;
     delivery_put(b,56,4,s.cooldown_seconds);
@@ -39,15 +39,16 @@ inline bool encode_delivery(const DeliveryState& s, DeliveryRecord& b) {
     delivery_put(b,32,8,s.acknowledged);
     delivery_put(b,40,8,s.attempt);
     delivery_put(b,48,8,s.pending_sequence);
-    delivery_put(b,60,4,delivery_crc(b.data(),60));
+    delivery_put(b,60,8,s.bot_id);
+    delivery_put(b,68,4,delivery_crc(b.data(),68));
     return true;
 }
 
 inline bool decode_delivery(const DeliveryRecord& b, DeliveryState& out) {
     out={};
-    if(b[0]!='P'||b[1]!='W'||b[2]!='D'||b[3]!='1'||b[4]!=2||
+    if(b[0]!='P'||b[1]!='W'||b[2]!='D'||b[3]!='1'||b[4]!=3||
        b[5]>2||b[6]>3||b[7]||
-       delivery_get(b,60,4)!=delivery_crc(b.data(),60)) return false;
+       delivery_get(b,68,4)!=delivery_crc(b.data(),68)) return false;
     DeliveryState s{};
     const auto chat=delivery_get(b,8,8);
     constexpr auto max=static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
@@ -62,6 +63,7 @@ inline bool decode_delivery(const DeliveryRecord& b, DeliveryState& out) {
     s.pending_sequence=delivery_get(b,48,8);
     s.pending=b[5]==1?MessageIntent::create:b[5]==2?MessageIntent::edit:MessageIntent::none;
     s.initialized=true;
+    s.bot_id=delivery_get(b,60,8);
     s.rate_failures=b[6];
     s.cooldown_seconds=static_cast<std::uint32_t>(delivery_get(b,56,4));
     if(!delivery_valid(s)) return false;

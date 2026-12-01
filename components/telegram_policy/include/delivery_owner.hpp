@@ -22,6 +22,11 @@ public:
         return true;
     }
 
+    bool scope_matches(std::uint64_t boot,std::int64_t chat,std::uint64_t bot) const {
+        return loaded_ && !locked_ && state_.boot_id==boot &&
+               state_.chat_id==chat && state_.bot_id==bot;
+    }
+
     DeliveryPlan prepare(MessageContext context,std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
         if (!loaded_ || locked_ || active_ || !advance(now)) return {DeliveryAction::reconcile,state_};
         auto plan=plan_delivery(state_,context,boot,chat);

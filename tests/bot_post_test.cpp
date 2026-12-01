@@ -73,7 +73,7 @@ esp_err_t esp_http_client_cleanup(esp_http_client_handle_t) {
 }
 int main() {
     DeliveryState s{};
-    s.initialized=true; s.chat_id=-123; s.boot_id=1; s.attempt=1;
+    s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1; s.attempt=1;
     s.pending=MessageIntent::create; s.pending_sequence=1;
     BotRequest r{};
     assert(make_bot_request(s,"fixture",r));

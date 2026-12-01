@@ -161,7 +161,7 @@ extern "C" void app_main() {
     const auto reply = powerwatch::decode_bot_reply("{}", 200, false, {});
     const std::atomic_bool cancel_post{false};
     powerwatch::TelegramRuntime telegram(false);
-    const auto idle=telegram.step({}, {}, nullptr,nullptr,cancel_post);
+    const auto idle=telegram.step({}, nullptr,nullptr,cancel_post);
     const auto denied_post=powerwatch::bot_post({}, {}, nullptr,0,false,false,cancel_post);
     if (idle!=powerwatch::ChainResult::idle || denied_post.error!=ESP_ERR_INVALID_STATE || denied_post.authenticated_complete ||
         delivery_store.read(delivery_bytes) ||

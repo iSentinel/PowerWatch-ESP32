@@ -11,7 +11,7 @@ struct Store {
     bool fail=false;
     Store() {
         DeliveryState s{};
-        s.initialized=true; s.chat_id=-123; s.boot_id=1;
+        s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1;
         assert(encode_delivery(s,data));
     }
     bool read(DeliveryRecord& out) { out=data; return true; }
@@ -57,8 +57,8 @@ BoundMeasurement sample(std::uint64_t now,std::uint64_t seq=1,
 }
 void normal() {
     Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
-    assert(!chain.configure(ip,1,-123,false,0));
-    assert(chain.configure(ip,1,-123,true,0));
+    assert(!chain.configure(ip,1,-123,1,false,0));
+    assert(chain.configure(ip,1,-123,1,true,0));
     assert(chain.step(driver,sample(0),0,false)==ChainResult::idle);
     assert(chain.step(driver,sample(0),0,true)==ChainResult::delivered);
     assert(driver.calls==1 && store.writes==2 && store.state().message_id==10);
@@ -79,7 +79,7 @@ void normal() {
 void faults() {
     for (unsigned fault=0;fault<3;++fault) {
         Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
-        assert(chain.configure(ip,1,-123,true,0));
+        assert(chain.configure(ip,1,-123,1,true,0));
         store.fail=fault==0; driver.complete=fault!=1; driver.fail_ack=fault==2;
         assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
         assert(driver.calls==(fault==0?0:1));
@@ -87,13 +87,13 @@ void faults() {
         if (fault) {
             assert(store.state().pending==MessageIntent::create);
             DeliveryChain<Store> recovery(store);
-            assert(!recovery.configure(ip,1,-123,true,0));
+            assert(!recovery.configure(ip,1,-123,1,true,0));
         }
     }
 }
 void rate_limit() {
     Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
-    assert(chain.configure(ip,1,-123,true,0));
+    assert(chain.configure(ip,1,-123,1,true,0));
     driver.status=429;
     driver.body=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
     assert(chain.step(driver,sample(0),0,true)==ChainResult::cooldown);
@@ -108,6 +108,13 @@ void rate_limit() {
 }
 }
 int main() {
+    for (unsigned mismatch=0;mismatch<3;++mismatch) {
+        Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
+        assert(!chain.configure(ip,mismatch==0?2:1,mismatch==1?-124:-123,
+                                mismatch==2?2:1,true,0));
+        assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
+        assert(!store.writes && !driver.calls);
+    }
     normal(); faults(); rate_limit();
     std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, rotation, failure, 429)");
 }

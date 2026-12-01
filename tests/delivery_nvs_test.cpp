@@ -14,7 +14,7 @@ void reset() {
     missing=fail_commit=fail_set=changed=false;
     reads=writes=commits=opens=closes=0;
     DeliveryState s{};
-    s.initialized=true; s.boot_id=1; s.chat_id=-123;
+    s.initialized=true; s.bot_id=1; s.boot_id=1; s.chat_id=-123;
     assert(encode_delivery(s,disk));
 }
 }

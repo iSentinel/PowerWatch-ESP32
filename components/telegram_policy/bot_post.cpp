@@ -12,19 +12,6 @@ void wipe(char* ptr,std::size_t n) {
     auto* p=static_cast<volatile char*>(ptr);
     while (n--) *p++=0;
 }
-bool token_valid(std::string_view token) {
-    const auto colon=token.find(':');
-    if (token.size()>128 || colon==token.npos || !colon || colon>20 ||
-        colon+1==token.size()) return false;
-    for (std::size_t i=0;i<colon;++i)
-        if (token[i]<'0'||token[i]>'9') return false;
-    for (std::size_t i=colon+1;i<token.size();++i) {
-        const char c=token[i];
-        if (!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||
-              (c>='0'&&c<='9')||c=='-'||c=='_')) return false;
-    }
-    return true;
-}
 bool request_valid(const BotRequest& r) {
     return (r.method=="sendMessage"||r.method=="editMessageText") &&
            r.size>0 && r.size<r.json.size() && r.json[r.size]==0 &&
@@ -119,7 +106,7 @@ BotPostResult bot_post(const BotRequest& request,std::string_view token,
         return out;
     }
     if (!body || !capacity || capacity>bot_body_limit ||
-        !request_valid(request) || !token_valid(token)) {
+        !request_valid(request) || !bot_token_id(token)) {
         out.error=ESP_ERR_INVALID_ARG;
         return out;
     }

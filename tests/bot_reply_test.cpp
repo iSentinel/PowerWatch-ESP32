@@ -5,7 +5,7 @@
 using namespace powerwatch;
 int main() {
     DeliveryState s{};
-    s.initialized=true; s.chat_id=-1001234567890LL; s.boot_id=7;
+    s.initialized=true; s.bot_id=1; s.chat_id=-1001234567890LL; s.boot_id=7;
     s.attempt=1; s.pending=MessageIntent::create; s.pending_sequence=1;
     constexpr auto good=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-1001234567890}}})";
     assert(decode_bot_reply(good,200,true,s).outcome==RetryResult::accepted);

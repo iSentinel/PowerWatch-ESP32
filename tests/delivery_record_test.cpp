@@ -7,7 +7,7 @@ int main() {
     DeliveryState s{}, decoded{};
     assert(!encode_delivery(s,bytes));
     assert(!decode_delivery(bytes,decoded));
-    s.initialized=true; s.chat_id=-1001234567890LL; s.boot_id=9;
+    s.initialized=true; s.bot_id=1; s.chat_id=-1001234567890LL; s.boot_id=9;
     s.message_id=123; s.acknowledged=4; s.attempt=8;
     assert(encode_delivery(s,bytes));
     assert(decode_delivery(bytes,decoded));
@@ -20,12 +20,16 @@ int main() {
         auto damaged=bytes; damaged[i]^=1;
         assert(!decode_delivery(damaged,decoded) && !decoded.initialized);
     }
-    auto bad=bytes; bad[4]=1;
-    delivery_put(bad,60,4,delivery_crc(bad.data(),60));
+    auto bad=bytes; bad[4]=2;
+    delivery_put(bad,68,4,delivery_crc(bad.data(),68));
     assert(!decode_delivery(bad,decoded));
     bad=bytes; bad[7]=1;
-    delivery_put(bad,60,4,delivery_crc(bad.data(),60));
+    delivery_put(bad,68,4,delivery_crc(bad.data(),68));
     assert(!decode_delivery(bad,decoded));
+    bad=bytes; delivery_put(bad,60,8,0);
+    delivery_put(bad,68,4,delivery_crc(bad.data(),68));
+    assert(!decode_delivery(bad,decoded));
+    assert(decode_delivery(bytes,decoded) && decoded.bot_id==1);
     s.pending=MessageIntent::edit; s.message_id=0;
     assert(!encode_delivery(s,bytes));
     s.message_id=123; s.pending_sequence=7;
@@ -40,5 +44,5 @@ int main() {
     assert(!encode_delivery(s,bytes));
     const std::uint8_t check[]={'1','2','3','4','5','6','7','8','9'};
     assert(delivery_crc(check,sizeof(check))==0xcbf43926U);
-    std::puts("Telegram delivery record: PASS (64 byte corruptions, schema, pending recovery)");
+    std::puts("Telegram delivery record: PASS (72 byte corruptions, schema, pending recovery)");
 }

@@ -10,16 +10,26 @@ public:
     explicit TelegramRuntime(bool admitted) : store_(admitted),chain_(store_) {}
     TelegramRuntime(const TelegramRuntime&)=delete;
     TelegramRuntime& operator=(const TelegramRuntime&)=delete;
-    bool configure(const IPv4& meter,std::uint64_t boot,std::int64_t chat,
-                   bool opt_in,std::uint64_t now) {
-        return chain_.configure(meter,boot,chat,opt_in,now);
+    ~TelegramRuntime() {
+        auto* bytes=static_cast<volatile char*>(token_.data());
+        for (std::size_t i=0;i<token_.size();++i) bytes[i]=0;
     }
-    ChainResult step(BoundMeasurement sample,std::string_view token,
+    bool configure(const IPv4& meter,std::uint64_t boot,std::int64_t chat,
+                   std::string_view token,bool opt_in,std::uint64_t now) {
+        const auto bot=bot_token_id(token);
+        if (!bot || !chain_.configure(meter,boot,chat,bot,opt_in,now)) return false;
+        for (std::size_t i=0;i<token.size();++i) token_[i]=token[i];
+        token_size_=token.size();
+        return true;
+    }
+    ChainResult step(BoundMeasurement sample,
                      LiveBotGate gate,void* context,const std::atomic_bool& cancel) {
-        BotPostDriver driver(token,gate,context,cancel);
+        BotPostDriver driver({token_.data(),token_size_},gate,context,cancel);
         return chain_.step(driver,sample,driver.now_ms(),driver.admitted());
     }
 private:
+    std::array<char,128> token_{};
+    std::size_t token_size_=0;
     DeliveryNvs store_;
     DeliveryChain<DeliveryNvs> chain_;
 };

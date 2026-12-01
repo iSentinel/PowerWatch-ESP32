@@ -5,10 +5,15 @@
 using namespace powerwatch;
 
 int main() {
+    assert(bot_token_id("1:fixture")==1);
+    assert(bot_token_id("4503599627370495:fixture")==bot_id_max);
+    for(auto bad: {"0:fixture","01:fixture","4503599627370496:fixture",
+                   "1:","1:bad/path","x:fixture","1:bad:fixture"})
+        assert(!bot_token_id(bad));
     DeliveryState s{};
     BotRequest r{};
     assert(!make_bot_request(s,"test",r));
-    s.initialized=true; s.chat_id=-1001234567890LL; s.boot_id=1;
+    s.initialized=true; s.bot_id=1; s.chat_id=-1001234567890LL; s.boot_id=1;
     s.pending=MessageIntent::create; s.pending_sequence=1; s.attempt=1;
     assert(make_bot_request(s,"Є світло\nL1: 230.0 В",r));
     assert(r.method=="sendMessage");
