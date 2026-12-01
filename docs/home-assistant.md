@@ -112,3 +112,22 @@ the diagnostic entry point and opt-in ELF includes the entry,
 shared smoke, startup and periodic APIs. Actual ESP32 execution,
 TLS/broker behavior, packet-ID mapping and memory peaks remain
 unqualified.
+
+## Offline MQTT confirmation mapping
+
+ESP-MQTT release-v5.5 documents MQTT_EVENT_PUBLISHED for QoS 1/2
+with a message ID, and retransmission of unacknowledged messages.
+See https://docs.espressif.com/projects/esp-idf/en/release-v5.5/esp32/api-reference/protocols/mqtt.html.
+MqttConfirmation binds the enqueue result to one pending internal
+ticket in a single client lifetime. It accepts nonzero 16-bit IDs,
+consecutive ordinals, and a matching connection generation.
+A bounded 256-ID history rejects reuse, including reuse after an
+acknowledgement. Exhaustion requires planned retirement; this
+small conservative qualification limit is not an acceptable
+production connection lifetime without separate evaluation.
+The owner must serialize enqueue results and queued events, reject
+event overflow, bind callbacks to the immutable client generation,
+and confirm actual client/outbox retirement before reusing storage.
+This mapper does not authenticate events, prevent SDK retransmission
+or qualify delivery, timeouts, MQTT session cleanup or broker behavior.
+No actual SDK client is invoked.

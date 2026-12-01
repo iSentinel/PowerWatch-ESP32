@@ -162,8 +162,9 @@
 - [x] Offline shared availability topic, Last Will payload candidate and ordered startup-message plan, CI PASS (95eb9db).
 - [x] Offline ordered startup transaction with one outstanding publication, connection-bound confirmation, coherent phase batch and timeout/cancellation QA, CI PASS (6c558b0).
 - [x] Offline connection ownership with boot-local generations, external admission and cleanup-failure lock, CI PASS (c4902a6).
-- [x] Offline periodic coherent phase batches, bounded cadence, continuous publication ordinals and confirmation regression (host QA).
-- [ ] Qualify default-off target HA synthetic exchange link probe (implemented, target CI pending).
+- [x] Offline periodic coherent phase batches, bounded cadence, continuous publication ordinals and confirmation regression, CI PASS (96bea8d).
+- [x] Default-off target HA synthetic exchange link probe, target CI PASS (1111e27).
+- [x] Offline QoS confirmation ID binding with bounded no-reuse history, exact generation and ordinal, host QA.
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
