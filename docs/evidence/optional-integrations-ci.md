@@ -135,3 +135,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46679571612
 - Full Host QA and radio call-site guard PASS. Actual durable anti-rollback storage, epoch allocation, authenticated freshness evidence, exclusive receiver ownership and radio runtime remain unqualified. CRC alone does not establish any of these. No physical or production changes; previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46687560430
+
+## Octal PSRAM candidate board qualification
+- a3247c8, 0b12915 and 3c4cbbeb57b8efd57388127b5a024b78940d03b7: all five CI jobs PASS.
+- 3c4cbbeb57b8efd57388127b5a024b78940d03b7 default artifact, run 46689812864: independent integrity/layout PASS, application 1118208 bytes, SHA256 85d98c1d074e7b4b9f4aa00f63493bbdf553e195d5db286cf7e1a7ae48102c0e; scratch removed.
+- Proposed ESP-NOW integrated session receiver edit was blocked by the tool safety system; HEAD/worktree unchanged, not retried. Integration and real persistent storage remain open.
+- 330ebf3: independent board candidate research and host memory-pin conflict checks. Espressif GPIO guidance reserves 33–37 for S3R8 octal memory; current GEEK SD map conflicts with all five. LCD-1.47 non-touch partial community map passes only memory-pin/duplicate/range checks. Vendor wiki/product direct retrieval HTTP 403; no manufacturer schematic or physical identity verification.
+- Focused board test and full Host QA PASS. No candidate hardware profile, runtime pin changes, SDK changes, radio activation, physical flash or production changes. Earlier blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46689812864
