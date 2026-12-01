@@ -107,8 +107,9 @@
 - [x] Four-bit indexed row-stream PNG encoder, bounded scratch, independent zlib/CRC and golden-pixel host fixture and target CI PASS (b345212).
 - [x] Provisional three-phase 720x480 layout, restricted Ukrainian glyphs, explicit missing/zero and golden-pixel QA, target CI PASS (c95fec4).
 - [x] Exact PNG stream length for future bounded media transport, linked denied diagnostic smoke (host and target CI PASS, 5e442d7).
-- [x] Elapsed-time chart axis, explicit gap cutoff, same-column handling and independent golden-pixel QA.
-- [x] Offline sendPhoto multipart stream, fixed caption, exact length and independent MIME/PNG decode (host QA).
+- [x] Elapsed-time chart axis, explicit gap cutoff, same-column handling and independent golden-pixel QA, target CI PASS (bfb45c5).
+- [x] Offline sendPhoto multipart stream, fixed caption, exact length and independent MIME/PNG decode, target CI PASS (bafc086).
+- [x] Offline editMessageMedia multipart with exact message ID and InputMediaPhoto attachment, independent MIME QA.
 - [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules

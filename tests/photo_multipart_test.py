@@ -1,5 +1,6 @@
 """Independently parse the offline multipart body and its PNG payload."""
 import argparse
+import json
 import pathlib
 import subprocess
 import tempfile
@@ -28,7 +29,8 @@ def main():
             "components/report_graphics/photo_multipart.cpp",
             "tests/photo_multipart_fixture.cpp", "-o", str(exe),
         ], cwd=ROOT, check=True)
-        subprocess.run([str(exe), str(body)], check=True)
+        edit = pathlib.Path(tmp) / "edit.bin"
+        subprocess.run([str(exe), str(body), str(edit)], check=True)
         message = BytesParser(policy=policy.default).parsebytes(
             b"Content-Type: multipart/form-data; "
             b"boundary=PowerWatch-V5-Report-7f3a4c9e\r\n"
@@ -46,6 +48,21 @@ def main():
         png = parts[2].get_payload(decode=True)
         assert len(png) == 181551
         verify(decode(png))
+        edited = BytesParser(policy=policy.default).parsebytes(
+            b"Content-Type: multipart/form-data; "
+            b"boundary=PowerWatch-V5-Report-7f3a4c9e\r\n"
+            b"MIME-Version: 1.0\r\n\r\n" + edit.read_bytes()
+        )
+        assert edited.is_multipart() and not edited.defects
+        fields = {p.get_param("name", header="content-disposition"): p
+                  for p in edited.iter_parts()}
+        assert list(fields) == ["chat_id", "message_id", "media", "photo"]
+        assert fields["chat_id"].get_payload(decode=True) == b"-123"
+        assert fields["message_id"].get_payload(decode=True) == b"42"
+        assert json.loads(fields["media"].get_payload(decode=True)) == {
+            "type": "photo", "media": "attach://photo", "caption": "Напруга"
+        }
+        assert fields["photo"].get_payload(decode=True) == png
     print("Independent multipart decode: PASS (fields and exact PNG pixels)")
 
 

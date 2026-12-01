@@ -15,7 +15,7 @@ bool limited(void* ctx,const std::uint8_t*,std::size_t n) {
 }
 }
 int main(int argc,char** argv) {
-    assert(argc==2);
+    assert(argc==3);
     VoltageSample samples[]={{2300,2200,0},{2400,missing_voltage,0},
                              {missing_voltage,2400,4000},{2500,2500,4000},
                              {2500,missing_voltage,0}};
@@ -36,5 +36,18 @@ int main(int argc,char** argv) {
     assert(!stream_photo_body(123,report,limited,&c) && !c.total);
     assert(!stream_photo_body(chat,{},limited,&c) && !c.total);
     assert(!photo_body_size(0) && !photo_body_size(-4503599627370496LL));
+    const auto edit_size=photo_body_size(chat,42);
+    file=std::fopen(argv[2],"wb");
+    assert(file && stream_photo_body(chat,report,file_sink,file,42));
+    assert(std::ftell(file)==static_cast<long>(edit_size) && std::fclose(file)==0);
+    c={0,edit_size};
+    assert(stream_photo_body(chat,report,limited,&c,42) && c.total==edit_size);
+    c={0,edit_size-1};
+    assert(!stream_photo_body(chat,report,limited,&c,42));
+    c={0,edit_size};
+    assert(!stream_photo_body(chat,report,limited,&c,-1) && !c.total);
+    assert(!photo_body_size(chat,4503599627370496LL));
+    assert(photo_body_size(-4503599627370495LL,4503599627370495LL));
+    std::printf("Photo edit multipart: PASS (exact %zu bytes)\n",edit_size);
     std::printf("Photo multipart: PASS (exact %zu bytes, bounded stream, failures)\n",size);
 }

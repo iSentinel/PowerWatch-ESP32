@@ -189,3 +189,5 @@ V5 exact stream length implemented, fixed report 181551 bytes, odd-width and max
 Offline sendPhoto body stream: fixed caption, negative numeric chat, exact length, bounded model snapshot and pre-emission boundary scan. Host MIME/PNG verification; no transport or delivery authorization. Next media transaction mode/edit planning and target CI.
 
 6d38ae8 diagnostic artifact independently verified; scratch removed. bfb45c5 timed axis full host QA and bafc086 offline multipart fixture PASS. Next verify CI, design media create/edit transaction binding and immutable input qualification; no actual sendPhoto or editMessageMedia. Earlier blocked SD operation not retried.
+
+9c1c6ec and preceding graphics CI PASS. Offline editMessageMedia body supports positive message ID, InputMediaPhoto attach://photo and exact stream size. Independent MIME/PNG fixture; no real media transport.

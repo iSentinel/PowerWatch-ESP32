@@ -8,13 +8,21 @@ constexpr char marker[]="\r\n--PowerWatch-V5-Report-7f3a4c9e";
 constexpr char footer[]="\r\n--PowerWatch-V5-Report-7f3a4c9e--\r\n";
 constexpr std::int64_t max_id=4503599627370495LL;
 struct Prefix {
-    std::array<char,512> bytes{};
+    std::array<char,768> bytes{};
     std::size_t size=0;
 };
-Prefix prefix(std::int64_t chat) {
+Prefix prefix(std::int64_t chat,std::int64_t message) {
     Prefix out{};
-    if (chat>=0 || chat < -max_id) return out;
-    const int n=std::snprintf(out.bytes.data(),out.bytes.size(),
+    if (chat>=0 || chat < -max_id || message<0 || message>max_id) return out;
+    const int n=message?std::snprintf(out.bytes.data(),out.bytes.size(),
+        "--%s\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n%lld\r\n"
+        "--%s\r\nContent-Disposition: form-data; name=\"message_id\"\r\n\r\n%lld\r\n"
+        "--%s\r\nContent-Disposition: form-data; name=\"media\"\r\n\r\n"
+        "{\"type\":\"photo\",\"media\":\"attach://photo\",\"caption\":\"Напруга\"}\r\n"
+        "--%s\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"voltage.png\"\r\n"
+        "Content-Type: image/png\r\n\r\n",
+        boundary,static_cast<long long>(chat),boundary,static_cast<long long>(message),
+        boundary,boundary):std::snprintf(out.bytes.data(),out.bytes.size(),
         "--%s\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n%lld\r\n"
         "--%s\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\nНапруга\r\n"
         "--%s\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"voltage.png\"\r\n"
@@ -44,13 +52,13 @@ bool write_text(ByteSink sink,void* ctx,const char* data,std::size_t n) {
     return sink(ctx,reinterpret_cast<const std::uint8_t*>(data),n);
 }
 }
-std::size_t photo_body_size(std::int64_t chat) {
-    const auto head=prefix(chat);
+std::size_t photo_body_size(std::int64_t chat,std::int64_t message) {
+    const auto head=prefix(chat,message);
     return head.size?head.size+report_png_size+sizeof(footer)-1:0;
 }
 bool stream_photo_body(std::int64_t chat,const VoltageReport& report,
-                       ByteSink sink,void* context) {
-    const auto head=prefix(chat);
+                       ByteSink sink,void* context,std::int64_t message) {
+    const auto head=prefix(chat,message);
     if (!head.size || !sink || !valid_voltage_report(report)) return false;
     // Snapshot the small immutable model, not the encoded image. Both
     // validation and emission use identical bytes, independent of the sink.

@@ -68,3 +68,14 @@ partial output which must be discarded. Tests independently parse
 MIME and verify the embedded PNG golden pixels. No HTTP request,
 token, editMessageMedia or delivery state changes. See
 https://core.telegram.org/bots/api#sendphoto.
+
+## Offline media edit body
+A positive message ID selects an editMessageMedia body with chat_id,
+message_id, fixed InputMediaPhoto JSON (attach://photo and Ukrainian
+caption) and a matching PNG attachment. Zero selects sendPhoto.
+Both modes use the same boundary scan and immutable snapshot.
+IDs are bounded to the conservative 52-bit range. Independent MIME
+fixtures verify fields, attachment reference, exact sizes and identical
+PNG pixels. The caller must bind the method and IDs to a valid pending
+transaction; no live HTTP path or edit permission is supplied here.
+See https://core.telegram.org/bots/api#editmessagemedia.
