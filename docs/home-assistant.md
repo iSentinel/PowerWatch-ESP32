@@ -234,3 +234,20 @@ The dispatcher is not a callback registration or transport driver.
 Its references must remain exclusive until confirmed actual client
 retirement; a concurrent fault can still occur after a check, and
 already-issued external effects cannot be recalled.
+
+## SDK event translation (not registered)
+
+ESP-MQTT pinned source 0e9ec171b448db2101ea537300976b7ffe595941
+dispatches MQTT_EVENTS with event client and protocol version filled.
+The typed callback adapter accepts one BEFORE_CONNECT followed by
+a clean MQTT 3.1.1 CONNECTED (session_present zero), then PUBLISHED
+events. It checks the expected client, event base/type and protocol,
+and copies only the mailbox generation and packet ID. Unexpected
+events, disconnect, invalid identity or invalid packet ID latch
+failure. PUBLISHED is not by itself proof of QoS 1; the exclusive
+future publisher must enforce QoS 1 and no other publishers or
+subscriptions. No SDK payload pointers are retained. Host uses
+minimal synthetic SDK structures, target compiles against the real
+header and links a synthetic event probe only. Actual registration,
+client lifetime, event loop teardown, TLS, outbox and publication
+remain open. No SDK handle in the synthetic probe is dereferenced.

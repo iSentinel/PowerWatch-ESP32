@@ -1,2 +1,2 @@
-idf_component_register(SRCS "ha_voltage.cpp" "ha_startup.cpp" "ha_periodic.cpp" "ha_qa_smoke.cpp" "mqtt_confirmation.cpp" "mqtt_events.cpp" "mqtt_dispatch.cpp" INCLUDE_DIRS "include" REQUIRES local_management freertos)
+idf_component_register(SRCS "ha_voltage.cpp" "ha_startup.cpp" "ha_periodic.cpp" "ha_qa_smoke.cpp" "mqtt_confirmation.cpp" "mqtt_events.cpp" "mqtt_dispatch.cpp" "mqtt_sdk_events.cpp" INCLUDE_DIRS "include" REQUIRES local_management freertos mqtt)
 target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)

@@ -78,6 +78,8 @@ jobs:
           grep 'powerwatch::ha::MqttEvents::take(' "$work/symbols"
           grep 'powerwatch::ha::MqttDispatch::pump(' "$work/symbols"
           grep 'powerwatch::ha::MqttDispatch::bind(' "$work/symbols"
+          grep 'powerwatch::ha::MqttSdkEvents::callback(' "$work/symbols"
+          grep 'powerwatch::ha::offline_sdk_event_smoke()' "$work/symbols"
           grep 'powerwatch::management::prepare_read_response(' "$work/symbols"
           grep 'powerwatch::management::parse_read_request(' "$work/symbols"
           grep 'mbedtls_ssl_config_defaults$' "$work/symbols"
