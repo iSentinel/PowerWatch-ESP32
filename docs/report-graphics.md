@@ -94,3 +94,22 @@ Failure or uncertain reply preserves pending for reconciliation; verified
 429 persists cooldown. This independent path has no automatic startup,
 actual source, real NVS wiring, read-only preflight or HTTPS media
 transport. Boundary scan or sink failure after pending is uncertain.
+
+## Independent forecast PNG
+The 720x320 four-bit schedule report is generated from one synchronous
+qualified ScheduleCache owner and one clock sample. It captures the
+forecast projection and rolling timeline before writing any output,
+shows the provider, current predicted status, beginning of forecast
+and known interval end in Kyiv civil time with explicit UTC offset.
+The 48 cells cover 24 elapsed hours, not a calendar day. Unsupported
+local dates suppress the timeline. Expired or emergency data suppress
+the dates and use unknown cells. The footer explicitly identifies
+forecast rather than measurement. The legend is explanatory only.
+The encoder emits exactly 121071 bytes on success, using the existing
+bounded row and stored-block arrays. Three independent decoded-pixel
+golden fixtures cover planned, expired and emergency states; glyph
+coverage and failed sinks are checked. Existing voltage report layout
+and pixel goldens remain unchanged. This is a separate synchronous
+report, not a combined voltage report or Telegram delivery path.
+The caller owns the cache during snapshot creation; freshness is
+evaluated at capture, not continuously during rendering or later use.

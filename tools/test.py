@@ -474,6 +474,8 @@ def main():
             subprocess.run([str(timeline)], check=True)
             subprocess.run(["python3","tests/schedule_raster_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            subprocess.run(["python3","tests/schedule_report_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/indexed_png_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/voltage_report_test.py",

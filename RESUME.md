@@ -223,3 +223,5 @@ e49e527, aec4e31 and 05f85df target CI PASS. Independent schedule raster shares 
 926adf6 raster published after glyph coverage caught missing Cyrillic Х; fixed and all goldens/full host PASS. Shared LCD DMA path and default-off POWERWATCH_SCHEDULE_PREVIEW: diagnostic long-press third page unavailable-only, default pattern/voltage unchanged. CI compiles opt-in variant; no provider, clock or storage activation. Hardware visual acceptance pending.
 
 e49e527 artifact verified; scratch removed. 926adf6 raster and 5abe623 diagnostic page published. Next confirm CI, independent forecast report rendering and qualify provider contract; actual source activation requires trusted time and source qualification. Blocked Media HTTPS/MicroSD operations not retried.
+
+926adf6/5abe623/280da91 target CI PASS. Separate schedule PNG 720x320, 121071 bytes, cache/clock snapshot, Kyiv start-of-forecast and known interval end, 48 relative half-hour cells, explicit forecast-only label. Missing Й glyph fixed before golden hashes. Full host QA; target CI pending. No delivery, live provider or SD.
