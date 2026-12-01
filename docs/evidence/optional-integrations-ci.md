@@ -36,3 +36,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46619943853
 - Provisional limits are not network guarantees. No actual transport, PUBACK mapping, LWT cleanup, hardware flash or production change. Previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46621250995
+
+## Offline MQTT confirmation identity
+- 96bea8d, 1111e27 and ea66c9e207ccfbf23056ce7f5c87c052eb36a1ef: all four CI jobs PASS.
+- ea66c9e207ccfbf23056ce7f5c87c052eb36a1ef, run 46623902457: independent default artifact integrity/layout PASS, application 1118208 bytes, SHA256 90bdc8908e9d64ec8324e7521bcff9d8199ac395414af61063591f6988c35fa0. Scratch removed.
+- d41018d: offline one-ticket confirmation mapper, valid 16-bit IDs, 256-ID no-reuse history, exact generation and sequential ordinal; host fixture PASS, 552 bytes.
+- b6dfc8b: shared offline smoke maps eleven synthetic acknowledgements, 1856-byte Host workspace under 2048-byte cap; full Host QA PASS. New target CI tracked separately.
+- The finite no-reuse budget is provisional and unsuitable as a production session limit without evaluation. Real SDK event serialization, retransmission, outbox retirement, broker behavior and live HA remain open. No actual transport or production changes. Previously blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46623902457
