@@ -3,6 +3,7 @@
 #if defined(CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA) && CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA
 #include "read_connection.hpp"
 #include "management_workspace.hpp"
+#include "mbedtls_reader.hpp"
 #include "esp_log.h"
 #include "mbedtls/ssl.h"
 #include "mbedtls/version.h"
@@ -63,6 +64,8 @@ extern "C" bool pw_management_qa() {
         static_cast<unsigned>(sizeof(ReadResponse)),static_cast<unsigned>(sizeof(StatusSnapshot)),
         static_cast<unsigned>(sizeof(ManagementWorkspace)),static_cast<unsigned>(sizeof(mbedtls_ssl_context)),
         static_cast<unsigned>(sizeof(mbedtls_ssl_config)));
-    return tls_config_probe() && offline_exchange();
+    // Denied-path link smoke only. No real certificate or handshake.
+    const auto denied=mbedtls_reader(nullptr,{}, {});
+    return !denied.reader_role && tls_config_probe() && offline_exchange();
 }
 #endif

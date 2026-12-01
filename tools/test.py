@@ -588,6 +588,16 @@ def main():
                 "tests/management_workspace_test.cpp", "-o", str(workspace),
             ], cwd=ROOT, check=True)
             subprocess.run([str(workspace)], check=True)
+            reader = pathlib.Path(directory) / "mbedtls_reader_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "components/local_management/mbedtls_reader.cpp",
+                "tests/mbedtls_reader_test.cpp", "-l:libcrypto.so.3", "-o", str(reader),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(reader)], check=True)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"

@@ -70,5 +70,6 @@ jobs:
           grep 'powerwatch::management::parse_read_request(' "$work/symbols"
           grep 'mbedtls_ssl_config_defaults$' "$work/symbols"
           grep 'mbedtls_ssl_conf_authmode$' "$work/symbols"
+          grep 'powerwatch::management::mbedtls_reader(' "$work/symbols"
           grep 'workspace$' "$work/symbols" | grep '(anonymous namespace)' || true
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size

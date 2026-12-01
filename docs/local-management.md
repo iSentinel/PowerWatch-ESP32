@@ -237,3 +237,24 @@ driver is implemented. The overall static workspace limit remains
 10240 bytes. Host tests cover sequential requests, denied concurrent
 leases, failed request with confirmed close, close failure and
 abandoned reservation.
+
+## Target reader evidence boundary
+The mbedTLS adapter requires independently qualified connection identity,
+local admission, trusted time, a full non-resumed handshake and a
+required-verification TLS configuration. It checks the SDK verification
+result, obtains the retained peer leaf, limits DER length to 8192 bytes
+and hashes it before any further SSL API call. It returns reader evidence
+only on an exact match to a locally provisioned leaf SHA256 pin and
+nonzero principal/policy revision. The leaf pointer is never retained.
+See https://mbed-tls.readthedocs.io/projects/api/en/v3.6.6/api/file/ssl_8h/
+for the peer certificate pointer lifetime requirement.
+
+The 8192-byte bound limits hashing work, not allocations already made
+by certificate parsing. No trust store, pin provisioning, TLS setup,
+resumption prevention, revocation or trusted-time source is implemented
+by this helper. The owner must qualify those independently and must not
+reuse evidence across changes to TLS identity or policy. The mock SDK
+fixture tests the extraction/authorization boundary with real SHA256;
+synthetic bytes are not X.509 certificates. The opt-in target probe
+links the adapter but calls only its denied path. Actual target TLS
+handshake and runtime resource validation remain open.
