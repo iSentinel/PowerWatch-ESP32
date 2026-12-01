@@ -28,3 +28,12 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46582374144
 - No live provider, media delivery, SD access, physical device or production change. DST planned-day semantics and official API qualification remain open.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46583666273
+
+## Coherent YASNO batch and source profile
+- 690de15, 182420c and c98c53e7a8363927d1045a9deeddf72c52ae17ee: target CI PASS.
+- c98c53e7a8363927d1045a9deeddf72c52ae17ee, run 46584883693: independent diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 1ea5d96e7405ff0edc2914867403ff1471a9a4c7bbeeee8650b73191d77325e8. Scratch removed.
+- 0451192: offline coherent 1–3-day YASNO batch/cache integration; midnight boundary, mixed cell, scope, revision mismatch, invalidation and rollback tests PASS.
+- b26e368: versioned 24-byte schedule profile, canonical disabled state, 48 corruption checks and five admission gates; full Host QA PASS, including prior RGB565 and PNG goldens. New target CI pending at collection.
+- Independent daily revisions and actual provider schema remain unqualified; profile does not enable polling. No live traffic, NVS writes, SD changes, hardware or production operations.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46584883693
