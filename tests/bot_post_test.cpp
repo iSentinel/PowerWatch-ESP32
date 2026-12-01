@@ -17,8 +17,9 @@ std::string_view response=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-
 std::size_t offset=0;
 bool explicit_chunk=false, both=false, duplicate=false, missing_header=false;
 esp_http_client_config_t config{};
+std::string_view expected_method="sendMessage";
 void reset() {
-    opens=writes=cleanups=inits=0;
+    opens=writes=cleanups=inits=0; expected_method="sendMessage";
     clock_us=0; length=static_cast<std::int64_t>(response.size());
     status=200; explicit_chunk=both=duplicate=missing_header=false; partial=chunked=late=false; complete=cleanup=true; offset=0;
 }
@@ -30,7 +31,7 @@ esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* cf
     assert(cfg->method==HTTP_METHOD_POST && cfg->transport_type==HTTP_TRANSPORT_OVER_SSL);
     assert(cfg->crt_bundle_attach && !cfg->skip_cert_common_name_check);
     assert(cfg->disable_auto_redirect && cfg->max_authorization_retries==-1);
-    assert(std::string_view(cfg->url)=="https://api.telegram.org/bot1:fixture/sendMessage");
+    assert(std::string_view(cfg->url)==std::string("https://api.telegram.org/bot1:fixture/")+std::string(expected_method));
     return &client;
 }
 esp_err_t esp_http_client_set_header(esp_http_client_handle_t,const char* key,const char* val) {
@@ -42,7 +43,10 @@ esp_err_t esp_http_client_open(esp_http_client_handle_t,int n) {
 }
 int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     ++writes;
-    assert(std::string_view(data,n).find("chat_id")!=std::string_view::npos);
+    if (expected_method=="getMe") assert(std::string_view(data,n)=="{}");
+    else if (expected_method=="getChatMember")
+        assert(std::string_view(data,n)=="{\"chat_id\":-123,\"user_id\":1}");
+    else assert(std::string_view(data,n).find("chat_id")!=std::string_view::npos);
     return partial?n-1:n;
 }
 std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
@@ -153,5 +157,13 @@ int main() {
         BotPostDriver driver("1:fixture",changing,&g,cancel);
         assert(!driver.post(r).authenticated_complete && writes==1);
     }
+    reset(); expected_method="getMe";
+    assert(bot_post(make_get_me(),"1:fixture",body,sizeof(body),true,true,cancel).authenticated_complete);
+    assert(writes==1 && cleanups==1);
+    reset(); expected_method="getChatMember";
+    BotRequest member{};
+    assert(make_get_member(-123,1,member));
+    assert(bot_post(member,"1:fixture",body,sizeof(body),true,true,cancel).authenticated_complete);
+    assert(writes==1 && cleanups==1);
     std::puts("Telegram POST adapter mock QA: PASS (TLS config, one write, bounds, uncertainty)");
 }

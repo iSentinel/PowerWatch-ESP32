@@ -263,3 +263,16 @@ The response itself does not carry the chat ID; the caller must bind it
 to the exact authenticated request. No permissions are modified.
 See https://core.telegram.org/bots/api#getchatmember and
 https://core.telegram.org/bots/api#chatmemberadministrator.
+
+## Ordered runtime preflight
+The explicit runtime configuration now requires both getMe and
+getChatMember checks with the same profile token, in that order, before
+loading the delivery owner. Each request has its own one-shot driver
+and its response is verified before the buffer is destroyed. A failed
+check prevents configuration and consumes the instance's preflight
+attempt. There is no automatic retry. The caller must supply qualified
+network/time/transport admission and exclusive ownership. This is a
+startup snapshot of channel rights, not continuous authorization or
+proof that a particular historical message is editable. Preflight
+429 is not yet persisted across boots. No automatic worker or live
+request is enabled by the disabled boot smoke.

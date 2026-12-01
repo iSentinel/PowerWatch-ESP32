@@ -95,6 +95,7 @@
 - [x] Explicit fresh-device initialization, absent-key-only commit/readback and mock/target CI PASS (d5e8eb4).
 - [x] Authenticated getMe response identity verifier (host and target CI PASS, 4758835; no live request).
 - [x] Read-only getMe/getChatMember request builders, channel administrator permission decoder (host QA).
+- [x] One-shot ordered getMe/member preflight required by explicit runtime configuration (host/mock QA).
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics

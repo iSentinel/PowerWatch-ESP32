@@ -1,4 +1,5 @@
 #include "bot_reply.hpp"
+#include "bot_preflight.hpp"
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -44,8 +45,37 @@ void member() {
     }) assert(!verify_channel_member(bad,200,true,123));
     std::puts("Telegram channel member: PASS (10 assertions)");
 }
+struct PreflightResponse {
+    std::string_view body;
+    int status;
+    bool authenticated_complete;
+};
+void preflight() {
+    constexpr auto me=R"({"ok":true,"result":{"id":123,"is_bot":true,"first_name":"Fixture"}})";
+    constexpr auto member=R"({"ok":true,"result":{"status":"administrator","user":{"id":123,"is_bot":true},"can_post_messages":true,"can_edit_messages":true}})";
+    for (unsigned fault=0;fault<5;++fault) {
+        unsigned calls=0;
+        auto exchange=[&](const BotRequest& request,auto verify) {
+            ++calls;
+            if (calls==1) {
+                assert(request.method=="getMe");
+                return verify(PreflightResponse{me,200,fault!=1});
+            }
+            assert(calls==2 && request.method=="getChatMember");
+            assert(std::string_view(request.json.data(),request.size)==
+                   "{\"chat_id\":-123,\"user_id\":123}");
+            return verify(PreflightResponse{fault==3?me:member,
+                                            fault==4?429:200,fault!=2});
+        };
+        assert(bot_preflight(exchange,-123,123)==(fault==0));
+        assert(calls==(fault==1?1:2));
+        calls=0;
+        assert(!bot_preflight(exchange,123,123) && !calls);
+    }
+    std::puts("Telegram preflight: PASS (ordered identity/rights, exact request, failure short circuit)");
+}
 int main() {
-    identity(); member();
+    identity(); member(); preflight();
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-1001234567890LL; s.boot_id=7;
     s.attempt=1; s.pending=MessageIntent::create; s.pending_sequence=1;

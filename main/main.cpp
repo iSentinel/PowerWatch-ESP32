@@ -163,9 +163,11 @@ extern "C" void app_main() {
     powerwatch::TelegramProfile telegram_profile;
     const bool profile_loaded=powerwatch::load_telegram_profile(false,{},telegram_profile);
     powerwatch::TelegramRuntime telegram(false);
+    const bool configured=telegram.configure_profile(telegram_profile,1,false,
+                                                       nullptr,nullptr,cancel_post);
     const auto idle=telegram.step({}, nullptr,nullptr,cancel_post);
     const auto denied_post=powerwatch::bot_post({}, {}, nullptr,0,false,false,cancel_post);
-    if (profile_loaded || idle!=powerwatch::ChainResult::idle || denied_post.error!=ESP_ERR_INVALID_STATE || denied_post.authenticated_complete ||
+    if (configured || profile_loaded || idle!=powerwatch::ChainResult::idle || denied_post.error!=ESP_ERR_INVALID_STATE || denied_post.authenticated_complete ||
         delivery_store.read(delivery_bytes) ||
         reply.outcome != powerwatch::RetryResult::uncertain) {
         ESP_LOGE(tag, "Offline Telegram admission smoke FAIL");
