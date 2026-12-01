@@ -6,9 +6,15 @@ constexpr ConnectionAdmission synthetic{true,true,true,true,true};
 bool simulated_ack(HaQaWorkspace& w,PublicationTicket ticket,std::uint64_t now) {
     // Deliberately distinct packet IDs and internal ordinals.
     const auto packet=100+static_cast<int>(ticket.ordinal);
+    // Simulate callback delivery before the enqueue return is bound.
+    if(!w.events.submit({w.owner.generation(),MqttEventKind::published,packet}) ||
+       !w.confirmations.bind(ticket,packet)) return false;
+    MqttEvent event{};
     PublicationTicket confirmed{};
-    return w.confirmations.bind(ticket,packet) &&
-        w.confirmations.confirm(w.owner.generation(),packet,confirmed) &&
+    return w.events.take(event)==EventRead::ready &&
+        event.kind==MqttEventKind::published &&
+        w.confirmations.confirm(event.generation,event.packet_id,confirmed) &&
+        !w.events.rejected() &&
         w.owner.acknowledge(synthetic,confirmed,now,true);
 }
 }
@@ -20,6 +26,10 @@ bool offline_ha_smoke(HaQaWorkspace& w) {
     w.sample.uptime_ms=1000;
     w.sample.voltage={2302,0,management::no_voltage};
     if(!w.owner.configure(id) || !w.owner.reserve(synthetic,1000)) return false;
+    MqttEvent connected{};
+    if(!w.events.submit({w.owner.generation(),MqttEventKind::connected,0}) ||
+       w.events.take(connected)!=EventRead::ready ||
+       connected.kind!=MqttEventKind::connected) return false;
     for(unsigned i=0;i<startup_items;++i) {
         if(!w.owner.next(synthetic,w.sample,1000,ticket,w.message) ||
            ticket.ordinal!=i+1 ||
@@ -35,6 +45,7 @@ bool offline_ha_smoke(HaQaWorkspace& w) {
            std::string_view(w.message.payload.data())!=values[i] ||
            !simulated_ack(w,ticket,6000)) return false;
     }
+    w.events.cancel();
     w.confirmations.cancel();
     w.owner.disconnected();
     return w.owner.retired(true) && w.owner.state()==ConnectionState::idle;

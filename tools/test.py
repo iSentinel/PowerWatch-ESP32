@@ -538,7 +538,7 @@ def main():
             ha_connection = pathlib.Path(directory) / "ha_connection_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                "-pedantic", "-Wformat", "-Werror=format-security",
+                "-pedantic", "-Wformat", "-Werror=format-security", "-pthread",
                 *[f"-Icomponents/{name}/include" for name in (
                     "ha_projection", "local_management", "network_policy",
                     "power_core", "shelly_rpc", "energy_schedule")],
@@ -547,6 +547,7 @@ def main():
                 "components/ha_projection/ha_periodic.cpp",
                 "components/ha_projection/ha_qa_smoke.cpp",
                 "components/ha_projection/mqtt_confirmation.cpp",
+                "components/ha_projection/mqtt_events.cpp",
                 "tests/ha_connection_test.cpp", "-o", str(ha_connection),
             ], cwd=ROOT, check=True)
             subprocess.run([str(ha_connection)], check=True)

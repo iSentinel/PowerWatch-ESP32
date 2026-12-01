@@ -168,6 +168,7 @@
 - [x] Confirmation mapping in shared default-off target HA probe, target CI PASS (b6dfc8b).
 - [x] Constant-space incremental-ID confirmation model, all 65535 IDs, wrap/gap rejection, CI PASS (3f8b22a).
 - [x] Offline bounded single-producer/single-consumer callback event mailbox with terminal fault and overflow latch (host QA; Xtensa compile regression corrected, new CI pending).
+- [ ] Target HA smoke with queued synthetic callbacks, including callback-before-enqueue-return ordering (implemented; host PASS, target CI pending).
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability

@@ -189,3 +189,12 @@ no transport, allocation or logging occurs under the guard.
 The mailbox is not lock-free or suitable for ISR use. Its static
 size cap is 256 bytes. Critical-section contention and timing on
 actual hardware remain unmeasured.
+
+The shared diagnostic now queues its synthetic connected event
+and all eleven synthetic ACK events. Each ACK is deliberately
+queued before binding the simulated enqueue result, and consumed
+only after binding. It checks the queue rejection latch before
+advancing the owner. This verifies the offline happy-path ordering,
+not actual SDK scheduling or callback retirement. The static HA
+workspace cap remains 2048 bytes; opt-in CI additionally requires
+mailbox submit/take symbols.
