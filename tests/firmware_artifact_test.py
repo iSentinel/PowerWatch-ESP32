@@ -3,6 +3,7 @@ import hashlib
 import json
 import pathlib
 import runpy
+import struct
 import tempfile
 import unittest
 
@@ -22,6 +23,19 @@ class ArtifactTests(unittest.TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"test")
+        self.partition = self.root / "partition_table/partition-table.bin"
+        # Independent literal fixture, not constructed from verifier constants.
+        records = (
+            (1, 2, 36864, 24576, b"nvs"),
+            (1, 0, 61440, 8192, b"otadata"),
+            (1, 1, 69632, 4096, b"phy_init"),
+            (0, 16, 131072, 6291456, b"ota_0"),
+            (0, 17, 6422528, 6291456, b"ota_1"),
+            (1, 3, 12713984, 131072, b"coredump"),
+        )
+        self.entries = b"".join(struct.pack("<HBBII16sI", 0x50aa,
+                                            *entry, 0) for entry in records)
+        self.write_partition(self.entries)
         (self.root / "SOURCE_COMMIT").write_text(COMMIT + "\n")
         self.args = {
             "extra_esptool_args": {"chip": "esp32s3"},
@@ -32,6 +46,13 @@ class ArtifactTests(unittest.TestCase):
             },
         }
         self.write_args()
+
+    def write_partition(self, entries):
+        """Recalculate legacy format MD5, not a security signature."""
+        marker = bytes.fromhex("ebeb" + "ff" * 14)
+        data = entries + marker + hashlib.md5(
+            entries, usedforsecurity=False).digest()
+        self.partition.write_bytes(data.ljust(3072, b"\xff"))
 
     def write_manifest(self):
         lines = [
@@ -73,6 +94,38 @@ class ArtifactTests(unittest.TestCase):
         p.write_text("\n".join(p.read_text().splitlines()[:-1]) + "\n")
         with self.assertRaisesRegex(ValueError, "Incomplete"):
             TOOL["verify"](self.root, COMMIT)
+
+    def test_partition_layout_with_recomputed_hashes(self):
+        """Outer SHA and inner MD5 cannot excuse an incompatible table."""
+        for offset in (0, 2, 3, 4, 8, 12, 28, 3 * 32 + 4,
+                       4 * 32 + 8, 5 * 32 + 28):
+            with self.subTest(offset=offset):
+                data = bytearray(self.entries)
+                data[offset] ^= 1
+                self.write_partition(data)
+                self.write_manifest()
+                with self.assertRaisesRegex(ValueError, "Partition record"):
+                    TOOL["verify"](self.root, COMMIT)
+
+    def test_partition_digest_and_padding(self):
+        original = self.partition.read_bytes()
+        for offset, message in ((192, "MD5"), (208, "MD5"),
+                                (224, "padding"), (3071, "padding")):
+            with self.subTest(offset=offset):
+                data = bytearray(original)
+                data[offset] ^= 1
+                self.partition.write_bytes(data)
+                self.write_manifest()
+                with self.assertRaisesRegex(ValueError, message):
+                    TOOL["verify"](self.root, COMMIT)
+
+    def test_partition_length(self):
+        for size in (32, 3071, 3073, 4096):
+            with self.subTest(size=size):
+                self.partition.write_bytes(b"\xff" * size)
+                self.write_manifest()
+                with self.assertRaisesRegex(ValueError, "Partition table length"):
+                    TOOL["verify"](self.root, COMMIT)
 
     def test_symlink(self):
         path = self.root / "powerwatch.bin"

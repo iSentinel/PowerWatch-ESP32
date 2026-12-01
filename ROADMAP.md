@@ -189,6 +189,7 @@
 - [ ] Independently qualified 8 MiB PSRAM boards.
 
 ## 0.9.0 — Reliability
+- [x] Exact unsigned GEEK binary partition table verification, MD5/padding/flags and independent negative fixtures (host QA; CI pending).
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 
 ## 1.0.0 — Acceptance

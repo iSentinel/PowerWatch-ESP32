@@ -5,6 +5,7 @@ import hashlib
 import json
 import pathlib
 import re
+import struct
 
 EXPECTED = {
     0x0: ("bootloader/bootloader.bin", 0x8000),
@@ -12,6 +13,17 @@ EXPECTED = {
     0xf000: ("ota_data_initial.bin", 0x2000),
     0x20000: ("powerwatch.bin", 0x600000),
 }
+# Reviewed unsigned GEEK table (ESP-IDF v5.5.6, no partition flags).
+PARTITIONS = (
+    (1, 2, 0x9000, 0x6000, b"nvs"),
+    (1, 0, 0xf000, 0x2000, b"otadata"),
+    (1, 1, 0x11000, 0x1000, b"phy_init"),
+    (0, 16, 0x20000, 0x600000, b"ota_0"),
+    (0, 17, 0x620000, 0x600000, b"ota_1"),
+    (1, 3, 0xc20000, 0x20000, b"coredump"),
+)
+PARTITION_BYTES = 0xc00
+MD5_HEADER = b"\xeb\xeb" + b"\xff" * 14
 METADATA = {"flasher_args.json", "SOURCE_COMMIT"}
 NAMES = {name for name, _ in EXPECTED.values()} | METADATA
 
@@ -47,6 +59,25 @@ def verify_checksums(root):
             raise ValueError(f"SHA256 mismatch: {name}")
 
 
+def verify_partition_table(root):
+    """Verify exact unsigned GEEK binary records, digest and padding."""
+    data = file_bytes(root, "partition_table/partition-table.bin")
+    if len(data) != PARTITION_BYTES:
+        raise ValueError("Partition table length mismatch")
+    for index, (kind, subtype, offset, size, name) in enumerate(PARTITIONS):
+        fields = struct.unpack_from("<HBBII16sI", data, index * 32)
+        expected = (0x50aa, kind, subtype, offset, size,
+                    name.ljust(16, b"\x00"), 0)
+        if fields != expected:
+            raise ValueError(f"Partition record mismatch: {name.decode()}")
+    end = len(PARTITIONS) * 32
+    digest = hashlib.md5(data[:end], usedforsecurity=False).digest()
+    if data[end:end + 32] != MD5_HEADER + digest:
+        raise ValueError("Partition MD5 mismatch")
+    if data[end + 32:] != b"\xff" * (PARTITION_BYTES - end - 32):
+        raise ValueError("Partition padding mismatch")
+
+
 def verify_layout(root):
     """Check SDK flashing metadata against the reviewed partition layout."""
     args = json.loads(file_bytes(root, "flasher_args.json"))
@@ -75,6 +106,7 @@ def verify(root, commit):
     if file_bytes(root, "SOURCE_COMMIT").decode().strip() != commit:
         raise ValueError("Source commit mismatch")
     verify_layout(root)
+    verify_partition_table(root)
 
 
 def main():
