@@ -55,3 +55,13 @@ https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46623902457
 - Initial focused compile failed due to shell argument quoting; corrected before commit. No live broker, hardware or production changes. Previously blocked operations not retried.
 
 https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46625196379
+
+## Target mailbox synchronization and queued confirmation smoke
+- 3f8b22ab773cd01d9d563d40e7c6e957cf034dec, run 46628711914: all CI jobs PASS; independent diagnostic artifact integrity/layout PASS, application 1118208 bytes, SHA256 5072e8668f979dd5aa96c54004e24b052c4021a4750ddb9372121c8ade40b8dc. Scratch removed.
+- b42db58 and 09ff4a3: target firmware and local-hybrid compile FAIL, Host/native-mbedtls PASS. Xtensa atomic<unsigned>::is_always_lock_free assertion failed (mqtt_events.hpp:34).
+- f492924: corrected synchronization with scoped ESP-IDF task-context portMUX critical section and Host mutex, no external calls under guard. Host mailbox 208 bytes, 256-byte cap, 10000 ordered handoffs PASS. Target CI pending at collection.
+- 6147605: shared offline smoke exercises queued connected and eleven early ACK events, binds enqueue return before taking event, checks failure latch before owner advance. Host aggregate 1552 bytes under 2048 cap. Full Host QA PASS. Opt-in target ELF checks added, target CI pending at collection.
+- No actual SDK callback, broker, network transport or physical device changes. Planned retirement before ID wrap, transport lifetime, cleanup and hardware contention qualification remain open. Previously blocked operations not retried.
+
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46628711914
+https://github.com/iSentinel/PowerWatch-ESP32/actions/runs/46629170876
