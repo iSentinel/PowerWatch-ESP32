@@ -211,3 +211,5 @@ Both schedule commits failed target CMake configuration (runs 46580227897 and 46
 cb6ae9e fixes target CMake dependency. Added bounded Europe/Kyiv conversion for 2026-2027 only; explicit offset resolves fall fold, nonexistent spring times reject. Independent system zoneinfo oracle. Provider public web pages checked; no stable documented machine contract established, no live provider adapter. Target CI pending.
 
 6294843 civil-time oracle PASS (17925 cases). Added local schedule intermediate normalization with complete dates and explicit fold offsets, 23/25-hour day and overlap fixtures. No actual provider format or network. Next verify target CI and independent schedule display projection. Media HTTPS and MicroSD blocked operations not retried.
+
+cb6ae9e/6294843/9ba0c27 target CI PASS. UTC-to-Kyiv inverse and Ukrainian display projection use qualified cache only; explicit end date/time/offset, no countdown for unknown or emergency. No actual LCD binding. Host fixtures; target CI pending.

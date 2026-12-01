@@ -39,4 +39,24 @@ bool kyiv_to_utc(KyivLocal local,std::int64_t& epoch) {
     epoch=chosen;
     return true;
 }
+bool utc_to_kyiv(std::int64_t epoch,KyivLocal& local) {
+    local={};
+    for(unsigned year:{2026U,2027U}) {
+        const auto offset=offset_at(epoch,year);
+        const auto start=naive({year,1,1});
+        const auto end=start+365*86400LL;
+        if(epoch<start-60LL*offset || epoch>=end-60LL*offset) continue;
+        const auto seconds=epoch+60LL*offset-start;
+        auto days=static_cast<unsigned>(seconds/86400);
+        unsigned month=1;
+        while(days>=month_days[month-1]) {
+            days-=month_days[month-1]; ++month;
+        }
+        local={year,month,days+1,static_cast<unsigned>((seconds/3600)%24),
+            static_cast<unsigned>((seconds/60)%60),static_cast<unsigned>(seconds%60),offset};
+        return true;
+    }
+    return false;
+}
+
 }

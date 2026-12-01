@@ -74,3 +74,14 @@ times and overlapping UTC intervals. No assumption of 24 equal hours,
 automatic midnight rollover or provider-specific field names is made.
 The conversion uses an additional bounded interval array on the stack;
 actual target stack use must be qualified before activation.
+
+## Schedule display model
+A separate presentation projection reads the scoped cache and renders
+Ukrainian forecast-only labels, provider name and the end of the current
+known interval (not a confirmed switching time). An explicit date and
+UTC offset distinguish repeated autumn hours. Unknown, stale and
+emergency states omit the interval end. Unsupported dates omit the time.
+The reverse converter round-trips the existing zoneinfo fixtures and
+rejects dates outside the local 2026–2027 profile. No measured voltage,
+GPIO, outage or heartbeat state is changed. This is not yet connected
+to the LCD or PNG renderer.

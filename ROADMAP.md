@@ -116,11 +116,12 @@
 - [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
 
 ## 0.6.0 — Energy schedules
-- [x] Provider-neutral normalized schedule model, scoped UTC intervals, freshness and emergency/unknown projection (host QA).
-- [x] Scoped single-owner schedule cache, revision rollback/conflict handling and stale-view invalidation (host QA).
-- [x] Bounded Europe/Kyiv civil-time conversion (2026–2027 rule snapshot), spring gap/fall fold rejection, independent zoneinfo oracle.
-- [x] Provider-neutral local schedule interval normalization with full civil dates, DST day lengths and UTC overlap QA.
-- [ ] Provider contract qualification, authenticated source adapters and user-facing display.
+- [x] Provider-neutral normalized schedule model, scoped UTC intervals, freshness and emergency/unknown projection (target CI PASS after cb6ae9e).
+- [x] Scoped single-owner schedule cache, revision rollback/conflict handling and stale-view invalidation (target CI PASS after cb6ae9e).
+- [x] Bounded Europe/Kyiv civil-time conversion (2026–2027 rule snapshot), spring gap/fall fold rejection, independent zoneinfo oracle, target CI PASS (6294843).
+- [x] Provider-neutral local schedule interval normalization with full civil dates, DST day lengths and UTC overlap QA, target CI PASS (9ba0c27).
+- [x] Independent Ukrainian schedule display model with source, explicit local offset and known interval end (host QA).
+- [ ] Provider contract qualification, authenticated source adapters and actual LCD/report integration.
 
 ## 0.7.0 — Local management
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.

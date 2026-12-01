@@ -10,4 +10,6 @@ struct KyivLocal {
     unsigned offset_minutes=0;
 };
 bool kyiv_to_utc(KyivLocal local,std::int64_t& epoch);
+// Returns the explicit UTC offset, including both sides of the fall fold.
+bool utc_to_kyiv(std::int64_t epoch,KyivLocal& local);
 }
