@@ -42,9 +42,13 @@ run it on a device.
 | MQ-A06 | Resource accounting | Before/after internal free/largest/minimum, PSRAM, main stack |
 | MQ-A07 | Lifecycle failure injection | No new client on uncertain retirement |
 
-The current probe runs once. A repeated runtime harness, per-call
-instrumentation and fault injection remain to be implemented and
-qualified. Do not report A05–A07 based on the existing single boot.
+The repeated diagnostic now attempts up to 100 unstarted SDK cycles,
+with fresh boot-local generation and a task delay between successful
+cycles. It reports completion every ten cycles and stops on the first
+fault. The persistent context is retained after uncertain destroy.
+Host mock tests exercise faults at cycles 1, 50 and 100. Per-call
+instrumentation, physical execution and resource evidence remain open.
+Do not report A05–A07 PASS from mock or compilation results.
 Do not retry after uncertain cleanup. Set resource thresholds from
 measured results, not assumed free-heap or stack headroom.
 

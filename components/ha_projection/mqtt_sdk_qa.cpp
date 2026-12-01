@@ -25,21 +25,34 @@ esp_mqtt_client_config_t offline_mqtt_config() {
     config.outbox.limit=2048;
     return config;
 }
-bool offline_mqtt_client_smoke() {
+MqttQaResult offline_mqtt_client_smoke(MqttQaWorkspace& w) {
+    if(w.result_!=MqttQaResult::ready) return w.result_;
     const auto config=offline_mqtt_config();
-    const auto client=esp_mqtt_client_init(&config);
-    if(!client) return false;
-    MqttEvents mailbox(1);
-    MqttSdkEvents context(client,mailbox);
+    w.client_=esp_mqtt_client_init(&config);
+    if(!w.client_) return w.result_=MqttQaResult::init_failed;
+    w.mailbox_.emplace(w.completed_+1);
+    w.context_.emplace(w.client_,*w.mailbox_);
     const bool registered=esp_mqtt_client_register_event(
-        client,MQTT_EVENT_ANY,&MqttSdkEvents::callback,&context)==ESP_OK;
-    const bool empty=esp_mqtt_client_get_outbox_size(client)==0;
+        w.client_,MQTT_EVENT_ANY,&MqttSdkEvents::callback,&*w.context_)==ESP_OK;
+    const bool empty=esp_mqtt_client_get_outbox_size(w.client_)==0;
     const bool unregistered=registered &&
-        esp_mqtt_client_unregister_event(client,MQTT_EVENT_ANY,
+        esp_mqtt_client_unregister_event(w.client_,MQTT_EVENT_ANY,
             &MqttSdkEvents::callback)==ESP_OK;
-    // This client was never started. Its private SDK event loop has no task.
-    // No start, stop, enqueue, publish, or network API is called by this probe.
-    const bool destroyed=esp_mqtt_client_destroy(client)==ESP_OK;
-    return registered && empty && unregistered && destroyed && !mailbox.rejected();
+    // Never started: private SDK event loop has no task.
+    // Failed destroy keeps the callback context and handle alive.
+    if(esp_mqtt_client_destroy(w.client_)!=ESP_OK)
+        return w.result_=MqttQaResult::destroy_failed;
+    w.client_=nullptr;
+    MqttEvent unexpected{};
+    const bool quiet=w.mailbox_->take(unexpected)==EventRead::empty;
+    w.context_.reset();
+    w.mailbox_.reset();
+    if(!registered) return w.result_=MqttQaResult::register_failed;
+    if(!empty) return w.result_=MqttQaResult::outbox_not_empty;
+    if(!unregistered) return w.result_=MqttQaResult::unregister_failed;
+    if(!quiet) return w.result_=MqttQaResult::unexpected_event;
+    ++w.completed_;
+    if(w.completed_==MqttQaWorkspace::cycles) w.result_=MqttQaResult::complete;
+    return w.result_;
 }
 }

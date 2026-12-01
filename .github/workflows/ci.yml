@@ -94,7 +94,7 @@ jobs:
           grep 'powerwatch::ha::MqttDispatch::bind(' "$work/symbols"
           grep 'powerwatch::ha::MqttSdkEvents::callback(' "$work/symbols"
           grep 'powerwatch::ha::offline_sdk_event_smoke()' "$work/symbols"
-          grep 'powerwatch::ha::offline_mqtt_client_smoke()' "$work/symbols"
+          grep 'powerwatch::ha::offline_mqtt_client_smoke(' "$work/symbols"
           for symbol in esp_mqtt_client_init esp_mqtt_client_register_event esp_mqtt_client_get_outbox_size esp_mqtt_client_unregister_event esp_mqtt_client_destroy; do
             grep " $symbol$" "$work/symbols"
           done
@@ -135,7 +135,7 @@ jobs:
             exit 1
           fi
           grep ' pw_ha_qa$' "$work/symbols"
-          grep 'powerwatch::ha::offline_mqtt_client_smoke()' "$work/symbols"
+          grep 'powerwatch::ha::offline_mqtt_client_smoke(' "$work/symbols"
           grep 'powerwatch::ha::offline_sdk_event_smoke()' "$work/symbols"
           for symbol in esp_mqtt_client_init esp_mqtt_client_register_event esp_mqtt_client_get_outbox_size esp_mqtt_client_unregister_event esp_mqtt_client_destroy; do
             grep " $symbol$" "$work/symbols"

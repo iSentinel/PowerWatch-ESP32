@@ -305,3 +305,16 @@ live start/publish/enqueue/reconnect/subscribe/disconnect APIs.
 This is a regression guard for the current unstarted diagnostic,
 not a general static analysis of network side effects. A future
 live driver needs a deliberately reviewed replacement for this guard.
+
+## Bounded repeated unstarted diagnostic
+
+The HA QA boot path attempts up to 100 unstarted client cycles, one
+fresh generation at a time, with a task delay between cycles. Terminal
+results latch and never issue another SDK call. Failure of destroy
+retains the client handle and callback storage in a persistent QA
+workspace (512-byte static cap, excluding SDK allocation and stack).
+Other failures stop after the attempted cleanup. The mock test checks
+100 success cycles and six fault categories at cycles 1, 50 and 100,
+including retained callback storage on destroy failure. No actual
+network calls, measured runtime bounds, heap qualification or hardware
+execution are established. The SDK remains never started.

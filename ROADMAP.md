@@ -175,7 +175,8 @@
 - [x] Planned-retirement receipt ordering, stop/outbox/unregister/drain/destroy and no reuse on uncertainty CI PASS (58c0efd; synthetic only).
 - [x] Unstarted SDK client lifecycle probe and opt-in incremental-ID/SSL/clean-session configuration, CI PASS (2def09f/cd2938e).
 - [x] Dedicated MQTT runtime acceptance plan, no physical execution (docs/mqtt-runtime-acceptance.md).
-- [ ] Dedicated HA-only target build and effective config/ELF/layout checks (CI job added; target CI pending).
+- [x] Dedicated HA-only target build and effective config/ELF/layout checks, CI PASS (b09405d).
+- [x] Bounded 100-cycle unstarted SDK diagnostic, terminal fault handling and persistent context quarantine (host mock QA; target CI pending).
 - [ ] Runtime acceptance MQ-A01–A07 on an identified test board or qualified emulator.
 - [ ] Actual MQTT transport, acknowledged availability lifecycle, Home Assistant live compatibility, ESP-NOW, independently qualified 8 MiB PSRAM boards.
 
