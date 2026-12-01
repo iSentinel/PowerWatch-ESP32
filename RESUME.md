@@ -261,3 +261,5 @@ b6f4f1c diagnostic artifact independently verified; scratch removed. fd97382 sna
 4c56db3 diagnostic artifact independently verified; scratch removed. 48f19db session and 94ef926 mock exchange published, full host PASS. Next verify target CI and qualify mTLS peer evidence with isolated synthetic certificates/loopback or offline tests, plus exact bounded HTTP request parsing. No actual listener or production activation; earlier blocked Media HTTPS/MicroSD operations not retried.
 
 59ab267/94ef926/48f19db target CI PASS. Added offline complete-frame parser for exact GET / and /api/v1/status, 4096-byte cap, 32 unique headers, exact configured Host, no body/pipeline/ambiguous framing. Host fixture; no actual read or listener.
+
+30f51ae parser published/host PASS. Isolated Python/OpenSSL MemoryBIO host mTLS fixture: disposable CA/leaf keys, verified client and server, role by exact leaf fingerprint, missing/untrusted/wrong usage/hostname rejected. No sockets or persistent credentials. Host-only; ESP-IDF TLS adapter and revocation/provisioning remain open.

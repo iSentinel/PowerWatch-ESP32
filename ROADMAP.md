@@ -140,6 +140,7 @@
 - [x] Offline one-request connection admission and revalidation lifecycle, bound principal/policy revision and expiry, target CI PASS (48f19db).
 - [x] Offline single-exchange adapter contract, revalidation around bounded writes, cooperative response budget and workspace reset, target CI PASS (94ef926).
 - [x] Offline bounded exact HTTP/1.1 GET request parser with Host binding and ambiguity rejection (host QA).
+- [x] Isolated host mTLS MemoryBIO qualification with synthetic certificates, trust/usage/identity rejection and separate exact-leaf reader authorization fixture.
 - [ ] Authenticated Web UI, service configuration, CSV, diagnosis.
 
 ## 0.8.0 — Optional integrations and board profiles

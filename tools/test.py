@@ -558,6 +558,8 @@ def main():
                 "tests/read_request_test.cpp", "-o", str(request),
             ], cwd=ROOT, check=True)
             subprocess.run([str(request)], check=True)
+            subprocess.run(["python3","tests/mtls_memory_test.py"],
+                            cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

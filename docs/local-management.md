@@ -141,3 +141,19 @@ This is a strict subset, not a general HTTP server or incremental
 network parser. The listener must qualify bounded read accumulation,
 deadlines, exact configured authority, admission and closure; it must
 not treat an isolated valid prefix as proof that later bytes are absent.
+
+## Host mTLS qualification fixture
+The MemoryBIO test performs real OpenSSL-backed handshakes in memory
+with disposable synthetic CA and leaf certificates, explicit server
+and client extended key usages and required client verification.
+Seven fixtures cover a verified reader, same-name trusted but unlisted
+client, absent client certificate, untrusted client, wrong client
+usage, wrong server hostname and untrusted server. An exact DER leaf
+fingerprint distinguishes the authorized test principal from another
+certificate with the same name. The application-level reader mapping
+is a fixture assertion, not production authorization code. The
+temporary private directory and generated certificates are removed by
+the test; no sockets or actual credentials are used. This does not
+qualify ESP-IDF mbedTLS, trusted time, revocation, certificate rotation,
+provisioning, session resumption, local peer identification or listener
+resource/deadline behavior. Those remain prerequisites.
