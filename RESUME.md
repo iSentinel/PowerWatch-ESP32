@@ -205,3 +205,5 @@ dd66672 diagnostic artifact independently verified; scratch removed. 6bd5311 pho
 11d47d9, 0620c7b and 6bd5311 CI PASS. Media HTTPS edit blocked by tool; no changes and no retry. MicroSD earlier operation remains blocked. Independent 0.6.0 schedule model: bounded UTC intervals, exact source/location binding, emergency/unknown separation, 15-minute freshness, trusted clock contract. No provider API or actual address. Host QA, target CI pending.
 
 ScheduleCache adds single-source/location replacement, publication rollback rejection, same-revision conflict suppression until newer publication, receipt refresh only on qualified identical response, monotonic rollback latch. RAM only, no authenticated provider adapter. Host fixture QA; next verify CI and qualify source formats/timezone.
+
+Both schedule commits failed target CMake configuration (runs 46580227897 and 46580343852): network_policy is header-only, not an ESP-IDF registered component. Fix uses the existing private include-directory convention. Target CI must be rechecked.
