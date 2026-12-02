@@ -21,6 +21,12 @@ struct HistoryProjection {
         return {samples.data(),count,elapsed.data(),gap};
     }
 };
+// Synchronous reader: immutable source during projection, no retained pointer.
+using HistoryReader = bool (*)(const void*,std::size_t,HistoryPoint&);
+bool project_history_source(HistoryReader reader,const void* context,std::size_t count,
+                            const IPv4& meter,std::uint64_t boot,std::uint64_t now_ms,
+                            std::uint64_t max_age_ms,std::uint32_t gap_s,
+                            HistoryProjection& out);
 // Pure bounded projection only, no history collection or persistent writes.
 bool project_history(const HistoryPoint* points,std::size_t count,
                      const IPv4& meter,std::uint64_t boot,std::uint64_t now_ms,

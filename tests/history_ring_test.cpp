@@ -80,6 +80,33 @@ void compact_roundtrip() {
     assert(std::signbit(window.points[0].phases[1].volts));
     static_assert(sizeof(HistoryRing)<=4096);
 }
+void direct_projection() {
+    HistoryRing ring(meter,7);
+    HistoryProjection direct{}, reference{};
+    HistoryWindow window{};
+    assert(!ring.project(0,15000,5,direct) && direct.count==0);
+    for (unsigned i=0;i<503;++i) {
+        auto p=point(5000ULL*i+123);
+        p.phases[0].volts=200.0F+static_cast<float>(i%100)/10;
+        if (i%9==0) p.phases[1].valid=false;
+        if (i%17==0) { p.received=false; p.phases={}; }
+        assert(ring.append(p,p.at_ms));
+        if (i<1) continue;
+        assert(ring.snapshot(p.at_ms,window));
+        assert(project_history(window.points.data(),window.count,meter,7,
+                               p.at_ms,15000,5,reference));
+        assert(ring.project(p.at_ms,15000,5,direct));
+        assert(direct.samples==reference.samples && direct.elapsed==reference.elapsed &&
+               direct.count==reference.count && direct.gap==reference.gap);
+    }
+    assert(!ring.project(5000ULL*502+123+15001,15000,5,direct));
+    assert(direct.count==0 && direct.gap==0 && direct.samples==HistoryProjection{}.samples);
+    HistoryRing gap_ring(meter,7);
+    assert(gap_ring.append(point(1000),1000));
+    assert(gap_ring.append(point(6001),6001));
+    assert(!gap_ring.project(6001,15000,5,direct) && direct.count==0);
+    assert(gap_ring.project(6001,15000,6,direct));
+}
 void horizon() {
     HistoryRing ring(meter,7);
     constexpr auto span=std::uint64_t{report_max_duration_s}*1000;
@@ -99,7 +126,7 @@ void horizon() {
 }
 }
 int main() {
-    capacity(); rejection(); horizon(); compact_roundtrip();
+    capacity(); rejection(); horizon(); compact_roundtrip(); direct_projection();
     std::printf("History ring: PASS (capacity=%u, object=%zu, window=%zu bytes on host)\n",
                 report_max_samples,sizeof(HistoryRing),sizeof(HistoryWindow));
 }

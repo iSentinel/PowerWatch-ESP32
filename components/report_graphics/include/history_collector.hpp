@@ -15,6 +15,8 @@ public:
     CollectionResult step(const BoundMeasurement& input,std::uint64_t now_ms,
                           bool admitted);
     bool snapshot(std::uint64_t now_ms,HistoryWindow& out);
+    bool project(std::uint64_t now_ms,std::uint64_t max_age_ms,
+                 std::uint32_t gap_s,HistoryProjection& out);
     std::size_t size() const { return ring_.size(); }
     bool locked() const { return locked_; }
 private:

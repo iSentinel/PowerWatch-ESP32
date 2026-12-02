@@ -15,8 +15,11 @@ public:
     HistoryRing& operator=(const HistoryRing&)=delete;
     bool append(const HistoryPoint& point,std::uint64_t now_ms);
     bool snapshot(std::uint64_t now_ms,HistoryWindow& out) const;
+    bool project(std::uint64_t now_ms,std::uint64_t max_age_ms,
+                 std::uint32_t gap_s,HistoryProjection& out) const;
     std::size_t size() const { return count_; }
 private:
+    bool point_at(std::size_t index,HistoryPoint& out) const;
     // Scope is immutable at the ring level; store only per-point data.
     struct StoredPoint {
         std::uint64_t at_ms=0;

@@ -187,3 +187,17 @@ missing flags, negative zero and invalid-phase payload roundtrip.
 A compile-time 4096-byte budget covers the ring object on all builds;
 actual target size, allocation placement and stack peak still require
 separate qualification. The caller-owned full snapshot remains large.
+
+## Direct bounded report projection
+
+The ring and collection owner now project directly into caller-owned
+HistoryProjection using a synchronous immutable-source reader. A
+single HistoryPoint is reconstructed per iteration; no HistoryWindow
+copy or second full projection is required. The original array input
+uses the same projection engine. Failure clears output, including
+partially constructed samples. The caller must serialize access and
+provide stable storage for the output during rendering. Host tests
+compare 502 rolling/wrapped snapshots, missing values and time offsets,
+reject hidden quantized gaps and expired data, and exercise clock
+latching through the collection owner. No runtime activation or actual
+device stack measurement is implied.

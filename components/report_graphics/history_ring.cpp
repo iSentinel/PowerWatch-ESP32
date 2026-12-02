@@ -42,14 +42,26 @@ bool HistoryRing::snapshot(std::uint64_t now_ms,HistoryWindow& out) const {
     const auto latest=points_[(first_+count_-1)%points_.size()].at_ms;
     if (latest>now_ms || now_ms-latest>15000) return false;
     for (std::size_t i=0;i<count_;++i) {
-        const auto& entry=points_[(first_+i)%points_.size()];
-        auto& point=out.points[i];
-        point={meter_,boot_,entry.at_ms,{},entry.received};
-        for (unsigned phase=0;phase<3;++phase)
-            point.phases[phase]={entry.volts[phase],
-                (entry.valid_mask&(1U<<phase))!=0};
+        if (!point_at(i,out.points[i])) { out={}; return false; }
     }
     out.count=count_;
     return true;
+}
+bool HistoryRing::point_at(std::size_t i,HistoryPoint& point) const {
+    if (i>=count_) return false;
+    const auto& entry=points_[(first_+i)%points_.size()];
+    point={meter_,boot_,entry.at_ms,{},entry.received};
+    for (unsigned phase=0;phase<3;++phase)
+        point.phases[phase]={entry.volts[phase],
+            (entry.valid_mask&(1U<<phase))!=0};
+    return true;
+}
+bool HistoryRing::project(std::uint64_t now,std::uint64_t age,
+                          std::uint32_t gap,HistoryProjection& out) const {
+    if (now<last_now_) { out={}; return false; }
+    const auto read=[](const void* context,std::size_t i,HistoryPoint& p) {
+        return static_cast<const HistoryRing*>(context)->point_at(i,p);
+    };
+    return project_history_source(read,this,count_,meter_,boot_,now,age,gap,out);
 }
 }

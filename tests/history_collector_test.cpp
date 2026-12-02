@@ -59,6 +59,14 @@ void admission_and_clock() {
     assert(observer.step({},5000,false)==Result::missing);
     assert(!observer.snapshot(6000,window));
     assert(observer.step({},5999,false)==Result::clock_fault);
+    HistoryProjection direct{};
+    assert(!observer.project(7000,15000,5,direct));
+    HistoryCollector fresh(meter,7,true);
+    assert(fresh.step(reading(5000,4500),5000,true)==Result::measured);
+    assert(fresh.step(reading(10000,9500),10000,true)==Result::measured);
+    assert(fresh.project(10000,15000,5,direct) && direct.count==2);
+    assert(!fresh.project(9999,15000,5,direct) && direct.count==0 && fresh.locked());
+
 }
 void upper_bound() {
     HistoryCollector owner(meter,7,true);

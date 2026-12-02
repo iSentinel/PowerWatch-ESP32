@@ -34,4 +34,9 @@ bool HistoryCollector::snapshot(std::uint64_t now_ms,HistoryWindow& out) {
     }
     return ring_.snapshot(now_ms,out);
 }
+bool HistoryCollector::project(std::uint64_t now,std::uint64_t age,
+                               std::uint32_t gap,HistoryProjection& out) {
+    if (!enabled_ || !check_clock(now)) { out={}; return false; }
+    return ring_.project(now,age,gap,out);
+}
 }

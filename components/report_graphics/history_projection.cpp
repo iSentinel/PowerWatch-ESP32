@@ -20,34 +20,50 @@ bool valid_point(const HistoryPoint& p,const IPv4& meter,std::uint64_t boot,
         p.at_ms-origin<=std::uint64_t{report_max_duration_s}*1000;
 }
 }
+namespace {
+bool array_point(const void* context,std::size_t i,HistoryPoint& out) {
+    out=static_cast<const HistoryPoint*>(context)[i];
+    return true;
+}
+bool build(HistoryReader reader,const void* context,std::size_t count,
+           const IPv4& meter,std::uint64_t boot,std::uint64_t now,
+           std::uint64_t age,std::uint32_t gap,HistoryProjection& out) {
+    HistoryPoint point{};
+    std::uint64_t origin=0,previous=0;
+    for (std::size_t i=0;i<count;++i) {
+        if (!reader(context,i,point)) return false;
+        if (!i) origin=point.at_ms;
+        if (!valid_point(point,meter,boot,now,origin) ||
+            !sample(point,out.samples[i])) return false;
+        out.elapsed[i]=static_cast<std::uint32_t>((point.at_ms-origin)/1000);
+        if (i && (point.at_ms<=previous || out.elapsed[i]<=out.elapsed[i-1] ||
+            (point.at_ms-previous>std::uint64_t{gap}*1000 &&
+             out.elapsed[i]-out.elapsed[i-1]<=gap))) return false;
+        previous=point.at_ms;
+    }
+    if (now-previous>age) return false;
+    out.count=count; out.gap=gap;
+    return valid_voltage_report(out.view());
+}
+}
+bool project_history_source(HistoryReader reader,const void* context,std::size_t count,
+                            const IPv4& meter,std::uint64_t boot,std::uint64_t now,
+                            std::uint64_t age,std::uint32_t gap,HistoryProjection& out) {
+    out={};
+    if (!reader || !context || count<2 || count>report_max_samples ||
+        !private_target(meter) || !boot || !age || age>15000 || !gap ||
+        gap>report_max_duration_s) return false;
+    if (!build(reader,context,count,meter,boot,now,age,gap,out)) {
+        out={};
+        return false;
+    }
+    return true;
+}
 bool project_history(const HistoryPoint* points,std::size_t count,
                      const IPv4& meter,std::uint64_t boot,std::uint64_t now_ms,
                      std::uint64_t max_age_ms,std::uint32_t gap_s,
                      HistoryProjection& out) {
-    out={};
-    if (!points || count<2 || count>report_max_samples || !private_target(meter) ||
-        !boot || !max_age_ms || max_age_ms>15000 || !gap_s ||
-        gap_s>report_max_duration_s) return false;
-    const auto origin=points[0].at_ms;
-    const auto latest=points[count-1].at_ms;
-    if (latest>now_ms || now_ms-latest>max_age_ms) return false;
-    HistoryProjection result{};
-    for (std::size_t i=0;i<count;++i) {
-        const auto& p=points[i];
-        if (!valid_point(p,meter,boot,now_ms,origin) ||
-            !sample(p,result.samples[i])) return false;
-        result.elapsed[i]=static_cast<std::uint32_t>((p.at_ms-origin)/1000);
-        if (i) {
-            if (p.at_ms<=points[i-1].at_ms ||
-                result.elapsed[i]<=result.elapsed[i-1]) return false;
-            // Do not connect a long gap hidden by second quantization.
-            if (p.at_ms-points[i-1].at_ms>std::uint64_t{gap_s}*1000 &&
-                result.elapsed[i]-result.elapsed[i-1]<=gap_s) return false;
-        }
-    }
-    result.count=count; result.gap=gap_s;
-    if (!valid_voltage_report(result.view())) return false;
-    out=result;
-    return true;
+    return project_history_source(array_point,points,count,meter,boot,now_ms,
+                                  max_age_ms,gap_s,out);
 }
 }
