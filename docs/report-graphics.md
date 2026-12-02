@@ -264,3 +264,19 @@ A record per minute would require 103680 bytes/day before filesystem
 overhead. CRC detects accidental damage, not authenticity. Boot
 labels and monotonic timestamps are not durable UTC identity.
 The codec has no SD access or atomic-write guarantee.
+
+## Read-only history recovery prefix scanner
+
+The streaming scanner accepts arbitrary chunk boundaries, one explicit
+meter/boot scope and a positive record-count limit. It validates each
+72-byte record and strictly increasing minute starts, allowing gaps
+without inventing missing minutes. It reports the count and exact
+byte length of the verified prefix and distinguishes clean EOF,
+partial final record, invalid record and configured limit exhaustion.
+It latches the first error and does not resynchronize or skip a corrupt
+record even if valid bytes follow. A partial tail is not proof of a
+power loss; CRC cannot establish authenticity or detect loss of an
+entire valid suffix. No file is truncated, rewritten, mounted or
+repaired by this scanner. Host fixtures exercise every byte-prefix
+length of four records across four chunk sizes, all single-bit
+mutations of an interior record and scope/order/limit rejection.

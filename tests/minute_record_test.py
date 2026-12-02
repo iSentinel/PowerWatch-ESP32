@@ -80,6 +80,17 @@ def main():
                                 capture_output=True, check=True).stdout
         assert actual == b"".join(b"Y"+r for r in good)+b"N"*len(bad)
         print(f"Minute record: PASS ({len(good)} valid, {len(bad)} rejected)")
+        scan = pathlib.Path(tmp) / "scan"
+        subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                        "-pedantic", "-Icomponents/report_graphics/include",
+                        "-Icomponents/power_core/include",
+                        "-Icomponents/network_policy/include",
+                        "components/report_graphics/minute_record.cpp",
+                        "components/report_graphics/history_scan.cpp",
+                        "tests/history_scan_test.cpp", "-o", str(scan)],
+                       cwd=ROOT, check=True)
+        subprocess.run([str(scan)], check=True)
+
 
 
 if __name__ == "__main__":
