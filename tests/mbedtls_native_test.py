@@ -93,6 +93,34 @@ def profile_probe(source, build, folder):
     run([exe, folder], timeout=30)
 
 
+def ntp_cmac_probe(source, build, work):
+    """Compare fixed RFC 8573 packets against independent OpenSSL CMAC."""
+    folder = work / "ntp-cmac"
+    folder.mkdir(mode=0o700)
+    packets = bytearray()
+    key = "2b7e151628aed2a6abf7158809cf4f3c"  # RFC 4493 public test key
+    for index in range(16):
+        header = bytes([0x24, 2]) + bytes((index * 17 + j) % 256
+                                         for j in range(46))
+        data = folder / "header"
+        data.write_bytes(header)
+        mac = subprocess.check_output([
+            "openssl", "mac", "-macopt", "cipher:AES-128-CBC",
+            "-macopt", "hexkey:" + key, "-in", str(data), "CMAC",
+        ], timeout=10)
+        digest = bytes.fromhex(mac.decode().strip())
+        assert len(digest) == 16
+        packets.extend(header + bytes.fromhex("01020304") + digest)
+    path = folder / "packets"
+    path.write_bytes(packets)
+    exe = folder / "probe"
+    run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+         "-UNDEBUG", f"-I{source / 'include'}", "-Icomponents/clock_service/include",
+         "components/clock_service/ntp_cmac.cpp", "tests/ntp_cmac_native_fixture.cpp",
+         build / "library/libmbedcrypto.a", "-pthread", "-o", exe])
+    run([exe, path], timeout=30)
+
+
 def build_and_test(source, work):
     """Build native libraries and link the production reader extraction code."""
     build = work / "build"
@@ -117,6 +145,7 @@ def build_and_test(source, work):
     fixtures(certs)
     run([exe, certs], timeout=30)
     signature_probe(source, build, work)
+    ntp_cmac_probe(source, build, work)
 
 
 def main():

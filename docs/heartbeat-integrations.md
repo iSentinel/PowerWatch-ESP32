@@ -134,3 +134,24 @@ References:
 - https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-reference/network/esp_netif_programming.html
 
 No particular server, credential or trust anchor is selected here.
+
+## Candidate local authenticated time: RFC 8573
+
+NTS remains a potential standalone internet solution; it needs NTS-KE,
+certificate bootstrap, AEAD and client resource qualification. For a
+private LAN, RFC 8573 AES-128-CMAC authenticated NTPv4 is a smaller
+candidate supported by chrony when compiled with an appropriate crypto
+backend. Proxmox inspection found chrony 4.8; no server or key was
+configured. RFC 8573 authenticates the NTP header and extension fields;
+the deliberately restricted candidate accepts only a fixed 48-byte
+header, 4-byte network-order key ID and 16-byte tag (no extensions).
+The new primitive uses mbedTLS CMAC and constant-time comparison,
+not a custom cryptographic implementation. The public RFC 4493 test
+key is only used by independent OpenSSL/native mbedTLS QA fixtures.
+The SDK CMAC option is default off and is enabled in the isolated
+local-hybrid compile-only job. No source is activated. MAC verification
+alone does not qualify time: origin matching, single-use request state,
+server synchronization/dispersion, NTP era, delay bounds, clock
+bootstrap, key lifecycle and physical tests remain required.
+References: https://www.rfc-editor.org/rfc/rfc8573.html ,
+https://chrony-project.org/doc/latest/chrony.conf.html .

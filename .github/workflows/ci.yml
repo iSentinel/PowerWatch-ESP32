@@ -77,7 +77,7 @@ jobs:
             exit 1
           fi
           cp sdkconfig.defaults "$work/defaults"
-          printf '\nCONFIG_POWERWATCH_SD_PROBE=y\nCONFIG_POWERWATCH_HISTORY_QA=y\nCONFIG_POWERWATCH_ESPNOW_QA=y\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_HISTORY_LIVE=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
+          printf '\nCONFIG_POWERWATCH_SD_PROBE=y\nCONFIG_MBEDTLS_CMAC_C=y\nCONFIG_POWERWATCH_HISTORY_QA=y\nCONFIG_POWERWATCH_ESPNOW_QA=y\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_HISTORY_LIVE=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
           grep -qx 'CONFIG_POWERWATCH_LOCAL_HYBRID=y' "$work/sdkconfig"
@@ -86,6 +86,7 @@ jobs:
           grep -qx 'CONFIG_POWERWATCH_HA_QA=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_ESPNOW_QA=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_HISTORY_QA=y' "$work/sdkconfig"
+          grep -qx 'CONFIG_MBEDTLS_CMAC_C=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_SD_PROBE=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_HISTORY_LIVE=y' "$work/sdkconfig"
           grep -qx 'CONFIG_MQTT_MSG_ID_INCREMENTAL=y' "$work/sdkconfig"
@@ -106,6 +107,7 @@ jobs:
           grep 'powerwatch::ha::MqttEvents::take(' "$work/symbols"
           grep ' pw_espnow_qa$' "$work/symbols"
           grep ' pw_history_qa$' "$work/symbols"
+          xtensa-esp32s3-elf-nm -C "$work/build/esp-idf/clock_service/libclock_service.a" | grep 'powerwatch::ntp_verify('
           grep ' pw_history_live_step$' "$work/symbols"
           grep 'powerwatch::geek::probe_sd()' "$work/symbols"
           if grep -Eq 'SdHistoryMount|HistoryFileStore' "$work/symbols"; then
