@@ -160,3 +160,18 @@ A future single owner must enforce bounded collection cadence
 (including repeated missing publications), verify the boot identity,
 recheck current network admission, and qualify target memory.
 No actual worker or external integration is activated by this adapter.
+
+## Default-off history collection scheduler (offline)
+
+An explicit opt-in single synchronous owner checks at most once per
+5000 ms, with no catch-up burst after a delayed call. A fresh measured
+point preserves the source observation timestamp; duplicate/older
+points are skipped rather than re-timestamped. An unavailable,
+nonadmitted, mismatching or invalid input produces a missing collection
+marker at the current attempt time, not measured zero or inferred
+outage. A delayed measurement predating a recorded missing marker
+is conservatively rejected. The caller owns the current snapshot and
+boot scope. A monotonic clock regression across step/snapshot calls
+latches collection and snapshot admission off until a new owner.
+No actual task, GPIO, network, SD persistence or media send is enabled.
+Target memory placement and live observation provenance remain open.
