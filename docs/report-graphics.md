@@ -280,3 +280,18 @@ entire valid suffix. No file is truncated, rewritten, mounted or
 repaired by this scanner. Host fixtures exercise every byte-prefix
 length of four records across four chunk sizes, all single-bit
 mutations of an interior record and scope/order/limit rejection.
+
+## Sequential history writer contract (mock only)
+
+A noncopyable synchronous owner loads a bounded, clean record stream
+for one explicit meter and boot scope. Partial/corrupt files are
+rejected without repair. Append checks exact expected length and last
+record, writes one canonical record, flushes, verifies exact new
+length and reads back identical bytes before advancing its count.
+Invalid input and capacity exhaustion do not write; ambiguous I/O
+failure latches the owner and prohibits retries in that instance.
+The Store must provide exclusive access and synchronous operations.
+This does not detect arbitrary concurrent interior mutation or prove
+physical durability. A new owner can inspect a clean stream but cannot
+infer delivery of a failed operation from prior RAM state. No real
+filesystem, card, mount, automatic truncation or runtime connection.
