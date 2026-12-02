@@ -127,3 +127,20 @@ gap due to quantization. The latest timestamp must be within the
 explicit 1–15000 ms age budget. Scope and timestamps are supplied by
 the caller, not authenticated by this projection. No live collection,
 ring buffer, SD persistence, real Telegram media wiring or UI changes.
+
+## Boot-local bounded history ring candidate
+
+A synchronous, noncopyable owner holds 120 points for a fixed meter and
+boot. Append rejects mismatching scope, invalid measured values,
+future/stale samples, regressing accepted clock and timestamps spaced
+less than one second apart. Full capacity or span exceeding seven days
+evicts the oldest records. Explicit missing points stay missing.
+Snapshot copies ordered data into caller-owned fixed storage and
+requires two or more points and latest age at most 15000 ms. The
+projection still applies its own quantization and gap checks.
+The buffer is volatile; it neither authenticates observations nor
+synchronizes concurrent access. At a five-second cadence it covers
+approximately ten minutes, not seven days. Longer retention requires
+a separately designed sampling/aggregation policy or storage.
+Memory is fixed but target placement and peak stack remain unqualified.
+No worker activation, SD write or external requests are introduced.

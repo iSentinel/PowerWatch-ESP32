@@ -1,0 +1,42 @@
+#include "history_ring.hpp"
+#include <cmath>
+
+namespace powerwatch::graphics {
+namespace {
+constexpr std::uint64_t max_span_ms=std::uint64_t{report_max_duration_s}*1000;
+bool valid(const HistoryPoint& p) {
+    for (const auto& phase:p.phases)
+        if (phase.valid && (!p.received || !std::isfinite(phase.volts) ||
+                           phase.volts<0 || phase.volts>400)) return false;
+    return true;
+}
+}
+bool HistoryRing::append(const HistoryPoint& point,std::uint64_t now_ms) {
+    if (!private_target(meter_) || !boot_ || point.meter!=meter_ ||
+        point.boot!=boot_ || now_ms<last_now_ || point.at_ms>now_ms ||
+        now_ms-point.at_ms>15000 || !valid(point)) return false;
+    if (count_) {
+        const auto previous=points_[(first_+count_-1)%points_.size()].at_ms;
+        if (point.at_ms<=previous || point.at_ms-previous<1000) return false;
+    }
+    while (count_ && (count_==points_.size() ||
+           point.at_ms-points_[first_].at_ms>max_span_ms)) {
+        first_=(first_+1)%points_.size();
+        --count_;
+    }
+    points_[(first_+count_)%points_.size()]=point;
+    ++count_;
+    last_now_=now_ms;
+    return true;
+}
+bool HistoryRing::snapshot(std::uint64_t now_ms,HistoryWindow& out) const {
+    out={};
+    if (count_<2 || now_ms<last_now_) return false;
+    const auto latest=points_[(first_+count_-1)%points_.size()].at_ms;
+    if (latest>now_ms || now_ms-latest>15000) return false;
+    for (std::size_t i=0;i<count_;++i)
+        out.points[i]=points_[(first_+i)%points_.size()];
+    out.count=count_;
+    return true;
+}
+}
