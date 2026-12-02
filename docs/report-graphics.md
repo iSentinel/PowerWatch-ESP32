@@ -337,3 +337,15 @@ These are boot-relative days, not Kyiv civil dates. No filenames,
 filesystem operations, cross-boot joining, retention or deletion are
 implemented by this policy. Host tests cover every within-day append,
 day rollover, multiple skipped days and uint64 boundary.
+
+## SD history mount lifecycle (mock only)
+
+One synchronous owner accepts one explicit opt-in attempt after a
+qualified clean metadata probe. A denied opt-in performs no operation.
+A failed probe or ambiguous mount/unmount locks the owner; a successful
+unmount closes it permanently. The caller must confirm every file is
+closed before unmount. There is no implicit destructor I/O or retry.
+The driver must mount an existing filesystem without format and own
+the bus exclusively. Host fixtures cover admission, mount failure,
+unmount failure and close ordering. This is a policy, not physical
+card detection, mount execution or filesystem repair.

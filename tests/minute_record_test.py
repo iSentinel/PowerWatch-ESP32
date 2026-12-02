@@ -135,6 +135,13 @@ def main():
                         "tests/history_segment_test.cpp", "-o", str(segment)],
                        cwd=ROOT, check=True)
         subprocess.run([str(segment)], check=True)
+        lifecycle = pathlib.Path(tmp) / "sd-lifecycle"
+        subprocess.run([args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                        "-pedantic", "-Icomponents/board_geek/include",
+                        "tests/sd_history_lifecycle_test.cpp", "-o", str(lifecycle)],
+                       cwd=ROOT, check=True)
+        subprocess.run([str(lifecycle)], check=True)
+
 
 
 
