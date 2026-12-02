@@ -89,6 +89,19 @@ def main():
         verify(decode(data))
         assert len(timed.read_bytes()) == 181551
         verify_timed(decode(timed.read_bytes()))
+        history = pathlib.Path(tmp) / "history"
+        subprocess.run([
+            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Icomponents/report_graphics/include", "-Icomponents/power_core/include",
+            "-Icomponents/network_policy/include",
+            "components/report_graphics/indexed_png.cpp",
+            "components/report_graphics/report_font.cpp",
+            "components/report_graphics/voltage_report.cpp",
+            "components/report_graphics/history_projection.cpp",
+            "tests/history_projection_test.cpp", "-o", str(history),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(history)], check=True)
+
     print("V5 report independent decode: PASS")
 
 

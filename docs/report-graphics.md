@@ -113,3 +113,17 @@ and pixel goldens remain unchanged. This is a separate synchronous
 report, not a combined voltage report or Telegram delivery path.
 The caller owns the cache during snapshot creation; freshness is
 evaluated at capture, not continuously during rendering or later use.
+
+## Bounded boot-local history projection candidate
+
+A pure C++ producer projects 2–120 immutable timestamped points from
+one configured private meter and one boot scope to the existing timed
+V5 model. Missing observations and invalid phases remain missing;
+a valid measured zero is distinct. Invalid numeric values, scope
+mismatch, future/stale latest timestamps, nonincreasing or subsecond
+colliding elapsed offsets and a gap hidden by second quantization
+reject the entire projection. It permits a conservative extra visible
+gap due to quantization. The latest timestamp must be within the
+explicit 1–15000 ms age budget. Scope and timestamps are supplied by
+the caller, not authenticated by this projection. No live collection,
+ring buffer, SD persistence, real Telegram media wiring or UI changes.
