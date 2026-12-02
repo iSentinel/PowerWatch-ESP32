@@ -65,3 +65,19 @@ Previously queued work still depends on the original callback's live
 revocation and cooperative cancellation. A new callback cannot replace
 it during the current boot. Source-level worker fixtures verify missing
 and mismatching callbacks without making a network request.
+
+## Shared qualified clock owner (host qualification)
+
+A default-off boot-local QualifiedClockOwner serializes the existing
+QualifiedTime policy using a nonblocking atomic flag. A competing
+read or evidence update returns false without invoking its reader
+or modifying the current lease. The caller supplies a bounded local
+clock/authorization reader, sampled inside the ownership boundary;
+failed reads invalidate the lease. Explicit terminal revocation is
+independent of contention and denies future observations and reads.
+A check already returned cannot be retracted, so the network adapter
+must continue to recheck admission. Source authentication, current
+authorization and coherent evidence remain obligations of the caller.
+The fixture tests concurrent contention and revocation with real host
+threads; it does not start SNTP, install an authority, change the
+system clock or enable external network activity.
