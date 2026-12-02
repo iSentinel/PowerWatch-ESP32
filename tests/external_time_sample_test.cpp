@@ -25,6 +25,40 @@ void alignment() {
     assert(align_time_evidence(e,c,out) && out.uncertainty_ms==252);
     assert(owner.observe(out,read));
 }
+void owner_ingress() {
+    QualifiedClockOwner owner(auth,true);
+    auto e=sample(); auto c=check();
+    unsigned reads=0;
+    auto read=[&](TimeCheck& out) {
+        out=c;
+        ++reads;
+        return true;
+    };
+    assert(owner.observe_sample(e,read) && reads==1);
+    c.local.monotonic_ms=1760;
+    assert(owner.trusted(read));
+    e.sequence=2; e.verified=false;
+    assert(!owner.observe_sample(e,read) && !owner.trusted(read));
+    e.verified=true;
+    assert(owner.observe_sample(e,read));
+    assert(!owner.observe_sample(e,read) && !owner.trusted(read));
+    e.sequence=3;
+    assert(owner.observe_sample(e,read));
+    assert(!owner.observe_sample(e,[](TimeCheck&){return false;}));
+    assert(!owner.trusted(read));
+    e.sequence=4;
+    assert(owner.observe_sample(e,read));
+    e.sequence=5;
+    assert(!owner.observe_sample(e,[&](TimeCheck& out) {
+        out=c;
+        owner.revoke();
+        return true;
+    }));
+    const auto before=reads;
+    assert(!owner.observe_sample(e,read) && reads==before);
+    QualifiedClockOwner disabled(auth);
+    assert(!disabled.observe_sample(e,read) && reads==before);
+}
 void faults() {
     for (unsigned fault=0;fault<15;++fault) {
         auto e=sample(); auto c=check();
@@ -61,6 +95,6 @@ void edges() {
 }
 }
 int main() {
-    alignment(); faults(); edges();
+    alignment(); faults(); edges(); owner_ingress();
     std::puts("External time alignment: PASS (verified source, projection, uncertainty, replay, bounds)");
 }

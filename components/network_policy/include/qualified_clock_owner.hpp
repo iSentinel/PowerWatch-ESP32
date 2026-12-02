@@ -1,5 +1,5 @@
 #pragma once
-#include "qualified_time.hpp"
+#include "external_time_sample.hpp"
 #include <atomic>
 
 namespace powerwatch {
@@ -24,6 +24,23 @@ public:
             return false;
         }
         return clock_.observe(evidence,now) && available();
+    }
+
+    // Capture once and align while holding the same nonblocking guard.
+    // The producer is responsible for authenticating the source sample.
+    template<class Reader>
+    bool observe_sample(const ExternalTimeSample& sample,Reader&& read) {
+        if (!available()) return false;
+        Guard guard(busy_);
+        if (!guard || !available()) return false;
+        TimeCheck now{};
+        TimeEvidence aligned{};
+        if (!read(now) || !available() ||
+            !align_time_evidence(sample,now,aligned)) {
+            clock_.invalidate();
+            return false;
+        }
+        return clock_.observe(aligned,now) && available();
     }
 
     template<class Reader>

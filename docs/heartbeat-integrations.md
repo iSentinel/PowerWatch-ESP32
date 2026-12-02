@@ -111,3 +111,26 @@ The 1 ms capture allowance and 1 ms per second elapsed allowance are
 development assumptions requiring measurement; source uncertainty must
 include acquisition and transport bounds. No clock adjustment, SNTP
 promotion, key provision, new protocol or network request is added.
+
+## Single-capture verified-sample ingress
+
+QualifiedClockOwner::observe_sample aligns a source sample and admits
+it using one coherent local clock read within its existing nonblocking
+ownership boundary. Invalid or unavailable reads and invalid samples
+invalidate the visible lease. Contention does not invoke the reader;
+terminal revocation and sequence checking retain their previous
+semantics. This avoids requiring two separately sampled monotonic
+timestamps to coincide. The tests exercise replay, invalid samples,
+recovery, concurrent contention and revocation during capture.
+Source authentication and hardware time acquisition remain unqualified.
+
+For a future network source, evaluate standardized NTS (RFC 8915)
+including its initial certificate validation requirements, client
+resource cost and key lifecycle. ESP-IDF's SNTP synchronization is
+not a substitute for authenticated NTS. Do not introduce a custom
+wire protocol or disable certificate checks to bootstrap time.
+References:
+- https://www.rfc-editor.org/rfc/rfc8915.html
+- https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-reference/network/esp_netif_programming.html
+
+No particular server, credential or trust anchor is selected here.

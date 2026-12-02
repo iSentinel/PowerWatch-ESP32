@@ -30,6 +30,11 @@
 - [x] Actual HTTPS adapter source tested with mocked SDK (no network).
 - [ ] Transport runtime TLS, real deadline, cancellation, SDK log redaction and memory qualification.
 - [x] Clock plausibility policy (host QA); explicit SNTP adapter and linked offline boot admission smoke target compile and artifact verified (672d4d0).
+- [x] Live HTTPS qualification, time expiry tests and corrected Host QA (target CI PASS, 6ba9ea2).
+- [x] Actual HTTPS worker source with SDK mocks, immutable callback binding (target CI PASS, 2be3203/abdee68).
+- [x] Shared nonblocking qualified clock owner and bounded local clock capture (target CI PASS, 5dd6513/1d14d26).
+- [x] Verified external estimate alignment and single-capture ingress (host QA; target CI pending).
+- [ ] Select and qualify an authenticated UTC source, including cold-boot trust, independent authorization and physical timing measurements. No automatic SNTP promotion.
 - [ ] Physical boot smoke and SNTP/time qualification.
 - [x] Host-only Healthchecks UUID endpoint/health semantics and SvitloBot opt-in/supply/heartbeat throttle policy.
 - [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
@@ -120,8 +125,9 @@
 - [x] Direct projection and default-off synthetic diagnostic; target CI PASS (978f2bb/c904999).
 - [x] Default-off local live collection and minute aggregation; target CI PASS (02b489e/41362c2); hardware execution pending.
 - [x] Optional fixed history record, prefix scanner, writer, Linux file QA, VFS adapter, segmentation, SD lifecycle and mount adapter; corrected stacked CI PASS through ea5132b.
-- [x] Default-off MicroSD metadata diagnostic; ordinary boot no longer requires probing a card (host/target CI pending for this change).
-- [ ] Core cardless runtime and current-voltage Telegram notification qualification, including history disabled.
+- [x] Default-off MicroSD metadata diagnostic; ordinary boot no longer requires probing a card (target CI PASS, 278e20c).
+- [x] Cardless current-voltage Telegram cycle, create/edit/outage/restore and dedup (host SDK mocks and target CI PASS, 1d42e9b).
+- [ ] Physical core cardless runtime and live notification qualification, including history disabled.
 - [ ] Optional V5 report/media delivery with bounded RAM history; final design and memory acceptance.
 - [ ] Optional persistent history runtime, namespace, quotas, MicroSD power-loss and recovery qualification. Not a prerequisite for cardless release.
 

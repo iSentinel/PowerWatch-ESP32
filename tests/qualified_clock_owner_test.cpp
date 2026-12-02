@@ -51,6 +51,8 @@ void contention() {
     auto forbidden=[&](TimeCheck&) { ++reads; return true; };
     assert(!owner.trusted(forbidden));
     assert(!owner.observe(evidence(2,1000),forbidden));
+    const ExternalTimeSample sample{authority,2,epoch*1000,0,250,true};
+    assert(!owner.observe_sample(sample,forbidden));
     assert(reads==0);
     owner.revoke();
     release.store(true);
