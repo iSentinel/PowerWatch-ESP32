@@ -270,6 +270,19 @@ def main():
                 "tests/https_adapter_test.cpp", "-o", str(adapter),
             ], cwd=ROOT, check=True)
             subprocess.run([str(adapter)], check=True)
+            worker = pathlib.Path(directory) / "https_worker_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_transport_worker", "-Itests/mock_sdk",
+                "-Icomponents/integration_policy/include",
+                "-Icomponents/https_transport/include",
+                "-Icomponents/integration_runtime/include",
+                "components/integration_runtime/transport_worker.cpp",
+                "tests/https_worker_test.cpp", "-o", str(worker),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(worker)], check=True, timeout=10)
+            subprocess.run([str(worker), "--start-failure"], check=True, timeout=10)
+
             mailbox = pathlib.Path(directory) / "transport_mailbox_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

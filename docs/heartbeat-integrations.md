@@ -37,3 +37,17 @@ evidence; a missing owner denies SDK initialization. These are
 mock-SDK tests, not a source authentication mechanism. Production must
 provide an independently qualified, thread-safe time owner; SNTP alone
 does not satisfy this contract.
+
+## HTTPS worker source-level host fixture
+
+The production transport_worker.cpp is linked with separate mock
+FreeRTOS notification/task functions, station/clock readiness and a
+bounded GET stub. The deterministic fixture executes queued work
+through the actual worker entry and mailbox; the mock stops the loop
+at an empty notification. It tests startup denial, one-shot callback
+binding, task-create failure, queued qualification/Wi-Fi/clock
+revocation, cancellation, shared outbound contention, successful
+completion and terminal cleanup failure. No network call, actual RTOS
+scheduling or hardware TLS is exercised. These results complement,
+rather than replace, the real cross-thread mailbox and asynchronous
+SDK adapter fixtures.
