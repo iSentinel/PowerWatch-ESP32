@@ -175,3 +175,15 @@ boot scope. A monotonic clock regression across step/snapshot calls
 latches collection and snapshot admission off until a new owner.
 No actual task, GPIO, network, SD persistence or media send is enabled.
 Target memory placement and live observation provenance remain open.
+
+## Compact history ring storage
+
+The ring stores meter and boot scope once, not in every entry.
+Each private entry retains the original three float values, timestamp,
+phase validity bits and received flag. Snapshot reconstructs the
+existing public HistoryPoint representation without quantization or
+a changed projection contract. Host regression includes exact values,
+missing flags, negative zero and invalid-phase payload roundtrip.
+A compile-time 4096-byte budget covers the ring object on all builds;
+actual target size, allocation placement and stack peak still require
+separate qualification. The caller-owned full snapshot remains large.

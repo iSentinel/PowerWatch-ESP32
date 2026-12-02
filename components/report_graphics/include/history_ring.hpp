@@ -17,9 +17,17 @@ public:
     bool snapshot(std::uint64_t now_ms,HistoryWindow& out) const;
     std::size_t size() const { return count_; }
 private:
-    std::array<HistoryPoint,report_max_samples> points_{};
+    // Scope is immutable at the ring level; store only per-point data.
+    struct StoredPoint {
+        std::uint64_t at_ms=0;
+        std::array<float,3> volts{};
+        std::uint8_t valid_mask=0;
+        bool received=false;
+    };
+    std::array<StoredPoint,report_max_samples> points_{};
     IPv4 meter_{};
     std::uint64_t boot_=0,last_now_=0;
     std::size_t first_=0,count_=0;
 };
+static_assert(sizeof(HistoryRing)<=4096, "History ring RAM budget");
 }

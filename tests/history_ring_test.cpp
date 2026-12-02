@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cstdio>
 #include <limits>
+#include <cmath>
 
 using namespace powerwatch;
 using namespace powerwatch::graphics;
@@ -54,6 +55,31 @@ void rejection() {
     assert(projection.samples[1][0]==missing_voltage);
     assert(ring.size()==3);
 }
+void compact_roundtrip() {
+    HistoryRing ring(meter,7);
+    auto first=point(1000);
+    first.phases={{{230.125F,true},{-0.0F,true},{-19.75F,false}}};
+    assert(ring.append(first,1000));
+    auto second=point(2000);
+    second.received=false;
+    second.phases={{{1.125F,false},{2.25F,false},{3.5F,false}}};
+    assert(ring.append(second,2000));
+    HistoryWindow window{};
+    assert(ring.snapshot(2000,window) && window.count==2);
+    const HistoryPoint inputs[]={first,second};
+    for (unsigned i=0;i<2;++i) {
+        const auto& actual=window.points[i];
+        const auto& expected=inputs[i];
+        assert(actual.meter==expected.meter && actual.boot==expected.boot &&
+               actual.at_ms==expected.at_ms && actual.received==expected.received);
+        for (unsigned phase=0;phase<3;++phase) {
+            assert(actual.phases[phase].volts==expected.phases[phase].volts);
+            assert(actual.phases[phase].valid==expected.phases[phase].valid);
+        }
+    }
+    assert(std::signbit(window.points[0].phases[1].volts));
+    static_assert(sizeof(HistoryRing)<=4096);
+}
 void horizon() {
     HistoryRing ring(meter,7);
     constexpr auto span=std::uint64_t{report_max_duration_s}*1000;
@@ -73,7 +99,7 @@ void horizon() {
 }
 }
 int main() {
-    capacity(); rejection(); horizon();
+    capacity(); rejection(); horizon(); compact_roundtrip();
     std::printf("History ring: PASS (capacity=%u, object=%zu, window=%zu bytes on host)\n",
                 report_max_samples,sizeof(HistoryRing),sizeof(HistoryWindow));
 }

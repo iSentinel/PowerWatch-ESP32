@@ -24,7 +24,14 @@ bool HistoryRing::append(const HistoryPoint& point,std::uint64_t now_ms) {
         first_=(first_+1)%points_.size();
         --count_;
     }
-    points_[(first_+count_)%points_.size()]=point;
+    auto& entry=points_[(first_+count_)%points_.size()];
+    entry={};
+    entry.at_ms=point.at_ms;
+    entry.received=point.received;
+    for (unsigned i=0;i<3;++i) {
+        entry.volts[i]=point.phases[i].volts;
+        if (point.phases[i].valid) entry.valid_mask|=static_cast<std::uint8_t>(1U<<i);
+    }
     ++count_;
     last_now_=now_ms;
     return true;
@@ -34,8 +41,14 @@ bool HistoryRing::snapshot(std::uint64_t now_ms,HistoryWindow& out) const {
     if (count_<2 || now_ms<last_now_) return false;
     const auto latest=points_[(first_+count_-1)%points_.size()].at_ms;
     if (latest>now_ms || now_ms-latest>15000) return false;
-    for (std::size_t i=0;i<count_;++i)
-        out.points[i]=points_[(first_+i)%points_.size()];
+    for (std::size_t i=0;i<count_;++i) {
+        const auto& entry=points_[(first_+i)%points_.size()];
+        auto& point=out.points[i];
+        point={meter_,boot_,entry.at_ms,{},entry.received};
+        for (unsigned phase=0;phase<3;++phase)
+            point.phases[phase]={entry.volts[phase],
+                (entry.valid_mask&(1U<<phase))!=0};
+    }
     out.count=count_;
     return true;
 }
