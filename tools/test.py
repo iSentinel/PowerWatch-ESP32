@@ -265,6 +265,14 @@ def main():
                 "tests/qualified_clock_owner_test.cpp", "-o", str(clock_owner),
             ], cwd=ROOT, check=True)
             subprocess.run([str(clock_owner)], check=True, timeout=10)
+            capture = pathlib.Path(directory) / "time_capture_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "tests/time_capture_test.cpp", "-o", str(capture),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(capture)], check=True)
+
 
             adapter = pathlib.Path(directory) / "https_adapter_test"
             subprocess.run([

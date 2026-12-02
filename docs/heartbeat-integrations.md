@@ -81,3 +81,17 @@ authorization and coherent evidence remain obligations of the caller.
 The fixture tests concurrent contention and revocation with real host
 threads; it does not start SNTP, install an authority, change the
 system clock or enable external network activity.
+
+## Bounded local clock capture
+
+The target clock service now brackets its seconds-resolution wall
+clock read with two esp_timer_get_time samples. Negative or regressing
+monotonic values, out-of-range UTC and capture spans exceeding 10 ms
+are rejected; the output is cleared on failure. The monotonic midpoint
+is used for the existing plausibility check. The new read_local_time
+API can also be used by an independently authorized time owner.
+This bounds the sampling window, not wall-clock accuracy, and neither
+authenticates SNTP nor detects all concurrent wall-clock changes.
+The 10 ms threshold is provisional pending ESP32 scheduling measurements.
+Host fixtures exercise exact threshold, invalid values and signed
+64-bit timer limits; actual target timing remains unqualified.

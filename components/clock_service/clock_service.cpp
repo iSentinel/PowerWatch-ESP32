@@ -1,5 +1,6 @@
 #include "clock_service.hpp"
 #include "clock_policy.hpp"
+#include "time_capture.hpp"
 #include "esp_netif_sntp.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -56,11 +57,16 @@ void stop_clock() {
     }
 }
 
+bool read_local_time(TimeReading& out) {
+    return capture_time_reading(esp_timer_get_time,
+        [] { return static_cast<std::int64_t>(std::time(nullptr)); },out);
+}
+
 bool clock_plausible() {
-    const auto epoch = std::time(nullptr);
-    const auto now = now_ms();
+    TimeReading now{};
+    if (!read_local_time(now)) return false;
     portENTER_CRITICAL(&lock);
-    const bool result = accepting && policy.plausible(epoch, now);
+    const bool result = accepting && policy.plausible(now.epoch, now.monotonic_ms);
     portEXIT_CRITICAL(&lock);
     return result;
 }
