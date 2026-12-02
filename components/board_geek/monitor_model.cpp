@@ -4,8 +4,7 @@
 namespace powerwatch {
 namespace {
 void format_phase(std::array<char,10>& text, Phase phase, bool fresh) {
-    if (!fresh || !phase.valid || !std::isfinite(phase.volts) ||
-        phase.volts < 0 || phase.volts > 400) {
+    if (!fresh || !phase.valid || !valid_voltage(phase.volts)) {
         text = {'-', '-', '.', '-', ' ', 'V'};
         return;
     }
@@ -31,10 +30,7 @@ MonitorModel monitor_model(const Observation& sample, MainsState confirmed,
     for (unsigned i=0;i<out.voltage.size();++i)
         format_phase(out.voltage[i],sample.phases[i],fresh);
     if (!fresh) return out;
-    auto checked = sample;
-    for (auto& p : checked.phases)
-        if (p.volts > 400) p.valid = false;
-    const auto measured = classify(checked,now,15000,30);
+    const auto measured = classify(sample,now,15000,30);
     if (measured == MainsState::unknown) return out;
     if (measured != confirmed) {
         out.status = MonitorStatus::pending;

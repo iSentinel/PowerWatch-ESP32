@@ -51,7 +51,7 @@ Phase read_phase(const cJSON* root, const char* key, const char* errors) {
     if (!cJSON_IsNumber(value) || !no_errors(root, errors)) return {};
     const auto voltage = value->valuedouble;
     // Conservative development envelope, not a voltage alarm threshold.
-    if (!std::isfinite(voltage) || voltage < 0 || voltage > 400) return {};
+    if (!valid_voltage(voltage)) return {};
     return {static_cast<float>(voltage), true};
 }
 }

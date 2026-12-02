@@ -30,5 +30,13 @@ int main() {
     assert(classify(o, now, age, limit) == MainsState::unknown);
     o.phases[0].volts = limit;
     assert(classify(o, now, age, limit) == MainsState::partial);
-    std::puts("Mains-state: PASS (12 cases)");
+    o.phases[0].volts=400;
+    assert(classify(o,now,age,limit)==MainsState::partial);
+    o.phases[0].volts=400.01F;
+    assert(classify(o,now,age,limit)==MainsState::unknown);
+    o.phases[0].volts=230;
+    assert(classify(o,now,age,401)==MainsState::unknown);
+    assert(valid_voltage(400.0) && !valid_voltage(400.000001));
+    assert(!valid_voltage(std::numeric_limits<double>::infinity()));
+    std::puts("Mains-state: PASS (range, threshold, freshness, invalid values)");
 }

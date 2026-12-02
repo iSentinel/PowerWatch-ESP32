@@ -95,3 +95,12 @@ publication is not fresh evidence. Host regression covers active and
 idle rollback; hardware execution and recovery by reboot remain
 unqualified. No history, SD, clock synchronization or external service
 is needed for this policy.
+
+### Shared measurement envelope
+The pre-existing 0..400 V development measurement envelope is now
+enforced by the common classifier as well as the RPC decoder and
+display formatter; Telegram uses the same classifier. An invalid
+phase cannot establish a stable mains baseline or recovery transition,
+and invalid evidence after a stable state breaks continuity. The
+400 V limit is not a protection or disconnect threshold. No changes
+to the meter or power-control functionality are introduced.

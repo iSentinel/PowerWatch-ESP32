@@ -22,9 +22,6 @@ inline VoltageProjection voltage_projection(const IPv4& configured,
         bound.snapshot.locked) return out;
     const auto s=fresh_measurement(bound.snapshot,now,true);
     if (!s.observation.received) return out;
-    for (const auto& phase:s.observation.phases)
-        if (!phase.valid || !std::isfinite(phase.volts) ||
-            phase.volts<0 || phase.volts>400) return out;
     const auto measured=classify(s.observation,now,OutagePolicy::freshness_ms,30.0F);
     if (measured==MainsState::unknown || measured!=s.state ||
         !s.last_event.sequence || s.last_event.event.observed_ms>now ||

@@ -36,7 +36,28 @@ void rollback(bool during_request) {
     assert(runtime.snapshot(100000).last_event.sequence==2);
 }
 
+void invalid_voltage_continuity() {
+    MeasurementRuntime runtime;
+    for (auto t : {1ULL,5002ULL,10003ULL}) {
+        assert(runtime.begin(t,true));
+        runtime.finish(reading(401,230,230,t),true,true,t+1,true);
+    }
+    auto snap=runtime.snapshot(10004);
+    assert(snap.state==MainsState::unknown && snap.last_event.sequence==0);
+    for (auto t : {15004ULL,20005ULL,25006ULL}) {
+        assert(runtime.begin(t,true));
+        runtime.finish(reading(230,230,230,t),true,true,t+1,true);
+    }
+    snap=runtime.snapshot(25007);
+    assert(snap.state==MainsState::present && snap.last_event.sequence==1);
+    assert(runtime.begin(30007,true));
+    const auto event=runtime.finish(reading(401,230,230,30007),true,true,30008,true);
+    assert(event.change==SupplyChange::unknown && event.continuity_lost);
+    assert(runtime.snapshot(30008).state==MainsState::unknown);
+}
+
 int main() {
+    invalid_voltage_continuity();
     rollback(false); rollback(true);
     MeasurementRuntime runtime;
     assert(!runtime.begin(0,false));

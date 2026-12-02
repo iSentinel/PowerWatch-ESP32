@@ -2,8 +2,15 @@
 
 #include <array>
 #include <cstdint>
+#include <cmath>
 
 namespace powerwatch {
+
+// Development measurement envelope, not an alarm/safety threshold.
+constexpr double max_measured_voltage=400.0;
+inline bool valid_voltage(double value) {
+    return std::isfinite(value) && value>=0 && value<=max_measured_voltage;
+}
 
 enum class MainsState { unknown, present, partial, absent };
 struct Phase {
