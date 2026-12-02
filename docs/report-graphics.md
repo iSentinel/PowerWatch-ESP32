@@ -230,3 +230,19 @@ sends or persistent writes. The default and HA-only ELF checks exclude
 the entry point; local hybrid CI checks that it is linked. Hardware
 execution and resource measurements remain pending. The live owner does
 not yet publish or expose its collected history.
+
+## Boot-local minute aggregation (offline)
+
+A single fixed-size owner aggregates validated points for an immutable
+meter/boot scope into monotonic 60000 ms intervals. Each phase retains
+minimum, maximum, sum in tenths of a volt and valid sample count.
+Total points and explicit missing observations are counted separately;
+measured zero is valid, absent phases are not averaged as zero.
+Accepted points must be at least 1000 ms apart, bounding each minute
+to 60 entries and each phase sum to 240000. A new accepted minute
+returns the preceding nonempty bucket once; no empty intermediate
+minutes are manufactured. The open bucket can be copied but is not
+a finalized interval. This is a volatile aggregation primitive, not
+a durable delivery queue. A future storage owner must handle dropped
+closed buckets, reset, session identity, time mapping and persistence.
+No integration with live collection, SD writes or external requests.

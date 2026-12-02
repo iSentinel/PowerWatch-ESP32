@@ -144,6 +144,16 @@ def main():
             "tests/history_collector_test.cpp", "-o", str(collector),
         ], cwd=ROOT, check=True)
         subprocess.run([str(collector)], check=True)
+        aggregate = pathlib.Path(tmp) / "aggregate"
+        subprocess.run([
+            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Icomponents/report_graphics/include", "-Icomponents/power_core/include",
+            "-Icomponents/network_policy/include",
+            "components/report_graphics/minute_aggregate.cpp",
+            "tests/minute_aggregate_test.cpp", "-o", str(aggregate),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(aggregate)], check=True)
+
 
 
 
