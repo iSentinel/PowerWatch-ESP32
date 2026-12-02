@@ -76,6 +76,8 @@ class Observation:
     journal_verified: bool = False
     boot_verified: bool = False
     image_verified: bool = False
+    other_identity: Identity | None = None
+    other_verified: bool = False
 
 
 def valid_identity(value):
@@ -142,7 +144,10 @@ def reconcile(journal, observed):
             return Decision.LOCK
         if journal.stage is Stage.STABLE:
             return Decision.STABLE
-        if observed.other_state in (ImageState.INVALID, ImageState.ABORTED):
+        if (observed.other_verified is True
+                and observed.other_state in (ImageState.INVALID, ImageState.ABORTED)
+                and valid_identity(observed.other_identity)
+                and observed.other_identity == journal.candidate):
             return Decision.CLEAR_FAILED_CANDIDATE
         return Decision.LOCK
     if journal.candidate is not None and observed.running == journal.candidate:

@@ -50,11 +50,33 @@ class BootPolicyTests(unittest.TestCase):
                 failed = observation(NEW, ImageState.PENDING_VERIFY, Health.FAIL)
                 self.assertIs(reconcile(journal, failed), Decision.REQUEST_ROLLBACK)
                 for state in (ImageState.INVALID, ImageState.ABORTED):
-                    old = observation(OLD, ImageState.VALID, other=state)
+                    old = replace(observation(OLD, ImageState.VALID, other=state),
+                                  other_identity=NEW, other_verified=True)
                     self.assertIs(reconcile(journal, old),
                                   Decision.CLEAR_FAILED_CANDIDATE)
                 old = observation(OLD, ImageState.VALID, other=ImageState.NEW)
                 self.assertIs(reconcile(journal, old), Decision.LOCK)
+
+    def test_failed_candidate_binding(self):
+        for stage in (PREPARED, APPROVED):
+            for state in (ImageState.INVALID, ImageState.ABORTED):
+                good = replace(observation(OLD, ImageState.VALID, other=state),
+                               other_identity=NEW, other_verified=True)
+                self.assertIs(reconcile(stage, good), Decision.CLEAR_FAILED_CANDIDATE)
+                for identity in (None, OLD, replace(NEW, slot=0),
+                                 replace(NEW, slot=True), replace(NEW, sequence=9),
+                                 replace(NEW, version="1.2.4"),
+                                 replace(NEW, sha256="c" * 64)):
+                    with self.subTest(stage=stage.stage, state=state, identity=identity):
+                        self.assertIs(reconcile(stage, replace(good, other_identity=identity)),
+                                      Decision.LOCK)
+                for flag in (False, None, 1):
+                    self.assertIs(reconcile(stage, replace(good, other_verified=flag)),
+                                  Decision.LOCK)
+                for wrong_state in (ImageState.NEW, ImageState.UNKNOWN,
+                                    ImageState.VALID, ImageState.PENDING_VERIFY):
+                    self.assertIs(reconcile(stage, replace(good, other_state=wrong_state)),
+                                  Decision.LOCK)
 
     def test_power_interruption_matrix(self):
         for stage in (PREPARED, APPROVED):

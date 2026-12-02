@@ -192,3 +192,11 @@ manifest or claim installation admission; canonical parsing, image and
 partition binding, trusted key provisioning, runtime resource limits,
 persistent rollback floor and boot acceptance remain separate gates.
 No runtime call, flash operation or boot configuration is enabled.
+
+The offline rollback model additionally requires a separately verified
+failed-candidate observation bound to the exact journaled identity
+(version, sequence, app hash and slot) before proposing candidate
+clearance. Missing, mismatched, unverified or nonterminal evidence
+locks the model; the confirmed floor remains unchanged. A future SDK
+adapter must acquire this evidence from a coherent current observation,
+not infer it from an INVALID/ABORTED flag alone. Synthetic policy only.
