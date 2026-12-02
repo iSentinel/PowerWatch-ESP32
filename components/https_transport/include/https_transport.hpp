@@ -15,8 +15,12 @@ struct HttpsResult {
     bool cleanup_ok = false;
 };
 
+// Optional additional live gate; when supplied it must be thread-safe,
+// nonblocking and valid for the complete request lifetime.
+using HttpsLiveGate = bool (*)();
+
 // Single-owner, GET-only, no body retention. Do not enable live adapters yet.
 // Cancellation is cooperative; caller must keep the request owned until return.
 HttpsResult https_get(const char* url, bool network_ready, bool trusted_time,
-                      const std::atomic_bool& cancel);
+                      const std::atomic_bool& cancel,HttpsLiveGate gate=nullptr);
 }

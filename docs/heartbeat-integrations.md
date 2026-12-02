@@ -10,3 +10,18 @@ Healthchecks: initial UUID-only success and explicit /fail endpoint. Unknown hea
 SvitloBot: opt-in, owner-confirmed direct mains supply only. A backup-powered or unverified endpoint cannot send heartbeat in the default implementation, consistent with current rules for endpoint devices. The official homepage mentions other sensor-backed scenarios, but the current formal rules prohibit backup-powered endpoints; do not enable exceptions without clarification from service support. Do not publish the channel key. Initial heartbeat-only endpoint; no channelPingOff or timetable writes. Explicit key syntax restricted to ASCII alphanumerics, underscore, hyphen; actual owner key compatibility not yet verified.
 
 Each heartbeat has a conservative 60 s minimum interval, including failed attempts and first send after cold boot. The pure throttle is not yet wired to the transport or scheduler. Before activation, enforce it at the actual dispatch boundary and test retry behavior, time resets, duplicate writers, configuration, and both real power transitions with an authorized test channel. No live service calls, keys, or production changes.
+
+## Cardless core: live qualification at the HTTPS worker
+
+A started GET worker now requires a non-null boot-lifetime, nonblocking,
+thread-safe external qualification callback. It must independently
+attest current authorization, trusted time and transport qualification;
+the worker additionally checks STA readiness and clock plausibility.
+The gate is rechecked at submission, after acquiring the shared outbound
+lease, before SDK initialization and around each asynchronous perform.
+Revocation stops further performs and prevents acceptance of a successful
+result, but cannot retract a request already sent. Cancellation remains
+cooperative and cleanup must succeed. The external power-check bridge
+requires that callback; null remains denied. There is still no qualified
+time authority provisioned or actual network activation. The SvitloBot
+response contract remains unqualified and blocked by dispatch.

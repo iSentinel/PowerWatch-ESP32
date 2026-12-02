@@ -94,7 +94,35 @@ static powerwatch::HttpsResult run(Scenario value) {
                                  true, true, cancel);
 }
 
+static unsigned gate_calls=0, gate_budget=0;
+static bool live_gate() { return ++gate_calls<=gate_budget; }
+
+static void gate_tests() {
+    using namespace powerwatch;
+    // Revoked before initialization: no SDK operation.
+    reset(Scenario::good); gate_calls=0; gate_budget=0;
+    auto r=https_get("https://example.invalid/fixture",true,true,cancel,live_gate);
+    assert(r.error==ESP_ERR_INVALID_STATE && r.cleanup_ok && inits==0);
+    // Revoked after init, before first perform: cleanup only.
+    reset(Scenario::good); gate_calls=0; gate_budget=1;
+    r=https_get("https://example.invalid/fixture",true,true,cancel,live_gate);
+    assert(r.error==ESP_ERR_TIMEOUT && r.cleanup_ok && inits==1 && calls==0 && cleans==1);
+    // Revoked between two async performs: no second attempt.
+    reset(Scenario::pending); gate_calls=0; gate_budget=3;
+    r=https_get("https://example.invalid/fixture",true,true,cancel,live_gate);
+    assert(r.error==ESP_ERR_TIMEOUT && r.cleanup_ok && calls==1 && cleans==1);
+    // Revoked immediately after a complete response: do not accept success.
+    reset(Scenario::good); gate_calls=0; gate_budget=2;
+    r=https_get("https://example.invalid/fixture",true,true,cancel,live_gate);
+    assert(r.error==ESP_ERR_TIMEOUT && r.cleanup_ok && calls==1 && cleans==1);
+    reset(Scenario::good); gate_calls=0; gate_budget=20;
+    r=https_get("https://example.invalid/fixture",true,true,cancel,live_gate);
+    assert(r.error==ESP_OK && r.cleanup_ok && r.body_exact_ok);
+    std::puts("HTTPS live gate: PASS (before init/perform, pending, completed, admitted)");
+}
+
 int main() {
+    gate_tests();
     using powerwatch::https_get;
     reset(Scenario::good);
     assert(https_get("https://example.invalid", false, true, cancel).error

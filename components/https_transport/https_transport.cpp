@@ -52,10 +52,11 @@ bool pending(esp_err_t rc) {
 }
 
 esp_err_t perform(esp_http_client_handle_t client, Context& context,
-                  const std::atomic_bool& cancel, std::int64_t start) {
-    while (!cancel.load() && !expired(start)) {
+                  const std::atomic_bool& cancel, std::int64_t start,HttpsLiveGate gate) {
+    while (!cancel.load() && !expired(start) && (!gate || gate())) {
         const auto rc = esp_http_client_perform(client);
-        if (cancel.load() || expired(start)) return ESP_ERR_TIMEOUT;
+        if (cancel.load() || expired(start) || (gate && !gate()))
+            return ESP_ERR_TIMEOUT;
         if (context.body.failed() || context.redirect) return ESP_ERR_INVALID_RESPONSE;
         if (!pending(rc)) return rc;
         vTaskDelay(pdMS_TO_TICKS(20));
@@ -65,9 +66,9 @@ esp_err_t perform(esp_http_client_handle_t client, Context& context,
 }
 
 HttpsResult https_get(const char* url, bool network_ready, bool trusted_time,
-                      const std::atomic_bool& cancel) {
+                      const std::atomic_bool& cancel,HttpsLiveGate gate) {
     HttpsResult result{};
-    if (!url || !network_ready || !trusted_time || cancel.load()) {
+    if (!url || !network_ready || !trusted_time || cancel.load() || (gate && !gate())) {
         result.error = ESP_ERR_INVALID_STATE;
         result.cleanup_ok = true;
         return result;
@@ -100,7 +101,7 @@ HttpsResult https_get(const char* url, bool network_ready, bool trusted_time,
         result.cleanup_ok = true;
         return result;
     }
-    result.error = perform(client, context, cancel, start);
+    result.error = perform(client, context, cancel, start,gate);
     result.status = esp_http_client_get_status_code(client);
     result.body_bytes = context.body.used();
     result.body_exact_ok = context.complete && !context.body.failed() &&
