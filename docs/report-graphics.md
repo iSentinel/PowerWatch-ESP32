@@ -295,3 +295,13 @@ This does not detect arbitrary concurrent interior mutation or prove
 physical durability. A new owner can inspect a clean stream but cannot
 infer delivery of a failed operation from prior RAM state. No real
 filesystem, card, mount, automatic truncation or runtime connection.
+
+## Linux temporary regular-file qualification
+
+The host-only fixture adapts an anonymous tmpfile descriptor to the
+writer contract using fstat, pread, sequential write and fsync. It
+checks reload with a new owner, then injects a 17-byte incomplete
+record. The writer rejects the existing partial file and the read-only
+scanner reports the exact three-record prefix; no truncation occurs.
+This is a Linux regular-file integration fixture, not a production
+adapter, FAT filesystem qualification or physical power-loss test.

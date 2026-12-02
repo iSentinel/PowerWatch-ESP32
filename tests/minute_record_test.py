@@ -104,6 +104,17 @@ def main():
                         "tests/history_writer_test.cpp", "-o", str(writer)],
                        cwd=ROOT, check=True)
         subprocess.run([str(writer)], check=True)
+        file_test = pathlib.Path(tmp) / "file-test"
+        subprocess.run([args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                        "-pedantic", "-Icomponents/report_graphics/include",
+                        "-Icomponents/power_core/include",
+                        "-Icomponents/network_policy/include",
+                        "components/report_graphics/minute_record.cpp",
+                        "components/report_graphics/history_scan.cpp",
+                        "tests/history_file_test.cpp", "-o", str(file_test)],
+                       cwd=ROOT, check=True)
+        subprocess.run([str(file_test)], check=True)
+
 
 
 
