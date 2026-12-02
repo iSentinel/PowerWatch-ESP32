@@ -349,3 +349,21 @@ The driver must mount an existing filesystem without format and own
 the bus exclusively. Host fixtures cover admission, mount failure,
 unmount failure and close ordering. This is a policy, not physical
 card detection, mount execution or filesystem repair.
+
+## GEEK SDMMC/FAT adapter (target compile candidate)
+
+The board adapter exposes a single synchronous mount owner, gated by
+explicit admission and a successful nonzero-capacity metadata probe
+with successful host deinitialization. A boot-global claim prevents
+a second physical mount attempt even with a new owner. It uses the
+existing GEEK pin map, 1-bit SDMMC and 10000 kHz, fixed /pwhist VFS
+prefix, two open files, real disk status checking and
+format_if_mount_failed=false. It does not create a directory or file
+and never formats, partitions, repairs, deletes or retries a failed
+mount/unmount. The caller must own the SD bus exclusively and confirm
+all descriptors closed. The metadata result is not proof of unchanged
+card identity or filesystem health. No call is added to app_main or
+the live collector. The ESP-IDF v5.5.6 convenience mount API has cleanup
+paths whose physical success cannot be inferred from the return alone;
+all failures are terminal for this boot. Target compilation is not
+physical FAT or power-loss acceptance.
