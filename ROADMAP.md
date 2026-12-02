@@ -195,6 +195,14 @@
 - [x] Host-only Ed25519 signature inspection with explicit external key pin, domain-separated manifest and ephemeral test keys, CI PASS (386fe5c).
 - [x] Pinned native mbedTLS P-256 signature capability and target config checks, CI PASS (6332dfb); Ed25519 import not successful.
 - [x] Offline boot reconciliation/confirmed floor policy, synthetic interruption and rollback matrix (host QA).
+- [x] Separate proposed P-256 v2 host signature profile, ephemeral-key fixtures, CI PASS (ae096cf).
+- [x] Bounded C++ mbedTLS exact-byte authentication and native interoperability, CI PASS (7ac19fd); no device execution.
+- [x] Offline rollback clearance bound to exact failed candidate identity, CI PASS (85c41ca).
+- [x] Proposed 108-byte host journal encoding, all 2592 single-bit mutations rejected, CI PASS (62aad2e).
+- [x] Portable C++ journal codec, 2916-record Python parity and target CI PASS (6139d9e).
+- [x] Independent unsigned GEEK QA artifact digest/layout verification (6139d9e).
+- [ ] Journal transition guard; previous implementation attempt was blocked and not published.
+- [ ] Exclusive journal owner, independently qualified NVS persistence and power-loss recovery.
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 
 ## 1.0.0 — Acceptance
