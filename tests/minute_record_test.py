@@ -114,6 +114,18 @@ def main():
                         "tests/history_file_test.cpp", "-o", str(file_test)],
                        cwd=ROOT, check=True)
         subprocess.run([str(file_test)], check=True)
+        store = pathlib.Path(tmp) / "store"
+        subprocess.run([args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                        "-pedantic", "-Icomponents/report_graphics/include",
+                        "-Icomponents/power_core/include",
+                        "-Icomponents/network_policy/include",
+                        "components/report_graphics/minute_record.cpp",
+                        "components/report_graphics/history_scan.cpp",
+                        "components/report_graphics/history_file_store.cpp",
+                        "tests/history_file_store_test.cpp", "-o", str(store)],
+                       cwd=ROOT, check=True)
+        subprocess.run([str(store)], check=True)
+
 
 
 

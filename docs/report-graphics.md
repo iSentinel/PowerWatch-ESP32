@@ -305,3 +305,20 @@ record. The writer rejects the existing partial file and the read-only
 scanner reports the exact three-record prefix; no truncation occurs.
 This is a Linux regular-file integration fixture, not a production
 adapter, FAT filesystem qualification or physical power-loss test.
+
+## Borrowed regular-file VFS adapter
+
+HistoryFileStore adapts an exclusively owned, already opened regular
+file descriptor to HistoryWriter. It does not open, mount, create,
+close, truncate, delete or repair files. The caller must provide a
+suitable read/write descriptor, no buffered stdio and exclusive
+ownership. It checks file type and exact size, checks representability
+of offsets in off_t, never seeks past EOF for reads, requires full
+read/write results and calls fsync. Short I/O or ambiguous errors
+are not retried by the writer. ESP-IDF v5.5.6 FAT VFS source registers
+read, write, lseek, fstat and fsync and reports regular file mode
+for file descriptors (components/fatfs/vfs/vfs_fat.c). The adapter
+avoids a dependency on pread in target FAT VFS. Host integration tests
+exercise real anonymous files, offset boundaries, invalid descriptors,
+pipes and directories. Target compilation and physical FAT/media
+qualification are separate; no SD mounting or activation is added.
