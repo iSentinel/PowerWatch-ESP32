@@ -17,7 +17,7 @@ constexpr std::string_view member=R"({"ok":true,"result":{"status":"administrato
 constexpr std::string_view accepted=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
 constexpr std::string_view limited=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
 struct Reply { std::string_view method,body; int status=200; bool complete=true; };
-std::array<Reply,4> script{};
+std::array<Reply,5> script{};
 unsigned count=0,calls=0,writes=0,commits=0;
 std::size_t offset=0;
 std::int64_t clock_us=0;
@@ -97,9 +97,13 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     else if(method=="getChatMember") {
         assert(body=="{\"chat_id\":-123,\"user_id\":1}");
         assert(state().pending==MessageIntent::none);
+    } else if(method=="editMessageText") {
+        assert(state().pending==MessageIntent::edit && state().message_id==10);
+        assert(commits==3 && body.find("L1: 231.0")!=body.npos);
+        assert(body.find("\"message_id\":10")!=body.npos);
     } else {
         assert(method=="sendMessage" && state().pending==MessageIntent::create);
-        assert(commits==1 && body.find("L1: 230.0")!=body.npos);
+        assert(commits==(calls==4?6U:1U) && body.find("L1: 230.0")!=body.npos);
     }
     return n;
 }
@@ -141,6 +145,41 @@ void normal(const TelegramProfile& profile) {
     clock_us=120000000;
     assert(tick(runtime)==ChainResult::idle && calls==3 && commits==2);
 }
+// No history, report renderer, SD adapter or filesystem participates.
+void cardless_cycle(const TelegramProfile& profile) {
+    reset();
+    script={Reply{"getMe",me},Reply{"getChatMember",member},
+        Reply{"sendMessage",accepted},Reply{"editMessageText",accepted},
+        Reply{"sendMessage",R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123}}})"}};
+    count=5;
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0));
+    assert(tick(runtime)==ChainResult::idle && calls==2);
+    assert(runtime.step({},live,nullptr,cancel)==ChainResult::idle && calls==2);
+    assert(tick(runtime)==ChainResult::delivered && calls==3 && commits==2);
+    clock_us=60000000;
+    assert(tick(runtime)==ChainResult::idle && calls==3);
+    auto changed=sample();
+    changed.snapshot.observation.phases[0].volts=231;
+    assert(runtime.step(changed,live,nullptr,cancel)==ChainResult::delivered);
+    assert(calls==4 && commits==4 && state().message_id==10);
+    clock_us=61000000;
+    auto absent=sample();
+    absent.snapshot.observation.phases={{{0,true},{0,true},{0,true}}};
+    absent.snapshot.state=MainsState::absent;
+    absent.snapshot.last_event={{SupplyChange::transition,MainsState::present,
+                                  MainsState::absent,61000,false},2};
+    assert(runtime.step(absent,live,nullptr,cancel)==ChainResult::acknowledged);
+    assert(calls==4 && commits==5);
+    clock_us=120000000;
+    auto restored=sample();
+    restored.snapshot.last_event={{SupplyChange::transition,MainsState::absent,
+                                    MainsState::present,120000,false},3};
+    assert(runtime.step(restored,live,nullptr,cancel)==ChainResult::delivered);
+    assert(calls==5 && commits==7 && state().message_id==11);
+    assert(state().pending==MessageIntent::none);
+    assert(runtime.step(restored,live,nullptr,cancel)==ChainResult::idle && calls==5);
+}
 void startup_faults(const TelegramProfile& profile) {
     for(unsigned fault=0;fault<4;++fault) {
         reset(0,fault==0); setup_script();
@@ -175,6 +214,7 @@ void delivery_faults(const TelegramProfile& profile) {
 int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
-    normal(p); startup_faults(p); delivery_faults(p);
+    normal(p); startup_faults(p); delivery_faults(p); cardless_cycle(p);
+    std::puts("Cardless current-voltage cycle: PASS (create, edit, outage, restore, dedup)");
     std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, failures)");
 }
