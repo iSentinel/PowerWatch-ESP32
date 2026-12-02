@@ -1,6 +1,5 @@
 #pragma once
 #include "hybrid_supervisor.hpp"
-#include "https_transport.hpp"
 
 namespace powerwatch {
 enum class PowerCheckState { disabled, waiting, running, locked };
@@ -59,5 +58,5 @@ private:
 
 // Explicit caller only; no automatic production admission or time trust.
 void step_external_power_check(PowerCheckRuntime& runtime,
-                               PowerCheckAdmission admission,HttpsLiveGate gate=nullptr);
+                               PowerCheckAdmission admission,bool (*gate)()=nullptr);
 }
