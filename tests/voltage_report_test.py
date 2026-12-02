@@ -114,6 +114,21 @@ def main():
             "tests/history_ring_test.cpp", "-o", str(ring),
         ], cwd=ROOT, check=True)
         subprocess.run([str(ring)], check=True)
+        adapter = pathlib.Path(tmp) / "history-adapter"
+        subprocess.run([
+            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Icomponents/report_graphics/include", "-Icomponents/power_core/include",
+            "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
+            "components/report_graphics/indexed_png.cpp",
+            "components/report_graphics/report_font.cpp",
+            "components/report_graphics/voltage_report.cpp",
+            "components/report_graphics/history_projection.cpp",
+            "components/report_graphics/history_ring.cpp",
+            "components/report_graphics/history_measurement.cpp",
+            "tests/history_measurement_test.cpp", "-o", str(adapter),
+        ], cwd=ROOT, check=True)
+        subprocess.run([str(adapter)], check=True)
+
 
 
     print("V5 report independent decode: PASS")

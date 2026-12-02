@@ -144,3 +144,19 @@ approximately ten minutes, not seven days. Longer retention requires
 a separately designed sampling/aggregation policy or storage.
 Memory is fixed but target placement and peak stack remain unqualified.
 No worker activation, SD write or external requests are introduced.
+
+## Shelly snapshot history adapter (offline)
+
+The adapter maps a copied BoundMeasurement to one history point.
+A measured point keeps its original observed_ms, never the repeatedly
+updated published_ms; the ring rejects duplicate measured timestamps.
+An explicitly missing observation with a fresh publication produces
+a missing point at the publication time, never synthetic zero volts.
+The adapter requires explicit current admission, matching meter,
+nonzero caller-supplied boot scope, unlocked state, publication age
+at most four seconds and measured age at most fifteen seconds.
+It rejects inconsistent/future timestamps and invalid numeric values.
+A future single owner must enforce bounded collection cadence
+(including repeated missing publications), verify the boot identity,
+recheck current network admission, and qualify target memory.
+No actual worker or external integration is activated by this adapter.
