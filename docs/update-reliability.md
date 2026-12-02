@@ -181,3 +181,14 @@ release identity. No Ed25519 fallback or change to the existing v1 tool.
 This profile is proposed only, not production signing authorization.
 Target verification, secure trust-anchor provisioning, resource
 qualification and real boot/rollback remain pending.
+
+The candidate target component ota_reliability authenticates exact v2
+bytes with the pinned 91-byte P-256 SPKI shape, external binary SHA-256
+pin, canonical DER scalars and bounded 2048-byte input. Its native CI
+fixture uses OpenSSL-generated signatures over the canonical host
+manifest and rejects changed bytes, wrong pins, bad DER and legacy
+domain signatures. This primitive deliberately does not parse the
+manifest or claim installation admission; canonical parsing, image and
+partition binding, trusted key provisioning, runtime resource limits,
+persistent rollback floor and boot acceptance remain separate gates.
+No runtime call, flash operation or boot configuration is enabled.

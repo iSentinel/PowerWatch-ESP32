@@ -1,5 +1,7 @@
 """Build the pinned SDK mbedTLS sources natively and run memory TLS fixtures."""
 import argparse
+import hashlib
+import sys
 import os
 import pathlib
 import subprocess
@@ -58,6 +60,35 @@ def signature_probe(source, build, work):
     exe = folder / "probe"
     run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
          "-UNDEBUG", f"-I{source / 'include'}", "tests/ota_mbedtls_fixture.cpp",
+         build / "library/libmbedcrypto.a", "-pthread", "-o", exe])
+    run([exe, folder], timeout=30)
+
+    profile_probe(source, build, folder)
+
+
+def profile_probe(source, build, folder):
+    """Cross-check the exact v2 domain and production C++ authentication code."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import ota_manifest
+    raw = ota_manifest.canonical({
+        "schema": 1, "project": "powerwatch", "board": "waveshare_s3_geek",
+        "profile": "release", "kind": "app-only", "version": "1.2.3",
+        "sequence": 8, "commit": "a" * 40, "image_size": 3,
+        "image_sha256": hashlib.sha256(b"app").hexdigest(),
+        "partition_sha256": "b" * 64,
+    })
+    (folder / "manifest").write_bytes(raw)
+    (folder / "pin").write_bytes(hashlib.sha256((folder / "p256.der").read_bytes()).digest())
+    for name, domain in (("manifest", b"PowerWatch OTA manifest P256 v2\x00"),
+                         ("legacy", b"PowerWatch OTA manifest v1\x00")):
+        message = folder / "profile-message"
+        message.write_bytes(domain + raw)
+        run(["openssl", "dgst", "-sha256", "-sign", folder / "p256.pem",
+             "-out", folder / (name + ".sig"), message])
+    exe = folder / "profile-probe"
+    run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+         "-UNDEBUG", f"-I{source / 'include'}", "-Icomponents/ota_reliability/include",
+         "components/ota_reliability/ota_p256.cpp", "tests/ota_p256_native_fixture.cpp",
          build / "library/libmbedcrypto.a", "-pthread", "-o", exe])
     run([exe, folder], timeout=30)
 
