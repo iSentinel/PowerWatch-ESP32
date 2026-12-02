@@ -1,4 +1,5 @@
 """Independent little-endian minute history format and corruption tests."""
+import argparse
 import pathlib
 import random
 import struct
@@ -66,9 +67,12 @@ def fixtures():
 
 def main():
     """Compile the production codec and compare exact output."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cxx", default="g++")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         exe = pathlib.Path(tmp) / "minute"
-        subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
+        subprocess.run([args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                         "-pedantic", "-Icomponents/report_graphics/include",
                         "-Icomponents/power_core/include",
                         "-Icomponents/network_policy/include",
@@ -81,7 +85,7 @@ def main():
         assert actual == b"".join(b"Y"+r for r in good)+b"N"*len(bad)
         print(f"Minute record: PASS ({len(good)} valid, {len(bad)} rejected)")
         scan = pathlib.Path(tmp) / "scan"
-        subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
+        subprocess.run([args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                         "-pedantic", "-Icomponents/report_graphics/include",
                         "-Icomponents/power_core/include",
                         "-Icomponents/network_policy/include",

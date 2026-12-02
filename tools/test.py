@@ -759,6 +759,7 @@ def main():
             subprocess.run(["python3","tests/indexed_png_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/voltage_report_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/minute_record_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/photo_multipart_test.py",
