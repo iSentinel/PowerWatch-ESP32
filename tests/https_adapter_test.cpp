@@ -1,5 +1,6 @@
 #include "https_transport.hpp"
 #include "dispatch_transport.hpp"
+#include "qualified_time.hpp"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
 #include "esp_timer.h"
@@ -121,8 +122,64 @@ static void gate_tests() {
     std::puts("HTTPS live gate: PASS (before init/perform, pending, completed, admitted)");
 }
 
+namespace {
+constexpr powerwatch::TimeAuthority authority{7,3};
+constexpr std::int64_t epoch=1796083200;
+powerwatch::QualifiedTime* time_owner=nullptr;
+enum class TimeFault { none, revoke, revision, jump };
+TimeFault time_fault=TimeFault::none;
+
+powerwatch::TimeCheck time_check() {
+    auto check=powerwatch::TimeCheck{
+        authority,{epoch+micros/1000000,static_cast<std::uint64_t>(micros/1000)},true};
+    if (calls && time_fault==TimeFault::revoke) check.authorized=false;
+    if (calls && time_fault==TimeFault::revision) ++check.authority.revision;
+    if (calls && time_fault==TimeFault::jump) check.local.epoch+=3;
+    return check;
+}
+bool time_gate() {
+    return time_owner && time_owner->trusted(time_check());
+}
+void qualified_time_dispatch() {
+    using namespace powerwatch;
+    for (auto fault:{TimeFault::none,TimeFault::revoke,TimeFault::revision,TimeFault::jump}) {
+        reset(Scenario::pending);
+        time_fault=fault;
+        QualifiedTime owner(authority);
+        time_owner=&owner;
+        const auto check=time_check();
+        assert(owner.observe({authority,1,check.local,500,true},check));
+        const auto r=https_get("https://example.invalid/fixture",true,true,cancel,time_gate);
+        assert(r.cleanup_ok && cleans==1);
+        if (fault==TimeFault::none) assert(r.error==ESP_OK && calls==2);
+        else {
+            assert(r.error==ESP_ERR_TIMEOUT && calls==1);
+            time_fault=TimeFault::none;
+            assert(!time_gate()); // fresh evidence required, no automatic reopening
+        }
+        time_owner=nullptr;
+    }
+    reset(Scenario::pending);
+    time_fault=TimeFault::none;
+    QualifiedTime owner(authority);
+    time_owner=&owner;
+    const auto check=time_check();
+    assert(owner.observe({authority,1,check.local,500,true},check));
+    micros=299990000;
+    const auto r=https_get("https://example.invalid/fixture",true,true,cancel,time_gate);
+    assert(r.error==ESP_ERR_TIMEOUT && r.cleanup_ok && calls==1 && cleans==1);
+    assert(!time_gate());
+    reset(Scenario::good);
+    time_owner=nullptr;
+    assert(https_get("https://example.invalid/fixture",true,true,cancel,time_gate).error==
+           ESP_ERR_INVALID_STATE && inits==0);
+    std::puts("Qualified-time HTTPS integration: PASS (expiry, revocation, revision, drift, missing authority)");
+}
+}
+
 int main() {
     gate_tests();
+    qualified_time_dispatch();
     using powerwatch::https_get;
     reset(Scenario::good);
     assert(https_get("https://example.invalid", false, true, cancel).error

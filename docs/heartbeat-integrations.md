@@ -25,3 +25,15 @@ cooperative and cleanup must succeed. The external power-check bridge
 requires that callback; null remains denied. There is still no qualified
 time authority provisioned or actual network activation. The SvitloBot
 response contract remains unqualified and blocked by dispatch.
+
+## Qualified time integration fixture
+
+The same HTTPS adapter is exercised with a callback backed by the
+existing QualifiedTime owner and synthetic independently verified time
+evidence. A request spanning the five-minute evidence lifetime stops
+before the next asynchronous perform. Authority revocation, revision
+change and local clock drift invalidate the lease and require new
+evidence; a missing owner denies SDK initialization. These are
+mock-SDK tests, not a source authentication mechanism. Production must
+provide an independently qualified, thread-safe time owner; SNTP alone
+does not satisfy this contract.
