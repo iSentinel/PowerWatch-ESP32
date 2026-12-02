@@ -69,15 +69,19 @@ void startup() {
     qualified=true;
     assert(start_transport_worker(false,gate)==ESP_ERR_INVALID_STATE);
     assert(start_transport_worker(true)==ESP_ERR_INVALID_STATE);
-    assert(!submit_transport(job(1),true,true) && starts==0);
+    assert(!submit_transport(job(1),true,true,gate) && starts==0);
     assert(start_transport_worker(true,gate)==ESP_OK && starts==1);
     assert(start_transport_worker(true,other_gate)==ESP_ERR_INVALID_STATE && starts==1);
+    assert(!submit_transport(job(1),true,true));
+    assert(!submit_transport(job(1),true,true,other_gate));
+    assert(wakes==0 && exchanges==0);
+
 }
 void revoke() {
     for (unsigned mode=0;mode<4;++mode) {
         auto d=job(mode+1);
-        assert(submit_transport(d,true,true));
-        assert(!submit_transport(d,true,true));
+        assert(submit_transport(d,true,true,gate));
+        assert(!submit_transport(d,true,true,gate));
         if (mode==0) qualified=false;
         if (mode==1) network=false;
         if (mode==2) clock_ok=false;
@@ -91,21 +95,22 @@ void revoke() {
 void contention_and_cleanup() {
     {
         OutboundArbiter::Lease busy(outbound_https);
-        assert(busy && submit_transport(job(5),true,true));
+        assert(busy && submit_transport(job(5),true,true,gate));
         pump(); finish(5,false);
         assert(exchanges==0);
     }
     qualified=false;
-    assert(!submit_transport(job(6),true,true)); // immutable original callback
+    assert(!submit_transport(job(6),true,true,other_gate));
+    assert(!submit_transport(job(6),true,true,gate)); // immutable original callback
     qualified=true;
-    assert(submit_transport(job(6),true,true));
+    assert(submit_transport(job(6),true,true,gate));
     pump(); finish(6,true);
     assert(exchanges==1);
     cleanup=false;
-    assert(submit_transport(job(7),true,true));
+    assert(submit_transport(job(7),true,true,gate));
     pump(); finish(7,true,false);
     assert(exchanges==2 && outbound_https.locked());
-    assert(!submit_transport(job(8),true,true));
+    assert(!submit_transport(job(8),true,true,gate));
     assert(!cancel_transport(7));
 }
 }
@@ -115,7 +120,7 @@ int main(int argc,char** argv) {
         assert(start_transport_worker(true,gate)==ESP_ERR_NO_MEM);
         create_ok=true;
         assert(start_transport_worker(true,gate)==ESP_ERR_INVALID_STATE);
-        assert(starts==1 && !submit_transport(job(1),true,true));
+        assert(starts==1 && !submit_transport(job(1),true,true,gate));
         std::puts("HTTPS worker task creation failure: PASS");
         return 0;
     }

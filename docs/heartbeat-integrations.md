@@ -51,3 +51,17 @@ completion and terminal cleanup failure. No network call, actual RTOS
 scheduling or hardware TLS is exercised. These results complement,
 rather than replace, the real cross-thread mailbox and asynchronous
 SDK adapter fixtures.
+
+## Immutable qualification callback binding
+
+The transport worker now requires each submission to name the same
+callback supplied at its successful boot-lifetime start. A null or
+different callback is rejected before queueing, even when both would
+currently return true. The two power-check bridges forward the caller's
+callback explicitly; the old default-null path remains denied.
+This is function identity binding, not proof of the callback's authority
+or a guarantee that it checks all current configuration and evidence.
+Previously queued work still depends on the original callback's live
+revocation and cooperative cancellation. A new callback cannot replace
+it during the current boot. Source-level worker fixtures verify missing
+and mismatching callbacks without making a network request.

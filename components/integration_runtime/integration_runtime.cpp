@@ -18,20 +18,22 @@
 namespace powerwatch {
 namespace {
 struct WorkerDriver {
+    HttpsLiveGate gate=nullptr;
     bool submit(const Dispatch& d, bool network, bool time_valid) {
-        return submit_transport(d, network, time_valid);
+        return submit_transport(d, network, time_valid,gate);
     }
     bool cancel(std::uint64_t token) { return cancel_transport(token); }
     bool poll(Completion& result) { return poll_transport(result); }
 };
 }
-ShellyHealth step_power_check(HybridSupervisor& supervisor,bool trusted_time) {
-    WorkerDriver driver;
+ShellyHealth step_power_check(HybridSupervisor& supervisor,bool trusted_time,
+                              HttpsLiveGate gate) {
+    WorkerDriver driver{gate};
     const auto meter=bound_shelly_snapshot();
     const auto pair=paired_ping_snapshot();
     const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
     return supervisor.step(driver,meter,pair,now,station_ready(),
-                           trusted_time && clock_plausible());
+                           trusted_time && gate && gate() && clock_plausible());
 }
 
 bool integration_offline_smoke() {

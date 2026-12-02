@@ -12,7 +12,7 @@ struct Driver {
     HttpsLiveGate gate;
     bool start() { return start_transport_worker(true,gate)==ESP_OK; }
     bool submit(const Dispatch& d,bool network,bool time) {
-        return submit_transport(d,network,time);
+        return submit_transport(d,network,time,gate);
     }
     bool cancel(std::uint64_t token) { return cancel_transport(token); }
     bool poll(Completion& result) { return poll_transport(result); }

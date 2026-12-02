@@ -53,9 +53,11 @@ esp_err_t start_transport_worker(bool admitted,HttpsLiveGate gate) {
     return ESP_OK;
 }
 
-bool submit_transport(const Dispatch& request, bool network, bool time_valid) {
+bool submit_transport(const Dispatch& request, bool network, bool time_valid,
+                      HttpsLiveGate gate) {
     const auto task=handle.load();
-    if (!task || !network || !time_valid || !live_gate() || !mailbox.submit(request))
+    if (!task || !network || !time_valid || !gate || gate!=qualified.load() ||
+        !live_gate() || !mailbox.submit(request))
         return false;
     xTaskNotifyGive(task);
     return true;
