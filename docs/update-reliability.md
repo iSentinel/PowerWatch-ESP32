@@ -168,3 +168,16 @@ The pinned bootloader Kconfig.app_rollback declares both app rollback
 and app anti-rollback default n. They remain unchanged. Application
 release sequence is distinct from the eFuse security version and the
 SDK OTA selection sequence. Neither is substituted for the other.
+
+### Proposed offline P-256 signature profile v2
+
+The separate host inspector uses ECDSA with SHA-256 and exact uncompressed
+secp256r1 DER SPKI (91 bytes), with an independently supplied SHA-256 key
+pin. The signed bytes are ASCII "PowerWatch OTA manifest P256 v2", one NUL
+byte, then the unchanged canonical manifest schema-1 bytes. The signature
+is a minimal DER sequence of two positive scalars in the curve order.
+Both valid S representatives are accepted; signature bytes are not a
+release identity. No Ed25519 fallback or change to the existing v1 tool.
+This profile is proposed only, not production signing authorization.
+Target verification, secure trust-anchor provisioning, resource
+qualification and real boot/rollback remain pending.
