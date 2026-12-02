@@ -30,10 +30,11 @@ jobs:
           grep -qx '# CONFIG_POWERWATCH_HA_QA is not set' sdkconfig
           grep -qx '# CONFIG_POWERWATCH_ESPNOW_QA is not set' sdkconfig
           grep -qx '# CONFIG_POWERWATCH_HISTORY_QA is not set' sdkconfig
+          if grep -qx 'CONFIG_POWERWATCH_HISTORY_LIVE=y' sdkconfig; then exit 1; fi
           grep -qx 'CONFIG_MBEDTLS_ECDSA_C=y' sdkconfig
           grep -qx 'CONFIG_MBEDTLS_ECP_DP_SECP256R1_ENABLED=y' sdkconfig
           xtensa-esp32s3-elf-nm build/powerwatch.elf > "build/pw-default-symbols.txt"
-          if grep -Eq ' (pw_management_qa|pw_ha_qa|pw_espnow_qa|pw_history_qa)$' "build/pw-default-symbols.txt"; then exit 1; fi
+          if grep -Eq ' (pw_management_qa|pw_ha_qa|pw_espnow_qa|pw_history_qa|pw_history_live_step)$' "build/pw-default-symbols.txt"; then exit 1; fi
           if grep -Eq ' [TtWw] esp_mqtt_client_' "build/pw-default-symbols.txt"; then
             echo "Unexpected MQTT client in default firmware"
             exit 1
@@ -71,7 +72,7 @@ jobs:
             exit 1
           fi
           cp sdkconfig.defaults "$work/defaults"
-          printf '\nCONFIG_POWERWATCH_HISTORY_QA=y\nCONFIG_POWERWATCH_ESPNOW_QA=y\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
+          printf '\nCONFIG_POWERWATCH_HISTORY_QA=y\nCONFIG_POWERWATCH_ESPNOW_QA=y\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_HISTORY_LIVE=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
           grep -qx 'CONFIG_POWERWATCH_LOCAL_HYBRID=y' "$work/sdkconfig"
@@ -80,6 +81,7 @@ jobs:
           grep -qx 'CONFIG_POWERWATCH_HA_QA=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_ESPNOW_QA=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_HISTORY_QA=y' "$work/sdkconfig"
+          grep -qx 'CONFIG_POWERWATCH_HISTORY_LIVE=y' "$work/sdkconfig"
           grep -qx 'CONFIG_MQTT_MSG_ID_INCREMENTAL=y' "$work/sdkconfig"
           grep -qx 'CONFIG_MQTT_REPORT_DELETED_MESSAGES=y' "$work/sdkconfig"
           grep -qx 'CONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y' "$work/sdkconfig"
@@ -98,6 +100,8 @@ jobs:
           grep 'powerwatch::ha::MqttEvents::take(' "$work/symbols"
           grep ' pw_espnow_qa$' "$work/symbols"
           grep ' pw_history_qa$' "$work/symbols"
+          grep ' pw_history_live_step$' "$work/symbols"
+          grep 'powerwatch::graphics::HistoryCollector::ready(' "$work/symbols"
           grep 'powerwatch::graphics::HistoryCollector::project(' "$work/symbols"
           grep 'powerwatch::espnow::VoltageReceiver::accept(' "$work/symbols"
           grep 'powerwatch::espnow::VoltageReceiver::read(' "$work/symbols"
@@ -143,7 +147,7 @@ jobs:
             grep -Fx "CONFIG_$option=y" "$work/sdkconfig"
           done
           xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
-          if grep -Eq ' (pw_management_qa|pw_espnow_qa)$' "$work/symbols"; then
+          if grep -Eq ' (pw_management_qa|pw_espnow_qa|pw_history_qa|pw_history_live_step)$' "$work/symbols"; then
             echo "Unexpected local management QA entry point"
             exit 1
           fi

@@ -12,6 +12,8 @@ public:
     HistoryCollector(const IPv4& meter,std::uint64_t boot,bool opt_in=false)
         : ring_(meter,boot),meter_(meter),boot_(boot),
           enabled_(opt_in && private_target(meter) && boot!=0) {}
+    // Gate expensive snapshot capture without advancing the attempt cadence.
+    bool ready(std::uint64_t now_ms);
     CollectionResult step(const BoundMeasurement& input,std::uint64_t now_ms,
                           bool admitted);
     bool snapshot(std::uint64_t now_ms,HistoryWindow& out);

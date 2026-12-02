@@ -11,6 +11,11 @@ bool HistoryCollector::check_clock(std::uint64_t now_ms) {
     return true;
 }
 
+bool HistoryCollector::ready(std::uint64_t now_ms) {
+    return enabled_ && check_clock(now_ms) &&
+        (!attempted_ || now_ms-last_attempt_>=interval_ms);
+}
+
 CollectionResult HistoryCollector::step(const BoundMeasurement& input,
                                         std::uint64_t now_ms,bool admitted) {
     if (!enabled_) return CollectionResult::disabled;

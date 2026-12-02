@@ -68,6 +68,21 @@ void admission_and_clock() {
     assert(!fresh.project(9999,15000,5,direct) && direct.count==0 && fresh.locked());
 
 }
+void lazy_capture_gate() {
+    HistoryCollector owner(meter,7,true);
+    assert(owner.ready(5000));
+    assert(owner.ready(5001));
+    assert(owner.step(reading(5002,4500),5002,true)==Result::measured);
+    for (std::uint64_t now=5002;now<10002;++now)
+        assert(!owner.ready(now));
+    assert(owner.ready(10002));
+    assert(owner.step(reading(10003,10000),10003,true)==Result::measured);
+    assert(owner.size()==2);
+    assert(!owner.ready(10002) && owner.locked());
+    assert(!owner.ready(20000));
+    HistoryCollector disabled(meter,7);
+    assert(!disabled.ready(0) && !disabled.locked());
+}
 void upper_bound() {
     HistoryCollector owner(meter,7,true);
     const auto max=std::numeric_limits<std::uint64_t>::max();
@@ -79,7 +94,7 @@ void upper_bound() {
 }
 extern "C" bool pw_history_qa();
 int main() {
-    cadence(); admission_and_clock(); upper_bound();
+    cadence(); admission_and_clock(); upper_bound(); lazy_capture_gate();
     assert(pw_history_qa());
     assert(!pw_history_qa());
     std::puts("History collection scheduler: PASS (cadence, duplicate, gap, scope, clock, overflow)");

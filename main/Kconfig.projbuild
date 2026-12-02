@@ -49,4 +49,14 @@ config POWERWATCH_HISTORY_QA
         No live measurements, network access or persistent writes.
         Keep disabled in release builds.
 
+config POWERWATCH_HISTORY_LIVE
+    bool "Enable volatile local voltage history collection"
+    depends on POWERWATCH_LOCAL_HYBRID
+    default n
+    help
+        Development hardware qualification only. Reads existing Shelly
+        snapshots after the explicitly provisioned local monitor starts.
+        No new network requests, media publication or persistent writes.
+        Keep disabled in default builds.
+
 endmenu

@@ -32,6 +32,10 @@
 #include "esp_log.h"
 #include "esp_system.h"
 
+#if defined(CONFIG_POWERWATCH_HISTORY_LIVE) && CONFIG_POWERWATCH_HISTORY_LIVE
+extern "C" void pw_history_live_step(const powerwatch::LocalHybrid& local);
+#endif
+
 namespace {
 void log_resources() {
     constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
@@ -66,6 +70,9 @@ void monitor_loop(powerwatch::LocalHybrid& local) {
         const auto after=step_local_hybrid(local);
         if (before!=after) ESP_LOGI("powerwatch","local_hybrid_state=%d",
                                    static_cast<int>(after));
+#if defined(CONFIG_POWERWATCH_HISTORY_LIVE) && CONFIG_POWERWATCH_HISTORY_LIVE
+        pw_history_live_step(local);
+#endif
         const auto action = controls.update(button_pressed(),now);
         esp_err_t rc = ESP_OK;
         if (action == MonitorAction::backlight) {

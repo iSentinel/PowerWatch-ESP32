@@ -213,3 +213,20 @@ activation by this diagnostic. Repeated entry is rejected. Host QA
 executes the exact diagnostic and rejects repetition; target CI checks
 that the entry point is absent by default and linked in the opt-in
 compile-only job. This is not physical runtime/resource acceptance.
+
+## Opt-in live local history collection
+
+POWERWATCH_HISTORY_LIVE depends on the existing explicit LOCAL_HYBRID
+option and is default off. The monitor loop calls a separate synchronous
+owner only in this build, independently of LCD page/backlight. It creates
+one static, bounded collector after a running admitted local monitor,
+captures its existing Shelly snapshot at most once per five seconds,
+checks local-target admission before and after capture, and uses a fresh
+monotonic timestamp after capture. The RAM-only random scope label is not
+an authenticated or durable boot identifier and is not exported.
+Admission loss records a missing marker, not measured zero; clock
+regression latches collection off. There are no extra RPCs, tasks, media
+sends or persistent writes. The default and HA-only ELF checks exclude
+the entry point; local hybrid CI checks that it is linked. Hardware
+execution and resource measurements remain pending. The live owner does
+not yet publish or expose its collected history.
