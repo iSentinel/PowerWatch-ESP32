@@ -155,3 +155,22 @@ server synchronization/dispersion, NTP era, delay bounds, clock
 bootstrap, key lifecycle and physical tests remain required.
 References: https://www.rfc-editor.org/rfc/rfc8573.html ,
 https://chrony-project.org/doc/latest/chrony.conf.html .
+
+## Restricted NTP response estimate (offline)
+
+The response parser consumes a header that must already have passed
+MAC verification. It checks NTPv4 server mode, normal leap indicator,
+stratum 1..15, nonzero matching origin, bounded local RTT, supported
+UTC era, chronological reference/receive/transmit timestamps, and
+nonnegative root delay. It converts NTP seconds across the 2036 era
+wrap using the explicitly supported 2026..2037 UTC range. The estimate
+uses server transmit time plus half the entire measured RTT and a
+conservative uncertainty budget: root distance, half RTT and a
+provisional 12 ms local capture/quantization margin. No symmetric
+path assumption, key or network operation is needed for this test.
+Leap-pending responses are deliberately rejected. This is a limited
+candidate, not a complete NTP client: full fractional timestamp order,
+source accuracy, authenticated peer and single-use request ownership,
+bootstrapping, elapsed clock drift and transport capture must be
+qualified before accepting real time. Host fixtures cover 18 rejects
+and era rollover; no verified flag or time authority is produced.

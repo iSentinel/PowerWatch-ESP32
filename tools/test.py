@@ -279,6 +279,16 @@ def main():
                 "tests/external_time_sample_test.cpp", "-o", str(external_time),
             ], cwd=ROOT, check=True)
             subprocess.run([str(external_time)], check=True)
+            ntp_estimate = pathlib.Path(directory) / "ntp_response_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/clock_service/include",
+                "components/clock_service/ntp_response.cpp",
+                "tests/ntp_response_test.cpp", "-o", str(ntp_estimate),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(ntp_estimate)], check=True)
+
 
 
 
