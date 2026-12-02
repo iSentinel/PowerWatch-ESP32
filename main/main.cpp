@@ -247,11 +247,15 @@ extern "C" void app_main() {
     const auto settings = powerwatch::probe_settings();
     ESP_LOGI(tag, "NVS state=%d result=%s (no automatic erase)",
              static_cast<int>(settings.state), esp_err_to_name(settings.result));
+#if defined(CONFIG_POWERWATCH_SD_PROBE) && CONFIG_POWERWATCH_SD_PROBE
     const auto sd = probe_sd();
     ESP_LOGI(tag, "SD metadata: %s, capacity=%llu, deinit=%s",
              esp_err_to_name(sd.result),
              static_cast<unsigned long long>(sd.capacity_bytes),
              esp_err_to_name(sd.deinit_result));
+#else
+    ESP_LOGI(tag, "Optional SD diagnostics disabled");
+#endif
     auto result = display_init();
     if (result == ESP_OK) result = display_pattern();
     if (result != ESP_OK) {

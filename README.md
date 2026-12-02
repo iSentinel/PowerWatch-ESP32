@@ -6,7 +6,7 @@ All-in-one ESP32-S3 power monitoring firmware. Initial target: Waveshare ESP32-S
 
 ## Planned capabilities
 
-Shelly three-phase read-only RPC, outage events, Telegram notifications and V5 PNG reports, SvitloBot, Healthchecks.io, custom heartbeat URLs, ping monitoring, local history, Web UI and authenticated OTA. Optional integrations must fail independently.
+Shelly three-phase read-only RPC, outage events, Telegram notifications and V5 PNG reports, SvitloBot, Healthchecks.io, custom heartbeat URLs, ping monitoring, local history, Web UI and authenticated OTA. Optional integrations must fail independently. MicroSD and voltage history are optional; the core monitor and notification path must work without either. The default build does not probe the SD card. Persistent voltage history is not activated yet.
 
 ## Build
 

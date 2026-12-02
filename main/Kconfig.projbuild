@@ -59,4 +59,13 @@ config POWERWATCH_HISTORY_LIVE
         No new network requests, media publication or persistent writes.
         Keep disabled in default builds.
 
+config POWERWATCH_SD_PROBE
+    bool "Enable optional MicroSD metadata diagnostic"
+    default n
+    help
+        Optional hardware qualification only. No card is required for
+        power monitoring, local display or network integrations.
+        Probes metadata without mounting, formatting or writing.
+        Keep disabled for normal cardless operation.
+
 endmenu

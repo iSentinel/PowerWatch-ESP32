@@ -1,5 +1,7 @@
 # Roadmap
 
+**Release scope (owner decision 2026-12-02):** cardless power monitoring is the primary product. Persistent voltage history and MicroSD are optional enhancements, not core release gates. Volatile history is separately optional. Core monitoring, LCD, Healthchecks/SvitloBot and Telegram text notifications must not depend on either history mode. NVS configuration and delivery transaction state are distinct from voltage history.
+
 ## 0.1.0 — Foundation
 - [x] Architecture and GEEK schematic review; board profile.
 - [x] Pure C++ conservative mains-state model and host test harness.
@@ -11,7 +13,8 @@
 - [ ] Physical LCD/button acceptance.
 - [x] SD metadata/NVS schema probes and target compile (a639d4a; docs/evidence/storage-ci.md).
 - [x] CI artifact verification and independent download verification (a962de3).
-- [ ] Physical SD/NVS acceptance.
+- [ ] Physical NVS acceptance (core configuration/delivery state).
+- [ ] Optional physical SD acceptance (not a core release gate).
 - [x] Pure Wi-Fi connection policy (disabled default, bounded timeout/backoff, stale attempt rejection).
 - [x] ESP-IDF STA adapter and NVS opt-in reader; target compile and retained artifact verified (3114956).
 - [ ] Physical STA/DHCP/reconnect qualification.
@@ -71,7 +74,7 @@
 - [x] Hybrid LCD projection and separate Ukrainian suspected-outage state (host and target CI PASS, 4b9fe95).
 - [x] Separate default-off and opt-in compile-only CI checks; scratch cleanup on exit (all three CI jobs PASS, cb9e120).
 - [ ] Configured hybrid-mode physical LCD acceptance.
-- [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
+- [ ] Durable event delivery, validated live observations, phase/power thresholds and required delivery state persistence. Optional SD voltage journal is tracked separately.
 
 ## 0.4.0 — Telegram
 - [x] Host-only message intent policy: confirmed return, edit/create, sequence gaps and uncertain delivery.
@@ -113,7 +116,14 @@
 - [x] Delivery record v4 explicit text/photo kind, text runtime isolation and offline media request binding to exact pending record; target CI PASS (6e6b0a2).
 - [x] Photo response type validation, strict integer lexemes and contradictory-success rejection, target CI PASS (6bd5311).
 - [x] Independent media delivery chain with fresh bound report snapshot, typed owner, dedup, rotation and host failure QA, target CI PASS (0620c7b).
-- [ ] Real timestamp/history data projection, final V5 design acceptance, media delivery and hardware memory qualification.
+- [x] Bounded timed history projection, compact RAM ring, snapshot adapter and explicit collection scheduler; target CI PASS through d877a30/e077d43.
+- [x] Direct projection and default-off synthetic diagnostic; target CI PASS (978f2bb/c904999).
+- [x] Default-off local live collection and minute aggregation; target CI PASS (02b489e/41362c2); hardware execution pending.
+- [x] Optional fixed history record, prefix scanner, writer, Linux file QA, VFS adapter, segmentation, SD lifecycle and mount adapter; corrected stacked CI PASS through ea5132b.
+- [x] Default-off MicroSD metadata diagnostic; ordinary boot no longer requires probing a card (host/target CI pending for this change).
+- [ ] Core cardless runtime and current-voltage Telegram notification qualification, including history disabled.
+- [ ] Optional V5 report/media delivery with bounded RAM history; final design and memory acceptance.
+- [ ] Optional persistent history runtime, namespace, quotas, MicroSD power-loss and recovery qualification. Not a prerequisite for cardless release.
 
 ## 0.6.0 — Energy schedules
 - [x] Provider-neutral normalized schedule model, scoped UTC intervals, freshness and emergency/unknown projection (target CI PASS after cb6ae9e).
@@ -154,7 +164,7 @@
 - [x] Offline single-snapshot CSV schema 1, bounded output and independent JSON parity QA, target CI PASS (dece39d/f4e86b4).
 - [x] Offline resource diagnostics: consistent freshness, largest-block share and Ukrainian dashboard sample age, target CI PASS (f4e86b4).
 - [x] Offline non-secret configuration inventory, independent intent/profile state, bounded JSON and freshness QA, CI PASS (f331f38/8ca06f3).
-- [ ] Authenticated Web UI, actual configuration owner integration/writes, CSV history/transport, live resource collection.
+- [ ] Authenticated Web UI, actual configuration owner integration/writes and live resource collection. CSV history/transport remains optional.
 
 ## 0.8.0 — Optional integrations and board profiles
 - [x] Offline Home Assistant MQTT voltage discovery/state projection, exact opaque identity, nonretained states and freshness fixtures, CI PASS (95eb9db).
@@ -206,4 +216,4 @@
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 
 ## 1.0.0 — Acceptance
-- [ ] Owner hardware acceptance and safe migration from existing bots.
+- [ ] Owner hardware acceptance and safe migration from existing bots; core cardless mode must work without voltage history or MicroSD. Optional history qualification is separate.
