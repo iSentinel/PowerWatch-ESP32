@@ -322,3 +322,18 @@ avoids a dependency on pread in target FAT VFS. Host integration tests
 exercise real anonymous files, offset boundaries, invalid descriptors,
 pipes and directories. Target compilation and physical FAT/media
 qualification are separate; no SD mounting or activation is added.
+
+## Bounded boot-local history segment policy
+
+The pure segment planner groups aligned minute records by
+start_ms / 86400000 within one meter/boot scope. It accepts a verified
+cursor (last record and count), distinguishes initial create, append,
+rotation and rejection, and permits skipped segments without creating
+synthetic records. Each full segment is at most 1440 records or
+103680 bytes. It rejects mismatching scope, duplicate/regressing time,
+invalid records and impossible cursor counts. The caller must establish
+the cursor from a fully verified file and enforce exclusive ownership.
+These are boot-relative days, not Kyiv civil dates. No filenames,
+filesystem operations, cross-boot joining, retention or deletion are
+implemented by this policy. Host tests cover every within-day append,
+day rollover, multiple skipped days and uint64 boundary.
