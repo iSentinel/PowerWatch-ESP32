@@ -186,3 +186,24 @@ checks now retain all 32 fractional bits before conversion to
 milliseconds, including a crossing of the seconds boundary.
 Host QA includes sub-millisecond reversed order and processing
 delay just above/below the RTT bound. No runtime activation.
+
+## Authenticated NTP single-attempt session (native QA candidate)
+
+NtpSession binds one private IPv4 peer, key ID, key and source revision
+at construction; default disabled. It emits at most one outstanding
+client request, with a nonzero unique origin in a boot-local sequence
+starting at a caller-supplied random base. Its minimum attempt spacing
+is provisionally 60 seconds. A response consumes the attempt even on
+failure; exact datagram size, configured peer and port 123, live
+admission, deadline, CMAC, origin and time checks must all pass before
+an ExternalTimeSample is returned. A clock regression or origin
+counter exhaustion locks the owner. The retained key is zeroized on
+destruction; caller copies and eventual secure provisioning are
+separate responsibilities. Cross-boot replay resistance depends on
+qualified fresh entropy and unique origins across sessions. The
+caller must provide actual received socket identity, current same-LAN
+admission and bounded send/receive timestamps; the class itself does
+not open sockets or adjust clocks. No production server or credential
+is configured. Native fixtures use only public test material and
+test replay, wrong peer/port, malformed size, cancellation and limits.
+Target and native cryptographic execution remain pending CI.

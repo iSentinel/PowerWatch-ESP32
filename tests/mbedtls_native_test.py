@@ -119,6 +119,17 @@ def ntp_cmac_probe(source, build, work):
          "components/clock_service/ntp_cmac.cpp", "tests/ntp_cmac_native_fixture.cpp",
          build / "library/libmbedcrypto.a", "-pthread", "-o", exe])
     run([exe, path], timeout=30)
+    session = folder / "session"
+    run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+         "-UNDEBUG", f"-I{source / 'include'}", "-Icomponents/clock_service/include",
+         "-Icomponents/network_policy/include",
+         "components/clock_service/ntp_cmac.cpp",
+         "components/clock_service/ntp_response.cpp",
+         "components/clock_service/ntp_session.cpp",
+         "tests/ntp_session_native_fixture.cpp",
+         build / "library/libmbedcrypto.a", "-pthread", "-o", session])
+    run([session], timeout=30)
+
 
 
 def build_and_test(source, work):
