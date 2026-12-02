@@ -200,3 +200,18 @@ clearance. Missing, mismatched, unverified or nonterminal evidence
 locks the model; the confirmed floor remains unchanged. A future SDK
 adapter must acquire this evidence from a coherent current observation,
 not infer it from an INVALID/ABORTED flag alone. Synthetic policy only.
+
+### Proposed OTA journal binary encoding (host only)
+
+Schema 1 uses 108 bytes: eight-byte PWOT/schema/stage/reserved header,
+48-byte confirmed identity, 48-byte candidate identity (all zero in
+STABLE), and little-endian CRC32 of the preceding 104 bytes. Each
+identity uses three uint16 version fields, uint8 slot, uint8 reserved,
+uint64 sequence and 32-byte image SHA-256. Integers are little-endian;
+stage codes 1/2/3 denote STABLE/PREPARED/APPROVED. Unknown codes,
+nonzero reserved fields, invalid identities and nonincreasing
+candidates are rejected even when CRC is recomputed. The CRC is a
+corruption detector, NOT authenticity, rollback protection or proof of
+durability. NVS atomic write/readback and independently verified
+identity/freshness gates remain pending. No persistent writes are
+performed by the codec.
