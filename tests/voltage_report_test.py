@@ -140,6 +140,7 @@ def main():
             "components/report_graphics/history_ring.cpp",
             "components/report_graphics/history_measurement.cpp",
             "components/report_graphics/history_collector.cpp",
+            "-DCONFIG_POWERWATCH_HISTORY_QA=1", "main/history_qa.cpp",
             "tests/history_collector_test.cpp", "-o", str(collector),
         ], cwd=ROOT, check=True)
         subprocess.run([str(collector)], check=True)

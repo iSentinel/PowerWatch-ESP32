@@ -77,7 +77,10 @@ void upper_bound() {
     assert(owner.size()==2);
 }
 }
+extern "C" bool pw_history_qa();
 int main() {
     cadence(); admission_and_clock(); upper_bound();
+    assert(pw_history_qa());
+    assert(!pw_history_qa());
     std::puts("History collection scheduler: PASS (cadence, duplicate, gap, scope, clock, overflow)");
 }

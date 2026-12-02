@@ -41,4 +41,12 @@ config POWERWATCH_ESPNOW_QA
         No peer registration, radio activation or transmissions.
         Keep disabled in release builds.
 
+config POWERWATCH_HISTORY_QA
+    bool "Compile synthetic voltage history diagnostic"
+    default n
+    help
+        QA-only bounded in-memory history and PNG byte-count smoke.
+        No live measurements, network access or persistent writes.
+        Keep disabled in release builds.
+
 endmenu

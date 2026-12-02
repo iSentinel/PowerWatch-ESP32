@@ -201,3 +201,15 @@ compare 502 rolling/wrapped snapshots, missing values and time offsets,
 reject hidden quantized gaps and expired data, and exercise clock
 latching through the collection owner. No runtime activation or actual
 device stack measurement is implied.
+
+## Default-off target history diagnostic
+
+The explicit POWERWATCH_HISTORY_QA option links a one-shot synthetic
+collector and direct projection with fixed static storage. It records
+two synthetic measured samples and one missing marker, verifies the
+timed model and streams the real PNG to a bounded byte-count sink only.
+There is no file output, real observation, network, or live worker
+activation by this diagnostic. Repeated entry is rejected. Host QA
+executes the exact diagnostic and rejects repetition; target CI checks
+that the entry point is absent by default and linked in the opt-in
+compile-only job. This is not physical runtime/resource acceptance.
