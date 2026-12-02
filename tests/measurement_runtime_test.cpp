@@ -6,7 +6,38 @@ using namespace powerwatch;
 Observation reading(float a, float b, float c, std::uint64_t now) {
     return {{{{a,true},{b,true},{c,true}}},now,true};
 }
+void rollback(bool during_request) {
+    MeasurementRuntime runtime;
+    for (auto t : {1ULL,5002ULL,10003ULL}) {
+        assert(runtime.begin(t,true));
+        runtime.finish(reading(230,231,229,t),true,true,t+1,true);
+    }
+    auto snap=runtime.snapshot(10004);
+    assert(snap.state==MainsState::present && snap.last_event.sequence==1);
+    auto malformed=snap;
+    malformed.observation.observed_ms=10005;
+    assert(!fresh_measurement(malformed,10005,true).observation.received);
+    assert(runtime.snapshot(10003).locked);
+    assert(!runtime.snapshot(10003).observation.received);
+    if (during_request) {
+        assert(runtime.begin(15004,true));
+        const auto event=runtime.finish(reading(230,230,230,15003),true,true,15003,true);
+        assert(event.change==SupplyChange::unknown && event.continuity_lost);
+    } else {
+        assert(!runtime.begin(10003,true));
+    }
+    assert(runtime.locked());
+    snap=runtime.snapshot(16000);
+    assert(snap.locked && !snap.observation.received && snap.state==MainsState::unknown);
+    assert(snap.last_event.sequence==2 && snap.last_event.event.continuity_lost);
+    assert(snap.last_event.event.change==SupplyChange::unknown);
+    assert(!runtime.begin(99999,true));
+    assert(runtime.finish({},false,true,100000,true).change==SupplyChange::none);
+    assert(runtime.snapshot(100000).last_event.sequence==2);
+}
+
 int main() {
+    rollback(false); rollback(true);
     MeasurementRuntime runtime;
     assert(!runtime.begin(0,false));
     assert(runtime.begin(1,true));

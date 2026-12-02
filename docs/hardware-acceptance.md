@@ -83,3 +83,15 @@ HC tests are not yet runnable end-to-end: independently trusted time,
 qualified target TLS and explicit external caller remain open.
 Record actual timestamps, evidence source (measured/inferred), artifact
 SHA and sanitized logs. Never include the check UUID or credentials.
+
+### Cardless measurement continuity: clock fault
+A regressing monotonic clock during measurement begin/finish now locks
+the measurement owner, clears its observation, publishes loss of
+continuity at the last accepted monotonic instant when a stable state
+existed, and prohibits further acquisitions. A snapshot requested
+before the last accepted instant is marked locked/unknown even before
+the synchronous owner sees the fault. An observation later than its
+publication is not fresh evidence. Host regression covers active and
+idle rollback; hardware execution and recovery by reboot remain
+unqualified. No history, SD, clock synchronization or external service
+is needed for this policy.

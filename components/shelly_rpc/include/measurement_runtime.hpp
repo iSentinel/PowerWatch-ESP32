@@ -22,6 +22,7 @@ inline MeasurementSnapshot fresh_measurement(MeasurementSnapshot s,
                                             std::uint64_t now, bool admitted) {
     if (!admitted || s.locked || now < s.published_ms ||
         now - s.published_ms > 4000 || !s.observation.received ||
+        s.observation.observed_ms > s.published_ms ||
         now < s.observation.observed_ms ||
         now - s.observation.observed_ms > OutagePolicy::freshness_ms) {
         s.observation = {};
@@ -36,7 +37,9 @@ public:
     static constexpr std::uint64_t interval_ms = 5000;
 
     bool begin(std::uint64_t now, bool admitted) {
-        if (now < last_now_ || locked_ || active_) return false;
+        if (locked_) return false;
+        if (now < last_now_) { lock_clock(); return false; }
+        if (active_) return false;
         last_now_ = now;
         if (!admitted) {
             invalidate(now);
@@ -53,7 +56,9 @@ public:
 
     SupplyEvent finish(Observation observation, bool success, bool cleanup,
                        std::uint64_t now, bool admitted) {
-        if (!active_ || locked_ || now < last_now_) return {};
+        if (locked_) return {};
+        if (now < last_now_) return lock_clock();
+        if (!active_) return {};
         active_ = false;
         last_now_ = now;
         locked_ = !cleanup;
@@ -67,11 +72,18 @@ public:
     }
 
     MeasurementSnapshot snapshot(std::uint64_t now) const {
+        if (locked_ || now < last_now_)
+            return {{}, MainsState::unknown, now, true, event_};
         return {latest_, policy_.state(), now, locked_, event_};
     }
     bool locked() const { return locked_; }
 
 private:
+    SupplyEvent lock_clock() {
+        locked_ = true;
+        active_ = false;
+        return invalidate(last_now_);
+    }
     SupplyEvent invalidate(std::uint64_t now) {
         latest_ = {};
         return record(policy_.observe({}, now, 30.0F));
