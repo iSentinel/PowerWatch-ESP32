@@ -1,0 +1,86 @@
+"""Independent little-endian minute history format and corruption tests."""
+import pathlib
+import random
+import struct
+import subprocess
+import tempfile
+import zlib
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+MISSING = (65535, 65535, 0, 0)
+
+
+def seal(payload):
+    """Append the IEEE CRC32."""
+    return payload + struct.pack("<I", zlib.crc32(payload))
+
+
+def record(boot, start, points, missing, phases):
+    """Construct the exact schema independently of C++."""
+    data = struct.pack("<4sB3x4B4xQQHH", b"PWMH", 1, 192, 168, 1, 23,
+                       boot, start, points, missing)
+    data += b"".join(struct.pack("<HHIH", *p) for p in phases) + b"\0\0"
+    assert len(data) == 68
+    return seal(data)
+
+
+def fixtures():
+    """Generate valid buckets and deliberate structural damage."""
+    rng = random.Random(19)
+    good = [record(7, 0, 1, 1, [MISSING] * 3),
+            record(7, 60000, 3, 1, [(0, 4000, 4000, 2),
+                                   (2300, 2300, 2300, 1), MISSING])]
+    for i in range(100):
+        count = rng.randrange(1, 61)
+        phases = []
+        for _ in range(3):
+            samples = [rng.randrange(4001) for _ in range(rng.randrange(count+1))]
+            phases.append((min(samples), max(samples), sum(samples), len(samples))
+                          if samples else MISSING)
+        good.append(record(2**64-1, i*60000, count, 0, phases))
+    bad = []
+    for item in good[:2]:
+        for bit in range(72*8):
+            data = bytearray(item)
+            data[bit//8] ^= 1 << (bit%8)
+            bad.append(bytes(data))
+    for offset in (0, 4, 5, 6, 7, 12, 13, 14, 15, 24, 66, 67):
+        data = bytearray(good[0][:-4])
+        data[offset] ^= 1
+        bad.append(seal(data))
+    bad += [
+        record(0, 0, 1, 1, [MISSING]*3),
+        record(7, 1, 1, 1, [MISSING]*3),
+        record(7, 0, 0, 0, [MISSING]*3),
+        record(7, 0, 61, 0, [MISSING]*3),
+        record(7, 0, 1, 2, [MISSING]*3),
+        record(7, 0, 1, 1, [(0, 0, 0, 1), MISSING, MISSING]),
+        record(7, 0, 2, 0, [(1, 2, 2, 2), MISSING, MISSING]),
+        record(7, 0, 2, 0, [(1, 2, 4, 2), MISSING, MISSING]),
+        record(7, 0, 1, 0, [(0, 1, 0, 1), MISSING, MISSING]),
+        record(7, 0, 1, 0, [(4001, 4001, 4001, 1), MISSING, MISSING]),
+        record(7, 0, 1, 0, [(0, 0, 0, 0), MISSING, MISSING]),
+    ]
+    return good, bad
+
+
+def main():
+    """Compile the production codec and compare exact output."""
+    with tempfile.TemporaryDirectory() as tmp:
+        exe = pathlib.Path(tmp) / "minute"
+        subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                        "-pedantic", "-Icomponents/report_graphics/include",
+                        "-Icomponents/power_core/include",
+                        "-Icomponents/network_policy/include",
+                        "components/report_graphics/minute_record.cpp",
+                        "tests/minute_record_fixture.cpp", "-o", str(exe)],
+                       cwd=ROOT, check=True)
+        good, bad = fixtures()
+        actual = subprocess.run([str(exe)], input=b"".join(good+bad),
+                                capture_output=True, check=True).stdout
+        assert actual == b"".join(b"Y"+r for r in good)+b"N"*len(bad)
+        print(f"Minute record: PASS ({len(good)} valid, {len(bad)} rejected)")
+
+
+if __name__ == "__main__":
+    main()

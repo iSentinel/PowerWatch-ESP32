@@ -246,3 +246,21 @@ a finalized interval. This is a volatile aggregation primitive, not
 a durable delivery queue. A future storage owner must handle dropped
 closed buckets, reset, session identity, time mapping and persistence.
 No integration with live collection, SD writes or external requests.
+
+## Minute history record schema 1
+
+72 bytes, explicitly little-endian, independent of compiler struct layout:
+PWMH magic at 0, schema 1 at 4, zero reserved at 5..7, IPv4 at
+8..11, reserved at 12..15, boot scope uint64 at 16, aligned
+monotonic minute start uint64 at 24, points/missing uint16 at 32/34,
+three 10-byte phase records starting at 36 (min/max uint16, sum
+uint32, count uint16), reserved at 66..67, CRC32 IEEE at 68..71
+over bytes 0..67. Missing phase uses 65535/65535/0/0.
+The decoder requires canonical flags, private scope, nonzero boot,
+minute alignment, bounded counts and realizable extrema and sum.
+Independent Python struct/zlib fixtures test byte parity, every
+single-bit mutation of two records and CRC-resealed invalid fields.
+A record per minute would require 103680 bytes/day before filesystem
+overhead. CRC detects accidental damage, not authenticity. Boot
+labels and monotonic timestamps are not durable UTC identity.
+The codec has no SD access or atomic-write guarantee.
