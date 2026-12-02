@@ -215,3 +215,11 @@ corruption detector, NOT authenticity, rollback protection or proof of
 durability. NVS atomic write/readback and independently verified
 identity/freshness gates remain pending. No persistent writes are
 performed by the codec.
+
+The candidate C++17 OTA journal codec explicitly serializes little-endian
+fields and uses the same 108-byte format without native struct packing.
+A native executable compares decoding and byte-exact re-encoding against
+the Python oracle using deterministic generated records, every single-bit
+mutation of the three journal stages and CRC-resealed structural changes.
+Invalid decode resets the output. The codec does not read/write NVS,
+establish trust, or authorize an update.
