@@ -272,6 +272,14 @@ def main():
                 "tests/time_capture_test.cpp", "-o", str(capture),
             ], cwd=ROOT, check=True)
             subprocess.run([str(capture)], check=True)
+            external_time = pathlib.Path(directory) / "external_time_sample_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "tests/external_time_sample_test.cpp", "-o", str(external_time),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(external_time)], check=True)
+
 
 
             adapter = pathlib.Path(directory) / "https_adapter_test"

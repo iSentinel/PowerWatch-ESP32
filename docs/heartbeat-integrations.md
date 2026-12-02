@@ -95,3 +95,19 @@ authenticates SNTP nor detects all concurrent wall-clock changes.
 The 10 ms threshold is provisional pending ESP32 scheduling measurements.
 Host fixtures exercise exact threshold, invalid values and signed
 64-bit timer limits; actual target timing remains unqualified.
+
+## Authenticated-source admission boundary (offline)
+
+The external-time sample adapter takes an already authenticated
+millisecond UTC estimate, its local monotonic capture instant,
+authority/revision, sequence and uncertainty. It aligns the estimate
+to a fresh local capture, rejects samples older than 1000 ms and
+adds rounding and provisional capture/drift allowances before passing
+the result to QualifiedTime. It rejects wrong scope, clock disagreement,
+overflow and excessive uncertainty. The owner still enforces replay
+and expiry. The adapter is not a source authenticator: setting verified
+is reserved for the independent qualified source owner.
+The 1 ms capture allowance and 1 ms per second elapsed allowance are
+development assumptions requiring measurement; source uncertainty must
+include acquisition and transport bounds. No clock adjustment, SNTP
+promotion, key provision, new protocol or network request is added.
