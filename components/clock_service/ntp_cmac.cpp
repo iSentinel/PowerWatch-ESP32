@@ -1,6 +1,8 @@
 #include "ntp_cmac.hpp"
 #include "mbedtls/cmac.h"
+extern "C" {
 #include "mbedtls/constant_time.h"
+}
 #include <algorithm>
 
 namespace powerwatch {

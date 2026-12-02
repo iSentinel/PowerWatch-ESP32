@@ -36,6 +36,28 @@ void valid() {
     assert(out.epoch_ms==rollover*1000+381);
     assert(estimate_ntp_response(response(rollover+86400),w,out));
 }
+void fractional_order() {
+    const NtpResponseWindow w{origin,1000,1200};
+    NtpEstimate out{};
+    auto h=response();
+    time(h,32,epoch,0x40000001);
+    time(h,40,epoch,0x40000000);
+    assert(!estimate_ntp_response(h,w,out));
+    h=response();
+    time(h,16,epoch,0x40000001);
+    assert(!estimate_ntp_response(h,w,out));
+    h=response();
+    time(h,32,epoch,0);
+    time(h,40,epoch,858993459U); // just below 200 ms
+    assert(estimate_ntp_response(h,w,out));
+    time(h,40,epoch,858993460U); // just above 200 ms
+    assert(!estimate_ntp_response(h,w,out));
+    h=response();
+    time(h,16,epoch-1,0);
+    time(h,32,epoch-1,0xffffffff);
+    time(h,40,epoch,1);
+    assert(estimate_ntp_response(h,w,out));
+}
 void bad() {
     for (unsigned fault=0;fault<18;++fault) {
         auto h=response();
@@ -67,6 +89,6 @@ void bad() {
 }
 }
 int main() {
-    valid(); bad();
+    valid(); bad(); fractional_order();
     std::puts("NTP response estimate: PASS (origin, era wrap, timing bounds, root distance, 18 rejection cases)");
 }

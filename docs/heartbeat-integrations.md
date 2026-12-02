@@ -174,3 +174,15 @@ source accuracy, authenticated peer and single-use request ownership,
 bootstrapping, elapsed clock drift and transport capture must be
 qualified before accepting real time. Host fixtures cover 18 rejects
 and era rollover; no verified flag or time authority is produced.
+
+### Native link and exact timestamp ordering follow-up
+
+The first native CMAC CI failed at linkage because the pinned
+constant_time.h declares mbedtls_ct_memcmp without C++ linkage
+guards. The call now uses the original C symbol via extern "C";
+no replacement comparison is introduced. Native CI must confirm
+the repair. NTP timestamp ordering and server-processing-time
+checks now retain all 32 fractional bits before conversion to
+milliseconds, including a crossing of the seconds boundary.
+Host QA includes sub-millisecond reversed order and processing
+delay just above/below the RTT bound. No runtime activation.
