@@ -29,7 +29,9 @@ class PairedPing {
 public:
     PairedPing(IPv4 meter, IPv4 reference) : meter_(meter), reference_(reference) {}
     bool begin(std::uint64_t now, bool admitted) {
-        if (now < last_ || active_ || locked_) return false;
+        if (locked_) return false;
+        if (now < last_) return lock_clock();
+        if (active_) return false;
         last_ = now;
         admitted = admitted && pair_valid(meter_,reference_);
         meter_policy_.tick(now,admitted);
@@ -41,7 +43,9 @@ public:
     }
     bool finish(PingSample meter, PingSample reference, bool cleanup,
                 std::uint64_t now, bool admitted) {
-        if (!active_ || now < last_ || locked_) return false;
+        if (locked_) return false;
+        if (now < last_) return lock_clock();
+        if (!active_) return false;
         active_ = false;
         last_ = now;
         locked_ = !cleanup;
@@ -58,10 +62,18 @@ public:
         return !locked_;
     }
     PairedPingSnapshot snapshot(std::uint64_t now) const {
+        if (locked_ || now < last_)
+            return {meter_,reference_,PingState::unknown,PingState::unknown,now,true};
         return {meter_,reference_,meter_policy_.state(),reference_policy_.state(),now,locked_};
     }
     bool locked() const { return locked_; }
 private:
+    bool lock_clock() {
+        active_=false; locked_=true;
+        meter_policy_.tick(last_,false);
+        reference_policy_.tick(last_,false);
+        return false;
+    }
     static void observe(PingPolicy& policy, PingSample sample, std::uint64_t now) {
         if ((policy.state()==PingState::unreachable && sample==PingSample::reply) ||
             (policy.state()==PingState::reachable && sample==PingSample::timeout))

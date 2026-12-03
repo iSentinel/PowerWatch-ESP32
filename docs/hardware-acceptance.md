@@ -117,3 +117,12 @@ signal, blank voltage values and no eligible Telegram voltage post.
 Fresh invalid RPC data, expired ping evidence and loss of network
 admission do not establish a measured outage. This is synthetic host
 policy QA, not actual Shelly, Wi-Fi, LCD or Telegram runtime acceptance.
+
+### Paired reachability clock fault
+PairedPing now locks on a regressing monotonic clock at begin/finish,
+clears both reachability classifications and prevents new acquisitions.
+A snapshot before the last accepted instant is explicitly locked and
+unknown even before the owner observes the regression. The integrated
+cardless fixture verifies that such a fault suppresses inferred outage,
+the LCD suspected-outage status and dedicated power-check dispatch.
+This is host policy qualification, not a physical networking test.

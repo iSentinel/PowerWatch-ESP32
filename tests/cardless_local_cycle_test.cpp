@@ -114,6 +114,13 @@ void inferred_outage() {
     invalid.snapshot.published_ms=at;
     assert(hybrid_health(config,invalid,pair,at,true)==H::unknown);
     assert(hybrid_display_model(config,invalid,pair,at,true).status==L::unknown);
+    assert(!ping.begin(at-1,true));
+    const auto locked=ping.snapshot(at+1);
+    assert(locked.locked);
+    assert(hybrid_health(config,missing,locked,at+1,true)==H::unknown);
+    assert(hybrid_display_model(config,missing,locked,at+1,true).status==L::unknown);
+    assert(!power_check_settings(config,hybrid_health(config,missing,locked,at+1,true)).healthchecks);
+
 }
 }
 int main() {

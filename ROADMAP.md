@@ -33,7 +33,9 @@
 - [x] Live HTTPS qualification, time expiry tests and corrected Host QA (target CI PASS, 6ba9ea2).
 - [x] Actual HTTPS worker source with SDK mocks, immutable callback binding (target CI PASS, 2be3203/abdee68).
 - [x] Shared nonblocking qualified clock owner and bounded local clock capture (target CI PASS, 5dd6513/1d14d26).
-- [x] Verified external estimate alignment and single-capture ingress (host QA; target CI pending).
+- [x] Verified external estimate alignment and single-capture ingress (target CI PASS, ddba7b6/f120222).
+- [x] RFC 8573 candidate CMAC, exact response timestamp validation and offline authenticated session (native/target CI PASS, 7302fa4/91f3f77).
+- [ ] Bounded UDP exchange (blocked), hardware entropy, authenticated time transport and chrony interoperability.
 - [ ] Select and qualify an authenticated UTC source, including cold-boot trust, independent authorization and physical timing measurements. No automatic SNTP promotion.
 - [ ] Physical boot smoke and SNTP/time qualification.
 - [x] Host-only Healthchecks UUID endpoint/health semantics and SvitloBot opt-in/supply/heartbeat throttle policy.
@@ -71,6 +73,8 @@
 - [x] HTTPS dequeue-time STA/clock readiness recheck and hardware acceptance matrix (target CI PASS, b5e2136).
 - [ ] External Healthchecks periodic activation, independently qualified time/transport, physical outage tests.
 - [x] Conservative outage transition and baseline policy with host QA.
+- [x] Shelly measurement clock-fault handling and common voltage envelope (target CI PASS, 39f5d2c/589ac11).
+- [x] Integrated cardless local measurement, display and message policy lifecycle; paired reachability clock-fault handling (host QA PASS; target CI pending).
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).
 - [x] LCD stripe monitor renderer and explicit display adapter (host QA, corrected target CI PASS, f0ea75c).
