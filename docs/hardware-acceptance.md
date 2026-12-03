@@ -104,3 +104,16 @@ phase cannot establish a stable mains baseline or recovery transition,
 and invalid evidence after a stable state breaks continuity. The
 400 V limit is not a protection or disconnect threshold. No changes
 to the meter or power-control functionality are introduced.
+
+### Integrated cardless local policy fixture
+The host fixture links the production measurement owner, paired ping,
+hybrid health, LCD model and Telegram voltage/intent policies without
+history, SD, sockets or NVS. It exercises three-sample confirmation,
+phase loss, confirmed zero, confirmed restoration, subsequent edit,
+Wi-Fi admission loss and re-established baseline. The latter requires
+reconciliation rather than fabricating a measured restoration edge.
+Independent ping inference yields an unhealthy dedicated power-check
+signal, blank voltage values and no eligible Telegram voltage post.
+Fresh invalid RPC data, expired ping evidence and loss of network
+admission do not establish a measured outage. This is synthetic host
+policy QA, not actual Shelly, Wi-Fi, LCD or Telegram runtime acceptance.

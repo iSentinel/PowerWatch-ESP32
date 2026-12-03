@@ -837,6 +837,21 @@ def main():
                 "tests/hybrid_display_test.cpp", "-o", str(hybrid_lcd),
             ], cwd=ROOT, check=True)
             subprocess.run([str(hybrid_lcd)], check=True)
+            cardless_cycle = pathlib.Path(directory) / "cardless_local_cycle_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/integration_policy/include",
+                "-Icomponents/integration_runtime/include",
+                "-Icomponents/board_geek/include",
+                "-Icomponents/telegram_policy/include",
+                "components/power_core/power_state.cpp",
+                "components/board_geek/monitor_model.cpp",
+                "tests/cardless_local_cycle_test.cpp", "-o", str(cardless_cycle),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(cardless_cycle)], check=True, timeout=10)
+
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/ota_manifest_test.py"], cwd=ROOT, check=True)
