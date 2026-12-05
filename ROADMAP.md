@@ -77,8 +77,9 @@
 - [x] Integrated cardless local measurement, display and message policy lifecycle; paired reachability clock-fault handling (target CI PASS, 27613cb/f132d54).
 - [x] Production Shelly worker linked against deterministic SDK/task mocks: opt-in, cadence, Wi-Fi gap, RPC failure, recovery, terminal cleanup fault and task creation failure (target CI PASS, a3232bf).
 - [x] Real Telegram worker linked to the existing synthetic NVS and SDK POST fixture: live gate, shared HTTPS lease, ordered preflight, stop, cleanup lock and profile/task startup failure (target CI PASS, 41627de).
-- [x] External power-check adapter linked to actual hybrid supervisor and mailbox: qualification, outage/recovery, cancellation, stale/mismatched observations and cleanup lock (host QA PASS; target CI pending).
-- [x] Healthchecks adapter and actual HTTPS worker linked together: queued revocation, recovery, invalid measurement, exact application reply and cleanup lock (host QA PASS; target CI pending). SvitloBot remains denied until application response contract qualification.
+- [x] External power-check adapter linked to actual hybrid supervisor and mailbox: qualification, outage/recovery, cancellation, stale/mismatched observations and cleanup lock (target CI PASS, 4714122).
+- [x] Healthchecks adapter and actual HTTPS worker linked together: queued revocation, recovery, invalid measurement, exact application reply and cleanup lock (target CI PASS, 27410c8). SvitloBot remains denied until application response contract qualification.
+- [x] SvitloBot FAQ 2026-11-28 response-contract review; host regression for unqualified 2xx, rejection, retry spacing and supervisor/mailbox denial (host QA PASS; target CI pending). Live positive acknowledgement schema and authorized test-channel evidence remain open.
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).
 - [x] LCD stripe monitor renderer and explicit display adapter (host QA, corrected target CI PASS, f0ea75c).

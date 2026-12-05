@@ -4,7 +4,48 @@
 #include <string_view>
 
 using namespace powerwatch;
+namespace {
+DispatchSettings fixture() {
+    DispatchSettings s{};
+    s.svitlobot=true;
+    s.supply=Supply::direct_mains;
+    s.channel_key="FAKE_KEY";
+    return s;
+}
+void unqualified_replies() {
+    const auto s=fixture();
+    for (int status : {200,202,204,400,403,404,409}) {
+        for (bool exact : {false,true}) {
+            DispatchController d;
+            assert(d.configure(Service::svitlobot,true,60000,0));
+            assert(d.tick(s,59999,true,true).request.action==RequestAction::none);
+            const auto r=d.tick(s,60000,true,true);
+            assert(r.request.service==Service::svitlobot);
+            assert(d.finish(r.request.token,{true,true,false,exact,status,0},60001));
+            // No 2xx is qualified as a confirmed application acknowledgement.
+            assert(d.tick(s,120000,true,true).request.action==RequestAction::none);
+            assert(d.tick(s,300000,true,true).request.action==RequestAction::none);
+        }
+    }
+}
+void retry_spacing() {
+    const auto s=fixture();
+    for (int status : {429,500}) {
+        DispatchController d;
+        assert(d.configure(Service::svitlobot,true,60000,0));
+        const auto r=d.tick(s,60000,true,true);
+        assert(r.request.service==Service::svitlobot);
+        const std::uint64_t retry=status==429?120000:0;
+        assert(d.finish(r.request.token,{true,true,false,false,status,retry},60001));
+        const auto due=status==429?180001ULL:120000ULL;
+        assert(d.tick(s,due-1,true,true).request.action==RequestAction::none);
+        assert(d.tick(s,due,true,true).request.service==Service::svitlobot);
+    }
+}
+}
 int main() {
+    unqualified_replies();
+    retry_spacing();
     DispatchController d;
     DispatchSettings s{};
     s.healthchecks = s.svitlobot = s.custom = true;

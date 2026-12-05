@@ -9,7 +9,7 @@ Healthchecks: initial UUID-only success and explicit /fail endpoint. Unknown hea
 
 SvitloBot: opt-in, owner-confirmed direct mains supply only. A backup-powered or unverified endpoint cannot send heartbeat in the default implementation, consistent with current rules for endpoint devices. The official homepage mentions other sensor-backed scenarios, but the current formal rules prohibit backup-powered endpoints; do not enable exceptions without clarification from service support. Do not publish the channel key. Initial heartbeat-only endpoint; no channelPingOff or timetable writes. Explicit key syntax restricted to ASCII alphanumerics, underscore, hyphen; actual owner key compatibility not yet verified.
 
-Each heartbeat has a conservative 60 s minimum interval, including failed attempts and first send after cold boot. The pure throttle is not yet wired to the transport or scheduler. Before activation, enforce it at the actual dispatch boundary and test retry behavior, time resets, duplicate writers, configuration, and both real power transitions with an authorized test channel. No live service calls, keys, or production changes.
+Each heartbeat has a conservative 60 s minimum interval, including failed attempts and first send after cold boot. The dispatch controller now enforces the per-service throttle before handing work to the transport. Before activation, test time resets, duplicate writers, configuration, and both real power transitions with an authorized test channel. No live service calls, keys, or production changes.
 
 ## Cardless core: live qualification at the HTTPS worker
 
@@ -207,3 +207,35 @@ not open sockets or adjust clocks. No production server or credential
 is configured. Native fixtures use only public test material and
 test replay, wrong peer/port, malformed size, cancellation and limits.
 Target and native cryptographic execution remain pending CI.
+
+## SvitloBot response contract review — 2026-12-05
+
+Public FAQ updated 2026-11-28 (questions 05, 20, 41 and 44):
+https://www.svitlobot.in.ua/faq
+
+The API distinguishes successful completion (200) from queued work
+(202); clients must consider the endpoint-specific response body.
+The public FAQ does not provide a canonical positive channelPing
+body schema or exact token. It documents a one-minute per-device
+heartbeat interval, a channel-wide two-per-45-second limit, and 429
+on excess requests. A one-shot explicit outage endpoint exists but
+requires reliable outage evidence; it remains outside this candidate.
+
+Upstream andrewjswan/svitlobot commit
+36d1a96004356e198e3c1253d4fd2d1fba80149d, packages/svitlobot.yaml,
+uses capture_response: false and passes the HTTP code and duration
+to its state handler. This is not proof of a canonical success body.
+Historical upstream ESPHome issue 5945 contains a 2024 example of
+HTTP 200 carrying a channel-not-found error. It is historical evidence,
+not a claim about the current status-code implementation.
+
+Current QA keeps SvitloBot denied by RuntimeSupervisor and the
+TransportMailbox; the pure controller cannot acknowledge a 2xx
+as successful even with a generic exact-body flag. Regression covers
+200/202/204, rejection status, 429 retry spacing, server error spacing,
+and direct supervisor/mailbox denial with synthetic values only.
+No live HTTP calls, real keys, production channel changes or
+channelPingOff are performed. Before activation obtain a documented
+endpoint-specific acknowledgement schema or authorized private
+test-channel observations; confirm supported supply topology, exact
+identity and rate limits. Do not treat a generic HTTP 200 as delivery.
