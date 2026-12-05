@@ -240,3 +240,10 @@ A clock regression while a button is held must discard that gesture;
 a subsequent fresh gesture still works. This exercises production
 control policy, not electrical button timing, LCD transfer or flicker.
 The physical LCD-M01–M10 and Foundation record remain NOT RUN.
+
+The monitor raster host regression compares twelve logical display
+frames (six statuses and two Wi-Fi states) rendered using all supported
+stripe heights from one to eight rows. Each stripe must match the
+eight-row reference frame pixel for pixel and leave unused buffer
+space untouched. This checks software raster boundaries and partition
+invariance, not LCD DMA timing, physical color accuracy or flicker.

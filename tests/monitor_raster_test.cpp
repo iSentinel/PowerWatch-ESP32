@@ -7,6 +7,32 @@
 
 using namespace powerwatch;
 using namespace powerwatch::geek;
+static void compare_band_partitions(const MonitorModel& model) {
+    constexpr auto width=monitor_width;
+    constexpr auto height=monitor_height;
+    constexpr auto max_rows=monitor_band_rows;
+    std::array<std::uint16_t,width*height> reference{};
+    for (int y=0;y<height;y+=max_rows)
+        assert(render_monitor_band(model,y,std::min(max_rows,height-y),
+                                   reference.data()+y*width,
+                                   width*std::min(max_rows,height-y)));
+    for (int step=1;step<=max_rows;++step) {
+        std::array<std::uint16_t,width*max_rows+2> stripe{};
+        for (int y=0;y<height;y+=step) {
+            const auto rows=std::min(step,height-y);
+            const auto used=static_cast<std::size_t>(rows*width);
+            stripe.fill(0xa55a);
+            assert(render_monitor_band(model,y,rows,stripe.data()+1,
+                                       stripe.size()-2));
+            assert(std::equal(stripe.begin()+1,stripe.begin()+1+used,
+                              reference.begin()+y*width));
+            assert(stripe.front()==0xa55a);
+            assert(std::all_of(stripe.begin()+1+used,stripe.end(),
+                               [](auto v){return v==0xa55a;}));
+        }
+    }
+}
+
 int main() {
     constexpr auto count=monitor_width*monitor_band_rows;
     std::array<std::uint16_t,count+2> data{};
@@ -65,5 +91,15 @@ int main() {
                 visible=visible || data[1+r*monitor_width+x]!=0x0841;
         assert(visible);
     }
-    std::puts("Monitor raster: PASS (30 bands, guards, bounds, 6 localized statuses)");
+    for (auto status : {MonitorStatus::present,MonitorStatus::partial,
+                        MonitorStatus::absent,MonitorStatus::pending,
+                        MonitorStatus::unknown,MonitorStatus::suspected_outage}) {
+        for (bool network : {false,true}) {
+            auto view=network?model:stale;
+            view.status=status;
+            view.network=network;
+            compare_band_partitions(view);
+        }
+    }
+    std::puts("Monitor raster: PASS (bounds, 6 statuses, 12 frames, 8 band heights)");
 }
