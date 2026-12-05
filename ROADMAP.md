@@ -11,7 +11,7 @@
 - [ ] Board backup/recovery and serial boot acceptance.
 - [x] LCD diagnostic and button debounce implementation and target compile.
 - [x] Additional host LCD-control regression: 999/1000 ms threshold, twenty cardless page transitions, duplicate release suppression and held-button clock regression.
-- [x] Host raster partition regression: six localized statuses with Wi-Fi on/off, all stripe heights 1–8, pixel parity and untouched buffer tails.
+- [x] Host raster partition regression: six localized statuses with Wi-Fi on/off, all stripe heights 1–8, pixel parity and untouched buffer tails. Target CI, independent artifact and ASan/UBSan PASS; docs/evidence/cardless-raster-qa-20261205.md.
 - [ ] Physical LCD/button acceptance.
 - [x] SD metadata/NVS schema probes and target compile (a639d4a; docs/evidence/storage-ci.md).
 - [x] CI artifact verification and independent download verification (a962de3).
