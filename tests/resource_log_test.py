@@ -83,6 +83,18 @@ class ResourceLogTests(unittest.TestCase):
         self.assertFalse(report["worker_stack_qualified"])
         self.assertFalse(report["physical_acceptance"])
 
+    def test_required_coverage_counts_distinct_valid_timestamps(self):
+        sample = "I (1) pw_stack: worker=shelly stack_min=1024 configured=8192"
+        text = "\n".join((sample, sample, sample.replace("(1)", "(60001)"),
+                          "W (120001) pw_stack: worker=shelly sample unavailable"))
+        result = summarize(text)["worker_stack"]
+        self.assertEqual(result["workers"]["shelly"]["valid_samples"], 3)
+        self.assertEqual(result["workers"]["shelly"]["distinct_timestamps"], 2)
+        coverage = TOOL["worker_coverage"](result, ["shelly", "https", "shelly"], 2)
+        self.assertTrue(coverage["shelly"]["sufficient"])
+        self.assertFalse(coverage["https"]["sufficient"])
+        self.assertFalse(TOOL["worker_coverage"](result, ["shelly"], 3)["shelly"]["sufficient"])
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

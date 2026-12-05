@@ -216,3 +216,19 @@ Zero watermark, malformed data or regression make the CLI exit
 nonzero. Missing tasks alone do not prove failure or acceptance:
 the default build does not enable all integrations. No raw log line
 or unknown task name is echoed. Hardware acceptance remains false.
+
+### Required worker coverage before review
+Foundation builds may intentionally have no integration workers.
+For a separately admitted local monitoring workload, select the
+workers actually expected to run, for example:
+
+    python3 tools/review_resource_log.py capture.log --require-worker shelly --minimum-worker-samples 3
+
+For an admitted Telegram or HTTPS workload select those workers
+explicitly as well. Repeated copies of one timestamp do not count
+as independent observations; unavailable or malformed samples do
+not contribute to coverage. The default minimum of two distinct
+timestamps is an evidence collection aid, not an acceptance threshold.
+Keep one boot per sanitized log. Record the exact build, test scenario,
+physical measurements and actual task activity separately. The tool
+does not assert physical acceptance or enable any integration.

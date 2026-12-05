@@ -27,10 +27,11 @@ def summarize_stacks(text):
         name: {"configured_bytes": size, "valid_samples": 0,
                "unavailable_samples": 0, "zero_samples": 0,
                "min_free_bytes": None, "timestamp_regressions": 0,
-               "malformed_samples": 0}
+               "malformed_samples": 0, "distinct_timestamps": 0}
         for name, size in WORKER_SIZES.items()
     }
     previous = {}
+    latest_valid = {}
     malformed = 0
     for line in text.splitlines():
         match = STACK_PREFIX.fullmatch(line)
@@ -53,6 +54,9 @@ def summarize_stacks(text):
         else:
             value = int(free)
             item["valid_samples"] += 1
+            if name not in latest_valid or timestamp > latest_valid[name]:
+                item["distinct_timestamps"] += 1
+                latest_valid[name] = timestamp
             item["zero_samples"] += value == 0
             minimum = item["min_free_bytes"]
             item["min_free_bytes"] = value if minimum is None else min(minimum, value)
@@ -120,11 +124,31 @@ def valid(v):
     )
 
 
+def worker_coverage(report, required, minimum):
+    """Count distinct valid timestamps for explicitly selected workers."""
+    return {
+        name: {
+            "required_distinct_samples": minimum,
+            "observed_distinct_samples": report["workers"][name]["distinct_timestamps"],
+            "sufficient": report["workers"][name]["distinct_timestamps"] >= minimum,
+        }
+        for name in sorted(set(required))
+    }
+
+
 def main():
     """Read a bounded local text file; no serial or network access."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
+    parser.add_argument("--require-worker", action="append",
+                        choices=sorted(WORKER_SIZES), default=[])
+    parser.add_argument("--minimum-worker-samples", type=int, default=2,
+                        help="Minimum distinct valid timestamps per required worker")
+
     args = parser.parse_args()
+    if not 1 <= args.minimum_worker_samples <= 10000:
+        parser.error("minimum worker samples must be between 1 and 10000")
+
     try:
         if not args.log.is_file() or args.log.is_symlink():
             raise ValueError("regular log required")
@@ -135,10 +159,14 @@ def main():
         report = summarize(data.decode("utf-8", errors="replace"))
     except (OSError, ValueError):
         parser.exit(2, "Resource log unavailable or outside size limit\n")
+    coverage = worker_coverage(report["worker_stack"], args.require_worker,
+                               args.minimum_worker_samples)
+    report["required_worker_coverage"] = coverage
     print(json.dumps(report, sort_keys=True))
     return 0 if report["valid_samples"] and not (
         report["malformed_samples"] or report["timestamp_regressions"]
         or stack_errors(report["worker_stack"])
+        or any(not item["sufficient"] for item in coverage.values())
     ) else 1
 
 
