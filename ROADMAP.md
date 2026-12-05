@@ -26,7 +26,8 @@
 - [x] Independently verified resource-probe foundation artifact and offline numeric log reviewer (target CI PASS, 4b9d162).
 - [x] Task-local Shelly, Telegram and HTTPS stack diagnostics, bounded sampling cadence and mock SDK regression (target CI PASS, af872c6).
 - [x] Offline worker-stack log review: per-task minima, missing observations, exact configured sizes, zero watermark and malformed/regressing streams (target CI PASS, f05a862).
-- [x] Explicit required-worker coverage check using distinct observed timestamps; verified foundation artifact for f05a862 (host QA PASS; target CI pending). No physical resource measurements yet.
+- [x] Explicit required-worker coverage check using distinct observed timestamps; verified foundation artifact for f05a862 (target CI PASS, c25281d).
+- [x] Independently verified c25281d foundation artifact and prepared per-profile physical acceptance record template; all hardware observations remain NOT RUN. No physical resource measurements yet.
 
 ## 0.2.0 — Independent monitoring integrations
 - [x] Host-only single-owner service scheduling policy, independent retry/backoff and cancellation gate.
