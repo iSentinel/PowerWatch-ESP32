@@ -22,7 +22,8 @@
 - [x] Real SDK synthetic NVS generator fixture (54f64b6).
 - [x] Main-loop serial resource diagnostics and bounded cadence (host and target CI PASS, artifact verified at 234cfe4).
 - [ ] Physical provisioning, authenticated device-side onboarding and hardware resource qualification.
-- [x] Bounded main-task resource probe: actual SDK counter adapter, independent clock window, invalid/overflow sample rejection (host QA PASS; target CI pending).
+- [x] Bounded main-task resource probe: actual SDK counter adapter, independent clock window, invalid/overflow sample rejection (target CI PASS, a104097).
+- [x] Independently verified resource-probe foundation artifact and offline numeric log reviewer (host QA PASS; target CI pending). No physical resource measurements yet.
 
 ## 0.2.0 — Independent monitoring integrations
 - [x] Host-only single-owner service scheduling policy, independent retry/backoff and cancellation gate.

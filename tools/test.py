@@ -75,6 +75,8 @@ def main():
                 "-Imain", "tests/resource_probe_test.cpp", "-o", str(resource_probe),
             ], cwd=ROOT, check=True)
             subprocess.run([str(resource_probe)], check=True, timeout=10)
+            subprocess.run(["python3", "tests/resource_log_test.py"],
+                           cwd=ROOT, check=True, timeout=10)
 
             subprocess.run(["python3","tests/board_profile_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)

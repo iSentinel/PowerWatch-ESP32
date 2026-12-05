@@ -185,3 +185,12 @@ ordinary concurrent allocations can cause an unavailable sample.
 The fixture links the actual probe with SDK counter/time mocks.
 No heap allocation guarantee, worker stack measurement or physical
 resource acceptance is inferred from this test.
+
+### Offline resource evidence review
+For an already sanitized, plain-text serial log from the resource-probe
+build, use `python3 tools/review_resource_log.py capture.log`. The tool
+reports observed minima, capture duration, unavailable or malformed
+samples and timestamp regressions; it never echoes raw lines or connects
+to the device. It accepts at most 4 MiB. Capture each boot separately.
+A successful summary does not qualify physical memory, task stack
+thresholds, worker-specific stacks, or any other hardware acceptance.
