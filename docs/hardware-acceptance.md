@@ -160,3 +160,16 @@ loss, suppression of both-unreachable/stale/mismatched/invalid
 evidence, and permanent cleanup-fault lock. SvitloBot configuration
 remains denied pending application response qualification. This is
 not a live HTTPS, clock-trust, physical meter or RTOS concurrency test.
+
+### Cardless Healthchecks worker integration
+This host fixture links the real external power-check adapter and
+the real HTTPS transport worker, including the shared outbound lease,
+mailbox and dispatch controller. Mock task notifications, time,
+measurements and HTTPS replies verify that a queued outage request
+is cancelled before exchange on qualification loss, recovery uses
+the success endpoint, invalid readings suppress a lagging ping,
+and cleanup failure locks further work. An independent boot fixture
+checks that a 200 response without the exact application acknowledgement
+does not permit further requests. No real endpoints are contacted.
+Physical network, scheduler concurrency and service response
+qualification remain separate acceptance gates.
