@@ -2,7 +2,47 @@
 #include <cassert>
 #include <cstdio>
 using namespace powerwatch;
+// A press is observed on the debounced release, not on the raw edge.
+static MonitorAction gesture(MonitorControls& controls, std::uint64_t at,
+                             std::uint64_t duration) {
+    using A=MonitorAction;
+    assert(controls.update(true,at)==A::none);
+    assert(controls.update(true,at+39)==A::none);
+    assert(controls.update(true,at+40)==A::none);
+    assert(controls.update(false,at+duration)==A::none);
+    assert(controls.update(false,at+duration+39)==A::none);
+    return controls.update(false,at+duration+40);
+}
+
+static void repeated_controls() {
+    using A=MonitorAction;
+    using P=MonitorPage;
+    MonitorControls controls;
+    assert(controls.update(false,0)==A::none);
+    assert(gesture(controls,100,999)==A::backlight);
+    assert(controls.update(false,1200)==A::none);
+    assert(gesture(controls,1300,1000)==A::screen);
+    assert(controls.update(false,2400)==A::none);
+    P page=P::pattern;
+    for (unsigned i=0;i<20;++i) {
+        const auto at=3000+2000ULL*i;
+        assert(gesture(controls,at,1200)==A::screen);
+        page=next_monitor_page(page,false);
+        assert(page==(i%2==0?P::voltage:P::pattern));
+        assert(controls.update(false,at+1500)==A::none);
+    }
+    assert(page==P::pattern);
+    // A clock regression while held cannot emit a stale release.
+    assert(controls.update(true,45000)==A::none);
+    assert(controls.update(true,45040)==A::none);
+    assert(controls.update(true,1)==A::none);
+    assert(controls.update(false,2)==A::none);
+    assert(controls.update(false,42)==A::none);
+    assert(gesture(controls,100,100)==A::backlight);
+}
+
 int main() {
+    repeated_controls();
     using A = MonitorAction;
     MonitorControls c;
     assert(c.update(true,0)==A::none);

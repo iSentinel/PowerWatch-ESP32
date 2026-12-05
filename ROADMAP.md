@@ -10,6 +10,7 @@
 - [x] LCD diagnostic target build and retained QA artifact verified (7299248; docs/evidence/lcd-ci.md).
 - [ ] Board backup/recovery and serial boot acceptance.
 - [x] LCD diagnostic and button debounce implementation and target compile.
+- [x] Additional host LCD-control regression: 999/1000 ms threshold, twenty cardless page transitions, duplicate release suppression and held-button clock regression.
 - [ ] Physical LCD/button acceptance.
 - [x] SD metadata/NVS schema probes and target compile (a639d4a; docs/evidence/storage-ci.md).
 - [x] CI artifact verification and independent download verification (a962de3).

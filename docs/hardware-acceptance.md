@@ -232,3 +232,11 @@ timestamps is an evidence collection aid, not an acceptance threshold.
 Keep one boot per sanitized log. Record the exact build, test scenario,
 physical measurements and actual task activity separately. The tool
 does not assert physical acceptance or enable any integration.
+
+The host MonitorControls regression also checks the 999/1000 ms
+boundary under deterministic 40 ms edge debounce, twenty consecutive
+cardless page transitions and suppression of duplicate releases.
+A clock regression while a button is held must discard that gesture;
+a subsequent fresh gesture still works. This exercises production
+control policy, not electrical button timing, LCD transfer or flicker.
+The physical LCD-M01–M10 and Foundation record remain NOT RUN.
