@@ -13,7 +13,9 @@ def test_telegram_runtime(source, obj, tmp):
     exe = pathlib.Path(tmp) / "telegram_runtime_test"
     subprocess.run([
         "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+        "-Itests/mock_shelly_worker", "-Itests/mock_transport_worker",
         "-Itests/mock_sdk", "-I" + str(source),
+        "-Icomponents/integration_runtime/include",
         "-Icomponents/power_core/include", "-Icomponents/network_policy/include",
         "-Icomponents/shelly_rpc/include", "-Icomponents/telegram_policy/include",
         "components/power_core/power_state.cpp",
@@ -21,9 +23,13 @@ def test_telegram_runtime(source, obj, tmp):
         "components/telegram_policy/bot_post.cpp",
         "components/telegram_policy/delivery_nvs.cpp",
         "components/telegram_policy/telegram_profile.cpp",
+        "components/integration_runtime/telegram_worker.cpp",
         "tests/telegram_runtime_test.cpp", str(obj), "-o", str(exe),
     ], cwd=ROOT, check=True)
     subprocess.run([str(exe)], check=True, timeout=10)
+    for mode in ("--worker-normal", "--worker-start-failure",
+                 "--worker-cleanup-fault", "--worker-profile-fault"):
+        subprocess.run([str(exe), mode], check=True, timeout=10)
 
 
 def test_media_chain(source, obj, tmp):

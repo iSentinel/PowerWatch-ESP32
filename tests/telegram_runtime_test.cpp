@@ -1,5 +1,10 @@
 #include "telegram_runtime.hpp"
 #include "telegram_profile_fixture.hpp"
+#include "telegram_worker.hpp"
+#include "outbound_lease.hpp"
+#include "shelly_worker.hpp"
+#include "freertos/task.h"
+#include <memory>
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
 #include "nvs.h"
@@ -23,6 +28,8 @@ std::size_t offset=0;
 std::int64_t clock_us=0;
 bool gate=true,fail_commit=false,fail_cleanup=false;
 DeliveryRecord disk{}, staged{};
+bool profile_available=true;
+unsigned profile_reads=0;
 MockClient client;
 esp_http_client_config_t config{};
 const std::atomic_bool cancel{false};
@@ -62,6 +69,13 @@ esp_err_t nvs_open(const char* ns,nvs_open_mode_t,nvs_handle_t* h) {
     assert(std::strcmp(ns,"pw_telegram")==0); *h=1; return ESP_OK;
 }
 esp_err_t nvs_get_blob(nvs_handle_t,const char* key,void* out,std::size_t* size) {
+    if (std::strcmp(key,"profile")==0) {
+        ++profile_reads;
+        assert(out && *size==telegram_fixture.size());
+        if (!profile_available) return ESP_ERR_NVS_NOT_FOUND;
+        std::memcpy(out,telegram_fixture.data(),telegram_fixture.size());
+        return ESP_OK;
+    }
     assert(std::strcmp(key,"delivery_v1")==0 && out && *size==disk.size());
     std::memcpy(out,disk.data(),disk.size()); return ESP_OK;
 }
@@ -211,7 +225,128 @@ void delivery_faults(const TelegramProfile& profile) {
         if(fault) assert(state().pending==MessageIntent::create);
     }
 }
-int main() {
+namespace {
+void (*worker_entry)(void*)=nullptr;
+unsigned worker_starts=0,worker_ticks=0;
+bool worker_create=true,worker_deleted=false,worker_qualified=false;
+bool worker_network=false,worker_clock=false,worker_bound=false;
+bool worker_cleanup_fault=false;
+std::unique_ptr<OutboundArbiter::Lease> external_lease;
+bool qualified_gate() { return worker_qualified; }
+
+void worker_wait(unsigned tick) {
+    assert(telegram_worker_phase()==TelegramPhase::waiting);
+    assert(!profile_reads && !calls && !commits);
+    if (tick==1) worker_qualified=true;
+    if (tick==2) worker_network=true;
+    if (tick==3) worker_clock=true;
+    if (tick==4) worker_bound=true;
+}
+
+void worker_run_tick(unsigned tick) {
+    assert(telegram_worker_phase()==TelegramPhase::running);
+    assert(profile_reads==1);
+    if (tick==5) {
+        assert(!calls && !commits);
+        external_lease=std::make_unique<OutboundArbiter::Lease>(outbound_https);
+        assert(*external_lease);
+    } else if (tick==6) {
+        assert(!calls && !commits);
+        external_lease.reset();
+    } else if (tick==7) {
+        assert(calls==2 && !commits);
+        worker_network=false;
+    } else if (tick==8) {
+        assert(calls==2 && !commits);
+        worker_network=true;
+        fail_cleanup=worker_cleanup_fault;
+    } else if (tick==9) {
+        assert(!worker_cleanup_fault && calls==3 && commits==2);
+        assert(state().message_id==10 && state().pending==MessageIntent::none);
+        request_telegram_stop();
+    } else {
+        assert(false);
+    }
+}
+
+void worker_fixture(std::string_view mode) {
+    reset();
+    setup_script();
+    assert(telegram_worker_phase()==TelegramPhase::disabled);
+    assert(start_telegram_worker(ip,1,false,qualified_gate)==ESP_ERR_INVALID_STATE);
+    assert(start_telegram_worker(ip,0,true,qualified_gate)==ESP_ERR_INVALID_ARG);
+    assert(start_telegram_worker(ip,1,true,nullptr)==ESP_ERR_INVALID_ARG);
+    assert(start_telegram_worker({8,8,8,8},1,true,qualified_gate)==ESP_ERR_INVALID_ARG);
+    assert(!worker_starts);
+    worker_create=mode!="--worker-start-failure";
+    worker_cleanup_fault=mode=="--worker-cleanup-fault";
+    profile_available=mode!="--worker-profile-fault";
+    const auto result=start_telegram_worker(ip,1,true,qualified_gate);
+    assert(worker_starts==1);
+    assert(start_telegram_worker(ip,1,true,qualified_gate)==ESP_ERR_INVALID_STATE);
+    if (!worker_create) {
+        assert(result==ESP_ERR_NO_MEM && !worker_entry);
+        assert(telegram_worker_phase()==TelegramPhase::locked);
+    } else {
+        assert(result==ESP_OK && worker_entry);
+        worker_entry(nullptr);
+        assert(worker_deleted);
+        if (!profile_available) {
+            assert(worker_ticks==4 && profile_reads==1 && !calls && !commits);
+            assert(telegram_worker_phase()==TelegramPhase::locked);
+        } else if (worker_cleanup_fault) {
+            assert(worker_ticks==8 && calls==3 && commits==1);
+            assert(state().pending==MessageIntent::create && outbound_https.locked());
+            assert(telegram_worker_phase()==TelegramPhase::locked);
+        } else {
+            assert(worker_ticks==9 && calls==3 && commits==2);
+            assert(telegram_worker_phase()==TelegramPhase::stopped);
+            assert(!outbound_https.locked());
+        }
+    }
+    assert(start_telegram_worker(ip,1,true,qualified_gate)==ESP_ERR_INVALID_STATE);
+    std::printf("Telegram worker fixture %.*s: PASS\n",int(mode.size()),mode.data());
+}
+}
+
+int xTaskCreate(void (*fn)(void*),const char* name,unsigned stack,void* arg,
+                unsigned priority,TaskHandle_t* out) {
+    assert(std::string_view(name)=="pw_telegram" && stack==12288 &&
+           !arg && priority==3 && !out);
+    ++worker_starts;
+    if (!worker_create) return 0;
+    worker_entry=fn;
+    return pdPASS;
+}
+void vTaskDelay(unsigned ticks) {
+    assert(ticks==250 && ++worker_ticks<=9);
+    if (worker_ticks<=4) worker_wait(worker_ticks);
+    else worker_run_tick(worker_ticks);
+    clock_us+=250000;
+}
+void vTaskDelete(TaskHandle_t handle) {
+    assert(!handle && !worker_deleted);
+    worker_deleted=true;
+}
+namespace powerwatch {
+bool station_ready() { return worker_network; }
+bool station_local_target(const IPv4& target) { return worker_network && target==ip; }
+bool clock_plausible() { return worker_clock; }
+BoundMeasurement bound_shelly_snapshot() {
+    auto value=sample();
+    if (!worker_bound) value.target={};
+    return value;
+}
+}
+int main(int argc,char** argv) {
+    if (argc==2) {
+        const std::string_view mode=argv[1];
+        assert(mode=="--worker-normal" || mode=="--worker-start-failure" ||
+               mode=="--worker-cleanup-fault" || mode=="--worker-profile-fault");
+        worker_fixture(mode);
+        return 0;
+    }
+    assert(argc==1);
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
     normal(p); startup_faults(p); delivery_faults(p); cardless_cycle(p);

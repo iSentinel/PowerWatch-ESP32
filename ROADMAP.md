@@ -75,7 +75,8 @@
 - [x] Conservative outage transition and baseline policy with host QA.
 - [x] Shelly measurement clock-fault handling and common voltage envelope (target CI PASS, 39f5d2c/589ac11).
 - [x] Integrated cardless local measurement, display and message policy lifecycle; paired reachability clock-fault handling (target CI PASS, 27613cb/f132d54).
-- [x] Production Shelly worker linked against deterministic SDK/task mocks: opt-in, cadence, Wi-Fi gap, RPC failure, recovery, terminal cleanup fault and task creation failure (host QA PASS; target CI pending).
+- [x] Production Shelly worker linked against deterministic SDK/task mocks: opt-in, cadence, Wi-Fi gap, RPC failure, recovery, terminal cleanup fault and task creation failure (target CI PASS, a3232bf).
+- [x] Real Telegram worker linked to the existing synthetic NVS and SDK POST fixture: live gate, shared HTTPS lease, ordered preflight, stop, cleanup lock and profile/task startup failure (host QA PASS; target CI pending).
 - [x] Volatile latest-event publication with sequence and loss-of-continuity semantics (host and target CI PASS, 0c1791a).
 - [x] Pure three-phase monitor display model, stale/invalid/pending distinction (host QA).
 - [x] LCD stripe monitor renderer and explicit display adapter (host QA, corrected target CI PASS, f0ea75c).

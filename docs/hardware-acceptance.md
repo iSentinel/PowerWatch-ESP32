@@ -138,3 +138,15 @@ reader, and the copied synthetic credential is checked after task
 exit. A separate process covers failed task creation. This does not
 exercise real scheduling, concurrency, sockets, hardware or physical
 power loss. No history or MicroSD is required.
+
+### Cardless Telegram task fixture
+The existing synthetic NVS and HTTP fixture also links the actual
+Telegram worker. Four independent boot processes check delayed
+qualification (clock, network and exact meter binding), shared HTTPS
+lease contention, ordered preflight, acknowledged delivery, stop,
+profile-read failure, task creation failure and cleanup lock with
+the pending record retained. The real firmware runtime, profile
+decoder, NVS adapter and SDK POST wrapper participate. The scheduler,
+network admission, NVS contents and HTTP responses are synthetic;
+no real credentials, network traffic, flash or history storage is
+used. This is not physical or concurrent RTOS acceptance.
