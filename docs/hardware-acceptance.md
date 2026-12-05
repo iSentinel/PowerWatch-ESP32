@@ -126,3 +126,15 @@ unknown even before the owner observes the regression. The integrated
 cardless fixture verifies that such a fault suppresses inferred outage,
 the LCD suspected-outage status and dedicated power-check dispatch.
 This is host policy qualification, not a physical networking test.
+
+### Cardless Shelly task fixture
+The host fixture links the real Shelly worker, measurement policy and
+credential-wipe implementation. A deterministic mock task scheduler,
+monotonic clock, admission check and RPC result provider exercise
+startup validation, one-shot reservation, cadence, Wi-Fi admission
+loss and re-admission, RPC failure, recovered baseline and terminal
+cleanup fault. The published snapshot is checked through the actual
+reader, and the copied synthetic credential is checked after task
+exit. A separate process covers failed task creation. This does not
+exercise real scheduling, concurrency, sockets, hardware or physical
+power loss. No history or MicroSD is required.

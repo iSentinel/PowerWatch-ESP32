@@ -851,6 +851,20 @@ def main():
                 "tests/cardless_local_cycle_test.cpp", "-o", str(cardless_cycle),
             ], cwd=ROOT, check=True)
             subprocess.run([str(cardless_cycle)], check=True, timeout=10)
+            shelly_worker = pathlib.Path(directory) / "shelly_worker_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_shelly_worker", "-Itests/mock_sdk",
+                "-Icomponents/network_policy/include", "-Icomponents/power_core/include",
+                "-Icomponents/shelly_rpc/include",
+                "components/power_core/power_state.cpp",
+                "components/shelly_rpc/shelly_digest.cpp",
+                "components/shelly_rpc/shelly_worker.cpp",
+                "tests/shelly_worker_test.cpp", "-o", str(shelly_worker),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(shelly_worker)], check=True, timeout=10)
+            subprocess.run([str(shelly_worker), "--start-failure"], check=True, timeout=10)
+
 
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
