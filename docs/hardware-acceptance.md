@@ -194,3 +194,13 @@ samples and timestamp regressions; it never echoes raw lines or connects
 to the device. It accepts at most 4 MiB. Capture each boot separately.
 A successful summary does not qualify physical memory, task stack
 thresholds, worker-specific stacks, or any other hardware acceptance.
+
+### Worker stack diagnostics
+Shelly, Telegram and HTTPS workers emit task-local high-water marks
+at most once per 60 seconds of monotonic progress after work (clock
+regression restarts diagnostic cadence). HTTPS does not wake solely for
+diagnostics. Values above the configured stack size are unavailable;
+zero is retained as an observation requiring investigation. The SDK
+reports the stack watermark, not a guarantee of safety. No task handle
+is inspected across deletion or from another task. Physical stack
+measurements, workload coverage and acceptance thresholds remain open.

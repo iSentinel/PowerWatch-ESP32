@@ -1,3 +1,4 @@
+#include "worker_stack_diagnostics.hpp"
 #include "shelly_worker.hpp"
 #include "shelly_digest.hpp"
 #include "wifi_station.hpp"
@@ -28,6 +29,7 @@ void publish(const MeasurementRuntime& runtime) {
 }
 
 void run(void*) {
+    WorkerStackDiagnostics stack{"shelly",8192};
     MeasurementRuntime runtime;
     const std::atomic_bool cancel{false};
     const ShellyAuth auth{realm.data(), password.data(), true};
@@ -38,6 +40,7 @@ void run(void*) {
                            result.cleanup_ok, now_ms(), station_local_target(target));
         }
         publish(runtime);
+        stack.report();
         if (runtime.locked()) break;
         vTaskDelay(pdMS_TO_TICKS(100));
     }

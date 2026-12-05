@@ -1,3 +1,4 @@
+#include "worker_stack_diagnostics.hpp"
 #include "transport_worker.hpp"
 #include "dispatch_transport.hpp"
 #include "outbound_lease.hpp"
@@ -27,6 +28,7 @@ TransportReport dispatch_once(const Dispatch& request) {
 }
 
 void worker(void*) {
+    WorkerStackDiagnostics stack{"https",8192};
     for (;;) {
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         Dispatch request{};
@@ -37,6 +39,7 @@ void worker(void*) {
         const auto result = dispatch_once(request);
         request = {};
         mailbox.complete(token, result);
+        stack.report();
     }
 }
 }

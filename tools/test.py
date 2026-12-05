@@ -75,6 +75,15 @@ def main():
                 "-Imain", "tests/resource_probe_test.cpp", "-o", str(resource_probe),
             ], cwd=ROOT, check=True)
             subprocess.run([str(resource_probe)], check=True, timeout=10)
+            stack_probe = pathlib.Path(directory) / "worker_stack_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_resources", "-Itests/mock_sdk",
+                "-Icomponents/power_core/include", "tests/worker_stack_test.cpp",
+                "-o", str(stack_probe),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(stack_probe)], check=True, timeout=10)
+
             subprocess.run(["python3", "tests/resource_log_test.py"],
                            cwd=ROOT, check=True, timeout=10)
 
@@ -321,6 +330,7 @@ def main():
                 "-Icomponents/integration_policy/include",
                 "-Icomponents/https_transport/include",
                 "-Icomponents/integration_runtime/include",
+                "-Icomponents/power_core/include",
                 "components/integration_runtime/transport_worker.cpp",
                 "tests/https_worker_test.cpp", "-o", str(worker),
             ], cwd=ROOT, check=True)

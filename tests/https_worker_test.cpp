@@ -32,6 +32,7 @@ void finish(std::uint64_t token,bool ok,bool clean=true) {
     assert(!poll_transport(c));
 }
 }
+std::int64_t esp_timer_get_time() { return 60000000; }
 int xTaskCreate(void (*fn)(void*),const char*,unsigned,void*,unsigned,TaskHandle_t* out) {
     ++starts;
     if (!create_ok) return 0;

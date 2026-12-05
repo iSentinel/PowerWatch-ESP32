@@ -1,3 +1,4 @@
+#include "worker_stack_diagnostics.hpp"
 #include "telegram_worker.hpp"
 #include "telegram_runtime.hpp"
 #include "outbound_lease.hpp"
@@ -37,12 +38,14 @@ struct Driver {
     }
 };
 void run(void*) {
+    WorkerStackDiagnostics stack{"telegram",12288};
     {
         Driver driver;
         TelegramLifecycle lifecycle;
         lifecycle.arm(true);
         while (!lifecycle.terminal()) {
             phase.store(lifecycle.step(driver,live(nullptr),cancel.load()));
+            stack.report();
             if (!lifecycle.terminal()) vTaskDelay(pdMS_TO_TICKS(250));
         }
     } // Destroy the runtime and wipe token before deleting the task.
