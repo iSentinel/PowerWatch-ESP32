@@ -13,6 +13,58 @@ FIELDS = (
 PREFIX = re.compile(r"^[IW] \(([0-9]{1,12})\) pw_resources: (.*)$")
 SAMPLE = re.compile(" ".join(f"{field}=([0-9]{{1,10}})" for field in FIELDS))
 MAX_BYTES = 4 * 1024 * 1024
+WORKER_SIZES = {"shelly": 8192, "telegram": 12288, "https": 8192}
+STACK_PREFIX = re.compile(r"^[IW] \(([0-9]{1,12})\) pw_stack: (.*)$")
+STACK_RECORD = re.compile(
+    r"worker=(shelly|telegram|https) "
+    r"(?:sample unavailable|stack_min=([0-9]{1,10}) configured=([0-9]{1,10}))"
+)
+
+
+def summarize_stacks(text):
+    """Report separate task streams, including workers never observed."""
+    workers = {
+        name: {"configured_bytes": size, "valid_samples": 0,
+               "unavailable_samples": 0, "zero_samples": 0,
+               "min_free_bytes": None, "timestamp_regressions": 0,
+               "malformed_samples": 0}
+        for name, size in WORKER_SIZES.items()
+    }
+    previous = {}
+    malformed = 0
+    for line in text.splitlines():
+        match = STACK_PREFIX.fullmatch(line)
+        if not match:
+            continue
+        record = STACK_RECORD.fullmatch(match[2])
+        if not record:
+            malformed += 1
+            continue
+        name, free, configured = record.groups()
+        item = workers[name]
+        timestamp = int(match[1])
+        if name in previous and timestamp < previous[name]:
+            item["timestamp_regressions"] += 1
+        previous[name] = timestamp
+        if free is None:
+            item["unavailable_samples"] += 1
+        elif int(configured) != WORKER_SIZES[name] or int(free) > int(configured):
+            item["malformed_samples"] += 1
+        else:
+            value = int(free)
+            item["valid_samples"] += 1
+            item["zero_samples"] += value == 0
+            minimum = item["min_free_bytes"]
+            item["min_free_bytes"] = value if minimum is None else min(minimum, value)
+    return {"workers": workers, "unattributed_malformed_samples": malformed}
+
+
+def stack_errors(report):
+    """Distinguish invalid observations from unobserved optional tasks."""
+    return report["unattributed_malformed_samples"] or any(
+        item["malformed_samples"] or item["timestamp_regressions"]
+        or item["zero_samples"] for item in report["workers"].values()
+    )
 
 
 def summarize(text):
@@ -53,6 +105,7 @@ def summarize(text):
         "max_capture_us": max_capture if count else None,
         "physical_acceptance": False,
         "worker_stack_qualified": False,
+        "worker_stack": summarize_stacks(text),
     }
 
 
@@ -85,6 +138,7 @@ def main():
     print(json.dumps(report, sort_keys=True))
     return 0 if report["valid_samples"] and not (
         report["malformed_samples"] or report["timestamp_regressions"]
+        or stack_errors(report["worker_stack"])
     ) else 1
 
 

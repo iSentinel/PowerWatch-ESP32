@@ -204,3 +204,15 @@ zero is retained as an observation requiring investigation. The SDK
 reports the stack watermark, not a guarantee of safety. No task handle
 is inspected across deletion or from another task. Physical stack
 measurements, workload coverage and acceptance thresholds remain open.
+
+The offline resource reviewer also summarizes pw_stack lines from
+the Worker Stack Diagnostics build. Separate fixed task streams
+retain observed minimum free bytes, zero samples, unavailable samples
+and malformed counts. The expected stack sizes are 8192/12288/8192
+bytes for Shelly/Telegram/HTTPS. Timestamp ordering is checked within
+each stream, not between independently scheduled tasks. A worker
+without observations has a null minimum, never a fabricated zero.
+Zero watermark, malformed data or regression make the CLI exit
+nonzero. Missing tasks alone do not prove failure or acceptance:
+the default build does not enable all integrations. No raw log line
+or unknown task name is echoed. Hardware acceptance remains false.

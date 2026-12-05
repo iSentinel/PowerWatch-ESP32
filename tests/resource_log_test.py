@@ -43,6 +43,46 @@ class ResourceLogTests(unittest.TestCase):
         self.assertEqual(result["malformed_samples"], 1)
         self.assertFalse(result["worker_stack_qualified"])
 
+    def test_worker_minima_and_missing(self):
+        text = ("I (1000) pw_stack: worker=shelly stack_min=2048 configured=8192\n"
+                "I (999) pw_stack: worker=telegram stack_min=4096 configured=12288\n"
+                "I (61000) pw_stack: worker=shelly stack_min=1024 configured=8192")
+        result = summarize(text)["worker_stack"]["workers"]
+        self.assertEqual(result["shelly"]["min_free_bytes"], 1024)
+        self.assertEqual(result["shelly"]["valid_samples"], 2)
+        self.assertEqual(result["telegram"]["timestamp_regressions"], 0)
+        self.assertIsNone(result["https"]["min_free_bytes"])
+        self.assertEqual(result["https"]["valid_samples"], 0)
+
+    def test_worker_zero_unavailable_and_bad_config(self):
+        text = ("W (1) pw_stack: worker=https sample unavailable\n"
+                "I (2) pw_stack: worker=https stack_min=0 configured=8192\n"
+                "I (3) pw_stack: worker=https stack_min=1 configured=12288\n"
+                "I (4) pw_stack: worker=https stack_min=8193 configured=8192")
+        report = summarize(text)["worker_stack"]
+        item = report["workers"]["https"]
+        self.assertEqual(item["unavailable_samples"], 1)
+        self.assertEqual(item["zero_samples"], 1)
+        self.assertEqual(item["min_free_bytes"], 0)
+        self.assertEqual(item["malformed_samples"], 2)
+        self.assertTrue(TOOL["stack_errors"](report))
+
+    def test_worker_regression_and_untrusted_names(self):
+        text = ("I (10) pw_stack: worker=telegram stack_min=1 configured=12288\n"
+                "W (9) pw_stack: worker=telegram sample unavailable\n"
+                "I (11) pw_stack: worker=FAKE_SECRET stack_min=1 configured=1")
+        report = summarize(text)["worker_stack"]
+        self.assertEqual(report["workers"]["telegram"]["timestamp_regressions"], 1)
+        self.assertEqual(report["unattributed_malformed_samples"], 1)
+        self.assertNotIn("FAKE_SECRET", str(report))
+        self.assertTrue(TOOL["stack_errors"](report))
+
+    def test_no_workers_is_not_a_pass_claim(self):
+        report = summarize(f"I (1) pw_resources: {SAMPLE}")
+        self.assertFalse(TOOL["stack_errors"](report["worker_stack"]))
+        self.assertFalse(report["worker_stack_qualified"])
+        self.assertFalse(report["physical_acceptance"])
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)
