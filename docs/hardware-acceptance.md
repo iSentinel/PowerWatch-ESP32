@@ -150,3 +150,13 @@ decoder, NVS adapter and SDK POST wrapper participate. The scheduler,
 network admission, NVS contents and HTTP responses are synthetic;
 no real credentials, network traffic, flash or history storage is
 used. This is not physical or concurrent RTOS acceptance.
+
+### Cardless external power-check adapter fixture
+The real external power-check adapter, hybrid supervisor, dispatch
+controller and mailbox are linked to deterministic clock, readiness,
+measurement and transport mocks. Test confirmed independent-reference
+inference, present-power recovery, cancellation on qualification
+loss, suppression of both-unreachable/stale/mismatched/invalid
+evidence, and permanent cleanup-fault lock. SvitloBot configuration
+remains denied pending application response qualification. This is
+not a live HTTPS, clock-trust, physical meter or RTOS concurrency test.

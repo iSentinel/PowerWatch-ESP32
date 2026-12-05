@@ -458,6 +458,21 @@ def main():
                 "tests/power_check_runtime_test.cpp", "-o", str(power_runtime),
             ], cwd=ROOT, check=True)
             subprocess.run([str(power_runtime)], check=True)
+            power_adapter = pathlib.Path(directory) / "power_check_adapter_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_shelly_worker", "-Itests/mock_transport_worker",
+                "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/integration_policy/include",
+                "-Icomponents/integration_runtime/include",
+                "-Icomponents/icmp_probe/include", "-Icomponents/https_transport/include",
+                "components/power_core/power_state.cpp",
+                "components/integration_runtime/power_check_runtime.cpp",
+                "tests/power_check_adapter_test.cpp", "-o", str(power_adapter),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(power_adapter)], check=True, timeout=10)
+
             telegram_worker = pathlib.Path(directory) / "telegram_lifecycle_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
