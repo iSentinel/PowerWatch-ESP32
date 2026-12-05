@@ -68,6 +68,14 @@ def main():
                 "tests/diagnostic_cadence_test.cpp", "-o", str(diagnostics),
             ], cwd=ROOT, check=True)
             subprocess.run([str(diagnostics)], check=True)
+            resource_probe = pathlib.Path(directory) / "resource_probe_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_resources", "-Itests/mock_sdk",
+                "-Imain", "tests/resource_probe_test.cpp", "-o", str(resource_probe),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(resource_probe)], check=True, timeout=10)
+
             subprocess.run(["python3","tests/board_profile_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             messages = pathlib.Path(directory) / "message_policy_test"

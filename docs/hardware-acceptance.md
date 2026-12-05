@@ -173,3 +173,15 @@ checks that a 200 response without the exact application acknowledgement
 does not permit further requests. No real endpoints are contacted.
 Physical network, scheduler concurrency and service response
 qualification remain separate acceptance gates.
+
+### Bounded resource probe
+The periodic resource log now includes capture_us, the elapsed time
+between two monotonic reads around the independent heap and stack
+queries. Negative/regressing time, spans above 10 ms, impossible
+counter relationships or integer overflow produce an unavailable
+sample rather than quantitative output. This conservative development
+limit requires hardware measurement; counters are not atomic and
+ordinary concurrent allocations can cause an unavailable sample.
+The fixture links the actual probe with SDK counter/time mocks.
+No heap allocation guarantee, worker stack measurement or physical
+resource acceptance is inferred from this test.

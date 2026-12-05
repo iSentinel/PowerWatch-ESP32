@@ -7,6 +7,7 @@
 #include "telegram_worker.hpp"
 #include "voltage_report.hpp"
 #include "diagnostic_cadence.hpp"
+#include "resource_probe.hpp"
 #include "geek_display.hpp"
 #include "monitor_model.hpp"
 #include "geek_storage.hpp"
@@ -38,16 +39,17 @@ extern "C" void pw_history_live_step(const powerwatch::LocalHybrid& local);
 
 namespace {
 void log_resources() {
-    constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
-    constexpr auto external = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
+    const auto r=powerwatch::read_resources();
+    if (!r.available) {
+        ESP_LOGW("pw_resources","sample unavailable");
+        return;
+    }
     ESP_LOGI("pw_resources",
-        "internal_free=%u internal_min=%u internal_largest=%u psram_free=%u psram_largest=%u main_stack_min=%u",
-        static_cast<unsigned>(heap_caps_get_free_size(internal)),
-        static_cast<unsigned>(heap_caps_get_minimum_free_size(internal)),
-        static_cast<unsigned>(heap_caps_get_largest_free_block(internal)),
-        static_cast<unsigned>(heap_caps_get_free_size(external)),
-        static_cast<unsigned>(heap_caps_get_largest_free_block(external)),
-        static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
+        "internal_free=%u internal_min=%u internal_largest=%u psram_free=%u psram_largest=%u main_stack_min=%u capture_us=%u",
+        static_cast<unsigned>(r.internal_free),static_cast<unsigned>(r.internal_min),
+        static_cast<unsigned>(r.internal_largest),static_cast<unsigned>(r.psram_free),
+        static_cast<unsigned>(r.psram_largest),static_cast<unsigned>(r.main_stack_min),
+        static_cast<unsigned>(r.capture_us));
 }
 
 void monitor_loop(powerwatch::LocalHybrid& local) {
