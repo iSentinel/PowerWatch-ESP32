@@ -118,6 +118,29 @@ class ResourceLogTests(unittest.TestCase):
         self.assertTrue(TOOL["stack_errors"](stack))
         self.assertNotIn("FAKE_SECRET", str(result))
 
+    def test_conflicting_resource_timestamp(self):
+        good = f"I (1000) pw_resources: {SAMPLE}"
+        for conflict in (good.replace("1024", "512"),
+                         "W (1000) pw_resources: sample unavailable"):
+            report = summarize("\n".join((good, good, conflict)))
+            self.assertEqual(report["valid_samples"], 2)
+            self.assertEqual(report["malformed_samples"], 1)
+            self.assertEqual(report["minimum_observed"]["main_stack_min"], 1024)
+
+    def test_conflicting_worker_timestamp(self):
+        good = "I (1000) pw_stack: worker=shelly stack_min=1024 configured=8192"
+        other = "I (1000) pw_stack: worker=https stack_min=512 configured=8192"
+        for conflict in (good.replace("1024", "512"),
+                         "W (1000) pw_stack: worker=shelly sample unavailable"):
+            report = summarize("\n".join((good, other, good, conflict)))
+            stack = report["worker_stack"]
+            item = stack["workers"]["shelly"]
+            self.assertEqual(item["valid_samples"], 2)
+            self.assertEqual(item["distinct_timestamps"], 1)
+            self.assertEqual(item["malformed_samples"], 1)
+            self.assertEqual(item["min_free_bytes"], 1024)
+            self.assertTrue(TOOL["stack_errors"](stack))
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

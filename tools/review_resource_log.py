@@ -42,6 +42,7 @@ def summarize_stacks(text):
         for name, size in WORKER_SIZES.items()
     }
     previous = {}
+    previous_payload = {}
     latest_valid = {}
     malformed = 0
     for raw in text.splitlines():
@@ -60,7 +61,11 @@ def summarize_stacks(text):
         timestamp = int(match[1])
         if name in previous and timestamp < previous[name]:
             item["timestamp_regressions"] += 1
+        if previous.get(name) == timestamp and previous_payload[name] != match[2]:
+            item["malformed_samples"] += 1
+            continue
         previous[name] = timestamp
+        previous_payload[name] = match[2]
         if free is None:
             item["unavailable_samples"] += 1
         elif int(configured) != WORKER_SIZES[name] or int(free) > int(configured):
@@ -90,6 +95,7 @@ def summarize(text):
     minima = {}
     count = unavailable = malformed = regressions = 0
     previous = None
+    previous_payload = None
     max_capture = 0
     for raw in text.splitlines():
         line = log_record(raw)
@@ -101,7 +107,11 @@ def summarize(text):
         timestamp = int(match[1])
         if previous is not None and timestamp < previous:
             regressions += 1
+        if previous == timestamp and previous_payload != match[2]:
+            malformed += 1
+            continue
         previous = timestamp
+        previous_payload = match[2]
         if match[2] == "sample unavailable":
             unavailable += 1
             continue
