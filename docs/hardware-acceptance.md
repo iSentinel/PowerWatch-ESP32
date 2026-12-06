@@ -270,3 +270,11 @@ For explicitly selected workers, --minimum-worker-span-ms and
 distinct timestamps. Missing or unavailable observations do not fill
 a gap. A positive window constraint requires --require-worker.
 These optional evidence requirements do not qualify physical stacks.
+
+
+Optional --minimum-shared-span-ms N (N >= 1) requires an overlap
+of the main-resource observation endpoints and all explicitly
+required worker observation endpoints in one boot. Missing or
+disjoint windows fail. This is an endpoint intersection, not proof
+of continuous simultaneous work. Use the separate gap and count
+requirements as well, and record the actual hardware workload.

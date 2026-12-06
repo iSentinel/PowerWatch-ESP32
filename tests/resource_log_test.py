@@ -264,6 +264,54 @@ class ResourceLogTests(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
 
+    def test_shared_observation_window(self):
+        def main(t):
+            return f"I ({t}) pw_resources: {SAMPLE}"
+        def worker(t, name="shelly", size=8192):
+            return f"I ({t}) pw_stack: worker={name} stack_min=1024 configured={size}"
+
+        report = summarize("\n".join((
+            main(1000), worker(61000), worker(61000),
+            main(121000), worker(121000, "telegram", 12288),
+            worker(181000), main(241000),
+            worker(241000, "telegram", 12288),
+        )))
+        window = TOOL["shared_window"]
+        result = window(report, ["shelly", "telegram"], 60000)
+        self.assertEqual(result["observed_shared_span_ms"], 60000)
+        self.assertTrue(result["sufficient"])
+        self.assertFalse(window(report, ["shelly", "telegram"], 60001)["sufficient"])
+        self.assertFalse(window(report, ["https"], 1)["sufficient"])
+        disjoint = summarize("\n".join((main(1000), main(61000),
+                                        worker(121000), worker(181000))))
+        self.assertIsNone(window(disjoint, ["shelly"], 1)["observed_shared_span_ms"])
+        self.assertFalse(window(disjoint, ["shelly"], 1)["sufficient"])
+
+    def test_shared_window_cli(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+
+        tool = pathlib.Path(__file__).resolve().parents[1] / "tools/review_resource_log.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.log"
+            lines = [f"I ({t}) pw_resources: {SAMPLE}" for t in (1000, 121000)]
+            lines += [f"I ({t}) pw_stack: worker=shelly stack_min=1024 configured=8192"
+                      for t in (61000, 181000)]
+            path.write_text("\n".join(lines))
+            cmd = [sys.executable, str(tool), str(path)]
+            for span, expected in ((60000, 0), (60001, 1)):
+                result = subprocess.run(cmd + ["--require-worker", "shelly",
+                    "--minimum-shared-span-ms", str(span)],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected)
+                self.assertEqual(json.loads(result.stdout)["required_shared_window"]
+                                 ["sufficient"], expected == 0)
+            for flags in (["--minimum-shared-span-ms", "1"],
+                          ["--require-worker", "shelly", "--minimum-shared-span-ms", "0"]):
+                self.assertEqual(subprocess.run(cmd + flags, capture_output=True).returncode, 2)
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

@@ -39,7 +39,8 @@ def summarize_stacks(text):
                "unavailable_samples": 0, "zero_samples": 0,
                "min_free_bytes": None, "timestamp_regressions": 0,
                "malformed_samples": 0, "distinct_timestamps": 0,
-               "valid_span_ms": None, "max_valid_gap_ms": None}
+               "valid_span_ms": None, "max_valid_gap_ms": None,
+               "first_valid_ms": None, "last_valid_ms": None}
         for name, size in WORKER_SIZES.items()
     }
     previous = {}
@@ -85,6 +86,8 @@ def summarize_stacks(text):
                 item["distinct_timestamps"] += 1
                 latest_valid[name] = timestamp
                 item["valid_span_ms"] = timestamp - first_valid[name]
+                item["first_valid_ms"] = first_valid[name]
+                item["last_valid_ms"] = timestamp
             item["zero_samples"] += value == 0
             minimum = item["min_free_bytes"]
             item["min_free_bytes"] = value if minimum is None else min(minimum, value)
@@ -153,6 +156,8 @@ def summarize(text):
         "distinct_timestamps": distinct,
         "valid_span_ms": latest_valid - first_valid if distinct else None,
         "max_valid_gap_ms": max_gap,
+        "first_valid_ms": first_valid,
+        "last_valid_ms": latest_valid,
         "unavailable_samples": unavailable,
         "malformed_samples": malformed,
         "timestamp_regressions": regressions,
@@ -203,6 +208,29 @@ def resource_window(report, minimum_span, maximum_gap):
     }
 
 
+def shared_window(report, required, minimum):
+    """Intersect valid observation endpoints, not continuous activity."""
+    streams = [report] + [
+        report["worker_stack"]["workers"][name]
+        for name in sorted(set(required))
+    ]
+    start = end = span = None
+    if all(item["first_valid_ms"] is not None for item in streams):
+        start = max(item["first_valid_ms"] for item in streams)
+        end = min(item["last_valid_ms"] for item in streams)
+        if end >= start:
+            span = end - start
+        else:
+            start = end = None
+    return {
+        "minimum_shared_span_ms": minimum,
+        "observed_start_ms": start,
+        "observed_end_ms": end,
+        "observed_shared_span_ms": span,
+        "sufficient": span is not None and span >= minimum,
+    }
+
+
 def main():
     """Read a bounded local text file; no serial or network access."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -225,7 +253,15 @@ def main():
     parser.add_argument("--maximum-worker-gap-ms", type=int,
                         help="Maximum valid observation gap per required worker")
 
+    parser.add_argument("--minimum-shared-span-ms", type=int,
+                        help="Minimum overlap of main and required worker windows")
+
     args = parser.parse_args()
+    if args.minimum_shared_span_ms is not None:
+        if not 1 <= args.minimum_shared_span_ms <= 999999999999:
+            parser.error("minimum shared span outside timestamp range")
+        if not args.require_worker:
+            parser.error("shared span requires --require-worker")
     if not 0 <= args.minimum_worker_span_ms <= 999999999999:
         parser.error("minimum worker span outside timestamp range")
     if (args.maximum_worker_gap_ms is not None
@@ -270,6 +306,10 @@ def main():
         for name in sorted(set(args.require_worker))
     }
     report["required_worker_windows"] = worker_windows
+    shared = None
+    if args.minimum_shared_span_ms is not None:
+        shared = shared_window(report, args.require_worker, args.minimum_shared_span_ms)
+    report["required_shared_window"] = shared
     print(json.dumps(report, sort_keys=True))
     return 0 if report["required_resource_coverage"]["sufficient"] and not (
         not report["required_resource_window"]["sufficient"]
@@ -277,6 +317,7 @@ def main():
         or stack_errors(report["worker_stack"])
         or any(not item["sufficient"] for item in coverage.values())
         or any(not item["sufficient"] for item in worker_windows.values())
+        or (shared is not None and not shared["sufficient"])
     ) else 1
 
 
