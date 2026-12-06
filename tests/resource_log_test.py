@@ -95,6 +95,29 @@ class ResourceLogTests(unittest.TestCase):
         self.assertFalse(coverage["https"]["sufficient"])
         self.assertFalse(TOOL["worker_coverage"](result, ["shelly"], 3)["shelly"]["sufficient"])
 
+    def test_colored_and_plain_records(self):
+        sample = f"I (1) pw_resources: {SAMPLE}"
+        worker = "I (2) pw_stack: worker=shelly stack_min=1024 configured=8192"
+        warning = "W (3) pw_resources: sample unavailable"
+        plain = "\n".join((sample, worker, warning))
+        colored = "\n".join((f"\x1b[0;32m{sample}\x1b[0m",
+                              f"\x1b[32m{worker}\x1b[0m",
+                              f"\x1b[0;33m{warning}\x1b[0m"))
+        self.assertEqual(summarize(colored), summarize(plain))
+
+    def test_damaged_tagged_lines_are_not_silently_ignored(self):
+        good = f"I (1) pw_resources: {SAMPLE}"
+        for bad in (f"I (bad) pw_resources: {SAMPLE}",
+                    f"\x1b[0;32m{good}", f" {good}",
+                    f"I (1234567890123) pw_resources: {SAMPLE}"):
+            result = summarize(good + "\n" + bad)
+            self.assertEqual(result["valid_samples"], 1)
+            self.assertEqual(result["malformed_samples"], 1)
+        result = summarize("I (bad) pw_stack: FAKE_SECRET")
+        stack = result["worker_stack"]
+        self.assertTrue(TOOL["stack_errors"](stack))
+        self.assertNotIn("FAKE_SECRET", str(result))
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

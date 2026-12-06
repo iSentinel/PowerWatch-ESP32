@@ -13,6 +13,17 @@ FIELDS = (
 PREFIX = re.compile(r"^[IW] \(([0-9]{1,12})\) pw_resources: (.*)$")
 SAMPLE = re.compile(" ".join(f"{field}=([0-9]{{1,10}})" for field in FIELDS))
 MAX_BYTES = 4 * 1024 * 1024
+# ESP-IDF may wrap the entire log line in a severity color and reset.
+COLOR_LINE = re.compile(r"^\x1b\[(?:0;)?(?:31|32|33|34|35|36|37)m(.*)\x1b\[0m$")
+RESOURCE_TAG = re.compile(r"\bpw_resources:")
+STACK_TAG = re.compile(r"\bpw_stack:")
+
+
+def log_record(line):
+    """Accept plain lines and complete known ANSI severity wrappers only."""
+    match = COLOR_LINE.fullmatch(line)
+    return match[1] if match else line
+
 WORKER_SIZES = {"shelly": 8192, "telegram": 12288, "https": 8192}
 STACK_PREFIX = re.compile(r"^[IW] \(([0-9]{1,12})\) pw_stack: (.*)$")
 STACK_RECORD = re.compile(
@@ -33,9 +44,12 @@ def summarize_stacks(text):
     previous = {}
     latest_valid = {}
     malformed = 0
-    for line in text.splitlines():
+    for raw in text.splitlines():
+        line = log_record(raw)
         match = STACK_PREFIX.fullmatch(line)
         if not match:
+            if STACK_TAG.search(line):
+                malformed += 1
             continue
         record = STACK_RECORD.fullmatch(match[2])
         if not record:
@@ -77,9 +91,12 @@ def summarize(text):
     count = unavailable = malformed = regressions = 0
     previous = None
     max_capture = 0
-    for line in text.splitlines():
+    for raw in text.splitlines():
+        line = log_record(raw)
         match = PREFIX.fullmatch(line)
         if not match:
+            if RESOURCE_TAG.search(line):
+                malformed += 1
             continue
         timestamp = int(match[1])
         if previous is not None and timestamp < previous:
