@@ -254,3 +254,12 @@ with --minimum-resource-samples N (1–10000, default 1). Identical repeated
 records and unavailable samples do not increase distinct valid coverage.
 A count requirement does not establish elapsed duration, workload coverage,
 a memory threshold or hardware acceptance. Record those separately.
+
+
+Optional --minimum-resource-span-ms and --maximum-resource-gap-ms
+requirements check the observed time span and largest interval between
+distinct valid main-resource observations within one boot. Unavailable
+records do not fill gaps. A gap requirement needs at least two valid
+timestamps. These are opt-in evidence-quality requirements, not physical
+stability, uptime attestation, worker coverage or memory thresholds.
+Choose the limits for the actual test scenario.

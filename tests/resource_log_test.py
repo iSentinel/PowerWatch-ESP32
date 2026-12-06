@@ -174,6 +174,52 @@ class ResourceLogTests(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 2)
 
+    def test_resource_window_distinct_valid_only(self):
+        sample = f"I (1000) pw_resources: {SAMPLE}"
+        report = summarize("\n".join((
+            sample, sample, sample.replace("(1000)", "(61000)"),
+            "W (121000) pw_resources: sample unavailable",
+            sample.replace("(1000)", "(181000)"),
+        )))
+        self.assertEqual(report["valid_span_ms"], 180000)
+        self.assertEqual(report["max_valid_gap_ms"], 120000)
+        window = TOOL["resource_window"]
+        self.assertTrue(window(report, 180000, 120000)["sufficient"])
+        self.assertFalse(window(report, 180001, 120000)["sufficient"])
+        self.assertFalse(window(report, 180000, 119999)["sufficient"])
+        self.assertFalse(window(summarize(sample), 0, 120000)["sufficient"])
+        self.assertFalse(window(summarize(""), 0, None)["sufficient"])
+
+    def test_resource_window_cli(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+
+        tool = pathlib.Path(__file__).resolve().parents[1] / "tools/review_resource_log.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.log"
+            path.write_text("\n".join(f"I ({t}) pw_resources: {SAMPLE}"
+                                      for t in (1000, 61000, 121000)))
+            command = [sys.executable, str(tool), str(path)]
+            for span, gap, expected in ((120000, 60000, 0),
+                                         (120001, 60000, 1),
+                                         (120000, 59999, 1)):
+                result = subprocess.run(command + [
+                    "--minimum-resource-span-ms", str(span),
+                    "--maximum-resource-gap-ms", str(gap)],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected)
+                report = json.loads(result.stdout)
+                self.assertFalse(report["physical_acceptance"])
+                self.assertEqual(report["required_resource_window"]["sufficient"],
+                                 expected == 0)
+            for flag, value in (("--minimum-resource-span-ms", "-1"),
+                                ("--maximum-resource-gap-ms", "0")):
+                result = subprocess.run(command + [flag, value],
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

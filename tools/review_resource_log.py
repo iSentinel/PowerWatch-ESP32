@@ -97,6 +97,8 @@ def summarize(text):
     previous = None
     previous_payload = None
     latest_valid = None
+    first_valid = None
+    max_gap = None
     distinct = 0
     max_capture = 0
     for raw in text.splitlines():
@@ -127,6 +129,11 @@ def summarize(text):
             continue
         count += 1
         if latest_valid is None or timestamp > latest_valid:
+            if latest_valid is None:
+                first_valid = timestamp
+            else:
+                gap = timestamp - latest_valid
+                max_gap = gap if max_gap is None else max(max_gap, gap)
             distinct += 1
             latest_valid = timestamp
         max_capture = max(max_capture, values["capture_us"])
@@ -135,6 +142,8 @@ def summarize(text):
     return {
         "valid_samples": count,
         "distinct_timestamps": distinct,
+        "valid_span_ms": latest_valid - first_valid if distinct else None,
+        "max_valid_gap_ms": max_gap,
         "unavailable_samples": unavailable,
         "malformed_samples": malformed,
         "timestamp_regressions": regressions,
@@ -169,6 +178,22 @@ def worker_coverage(report, required, minimum):
     }
 
 
+def resource_window(report, minimum_span, maximum_gap):
+    """Evaluate optional observed coverage, not physical acceptance."""
+    span = report["valid_span_ms"]
+    gap = report["max_valid_gap_ms"]
+    return {
+        "minimum_span_ms": minimum_span,
+        "maximum_gap_ms": maximum_gap,
+        "observed_span_ms": span,
+        "observed_max_gap_ms": gap,
+        "sufficient": (
+            span is not None and span >= minimum_span
+            and (maximum_gap is None or (gap is not None and gap <= maximum_gap))
+        ),
+    }
+
+
 def main():
     """Read a bounded local text file; no serial or network access."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -181,7 +206,17 @@ def main():
     parser.add_argument("--minimum-resource-samples", type=int, default=1,
                         help="Minimum distinct valid main-resource timestamps")
 
+    parser.add_argument("--minimum-resource-span-ms", type=int, default=0,
+                        help="Minimum span between valid resource observations")
+    parser.add_argument("--maximum-resource-gap-ms", type=int,
+                        help="Maximum gap between distinct valid observations")
+
     args = parser.parse_args()
+    if not 0 <= args.minimum_resource_span_ms <= 999999999999:
+        parser.error("minimum resource span outside timestamp range")
+    if (args.maximum_resource_gap_ms is not None
+            and not 1 <= args.maximum_resource_gap_ms <= 999999999999):
+        parser.error("maximum resource gap outside timestamp range")
     if not 1 <= args.minimum_resource_samples <= 10000:
         parser.error("minimum resource samples must be between 1 and 10000")
     if not 1 <= args.minimum_worker_samples <= 10000:
@@ -205,9 +240,12 @@ def main():
         "observed_distinct_samples": report["distinct_timestamps"],
         "sufficient": report["distinct_timestamps"] >= args.minimum_resource_samples,
     }
+    report["required_resource_window"] = resource_window(
+        report, args.minimum_resource_span_ms, args.maximum_resource_gap_ms)
     print(json.dumps(report, sort_keys=True))
     return 0 if report["required_resource_coverage"]["sufficient"] and not (
-        report["malformed_samples"] or report["timestamp_regressions"]
+        not report["required_resource_window"]["sufficient"]
+        or report["malformed_samples"] or report["timestamp_regressions"]
         or stack_errors(report["worker_stack"])
         or any(not item["sufficient"] for item in coverage.values())
     ) else 1
