@@ -220,6 +220,50 @@ class ResourceLogTests(unittest.TestCase):
                                         capture_output=True, text=True)
                 self.assertEqual(result.returncode, 2)
 
+    def test_worker_windows_independent(self):
+        shelly = "I (1000) pw_stack: worker=shelly stack_min=1024 configured=8192"
+        telegram = "I (1000) pw_stack: worker=telegram stack_min=2048 configured=12288"
+        report = summarize("\n".join((
+            shelly, telegram, shelly,
+            shelly.replace("(1000)", "(61000)"),
+            "W (121000) pw_stack: worker=shelly sample unavailable",
+            telegram.replace("(1000)", "(121000)"),
+            shelly.replace("(1000)", "(181000)"),
+        )))["worker_stack"]["workers"]
+        self.assertEqual(report["shelly"]["valid_span_ms"], 180000)
+        self.assertEqual(report["shelly"]["max_valid_gap_ms"], 120000)
+        self.assertEqual(report["telegram"]["valid_span_ms"], 120000)
+        self.assertIsNone(report["https"]["valid_span_ms"])
+        self.assertFalse(TOOL["resource_window"](report["shelly"], 180000, 119999)["sufficient"])
+
+    def test_worker_window_cli(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+
+        tool = pathlib.Path(__file__).resolve().parents[1] / "tools/review_resource_log.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.log"
+            lines = [f"I (1000) pw_resources: {SAMPLE}"]
+            lines.extend(f"I ({t}) pw_stack: worker=shelly stack_min=1024 configured=8192"
+                         for t in (1000, 61000, 121000))
+            path.write_text("\n".join(lines))
+            cmd = [sys.executable, str(tool), str(path)]
+            for span, gap, expected in ((120000, 60000, 0),
+                                         (120001, 60000, 1),
+                                         (120000, 59999, 1)):
+                result = subprocess.run(cmd + ["--require-worker", "shelly",
+                    "--minimum-worker-span-ms", str(span),
+                    "--maximum-worker-gap-ms", str(gap)],
+                    capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected)
+                self.assertEqual(json.loads(result.stdout)["required_worker_windows"]
+                                 ["shelly"]["sufficient"], expected == 0)
+            result = subprocess.run(cmd + ["--maximum-worker-gap-ms", "60000"],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

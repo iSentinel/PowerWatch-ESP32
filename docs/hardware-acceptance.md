@@ -263,3 +263,10 @@ records do not fill gaps. A gap requirement needs at least two valid
 timestamps. These are opt-in evidence-quality requirements, not physical
 stability, uptime attestation, worker coverage or memory thresholds.
 Choose the limits for the actual test scenario.
+
+
+For explicitly selected workers, --minimum-worker-span-ms and
+--maximum-worker-gap-ms apply independently to each worker's valid
+distinct timestamps. Missing or unavailable observations do not fill
+a gap. A positive window constraint requires --require-worker.
+These optional evidence requirements do not qualify physical stacks.

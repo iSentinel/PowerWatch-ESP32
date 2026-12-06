@@ -38,12 +38,14 @@ def summarize_stacks(text):
         name: {"configured_bytes": size, "valid_samples": 0,
                "unavailable_samples": 0, "zero_samples": 0,
                "min_free_bytes": None, "timestamp_regressions": 0,
-               "malformed_samples": 0, "distinct_timestamps": 0}
+               "malformed_samples": 0, "distinct_timestamps": 0,
+               "valid_span_ms": None, "max_valid_gap_ms": None}
         for name, size in WORKER_SIZES.items()
     }
     previous = {}
     previous_payload = {}
     latest_valid = {}
+    first_valid = {}
     malformed = 0
     for raw in text.splitlines():
         line = log_record(raw)
@@ -74,8 +76,15 @@ def summarize_stacks(text):
             value = int(free)
             item["valid_samples"] += 1
             if name not in latest_valid or timestamp > latest_valid[name]:
+                if name not in latest_valid:
+                    first_valid[name] = timestamp
+                else:
+                    gap = timestamp - latest_valid[name]
+                    old_gap = item["max_valid_gap_ms"]
+                    item["max_valid_gap_ms"] = gap if old_gap is None else max(old_gap, gap)
                 item["distinct_timestamps"] += 1
                 latest_valid[name] = timestamp
+                item["valid_span_ms"] = timestamp - first_valid[name]
             item["zero_samples"] += value == 0
             minimum = item["min_free_bytes"]
             item["min_free_bytes"] = value if minimum is None else min(minimum, value)
@@ -211,7 +220,19 @@ def main():
     parser.add_argument("--maximum-resource-gap-ms", type=int,
                         help="Maximum gap between distinct valid observations")
 
+    parser.add_argument("--minimum-worker-span-ms", type=int, default=0,
+                        help="Minimum observed span per required worker")
+    parser.add_argument("--maximum-worker-gap-ms", type=int,
+                        help="Maximum valid observation gap per required worker")
+
     args = parser.parse_args()
+    if not 0 <= args.minimum_worker_span_ms <= 999999999999:
+        parser.error("minimum worker span outside timestamp range")
+    if (args.maximum_worker_gap_ms is not None
+            and not 1 <= args.maximum_worker_gap_ms <= 999999999999):
+        parser.error("maximum worker gap outside timestamp range")
+    if (args.minimum_worker_span_ms or args.maximum_worker_gap_ms is not None) and not args.require_worker:
+        parser.error("worker window requires --require-worker")
     if not 0 <= args.minimum_resource_span_ms <= 999999999999:
         parser.error("minimum resource span outside timestamp range")
     if (args.maximum_resource_gap_ms is not None
@@ -242,12 +263,20 @@ def main():
     }
     report["required_resource_window"] = resource_window(
         report, args.minimum_resource_span_ms, args.maximum_resource_gap_ms)
+    worker_windows = {
+        name: resource_window(report["worker_stack"]["workers"][name],
+                              args.minimum_worker_span_ms,
+                              args.maximum_worker_gap_ms)
+        for name in sorted(set(args.require_worker))
+    }
+    report["required_worker_windows"] = worker_windows
     print(json.dumps(report, sort_keys=True))
     return 0 if report["required_resource_coverage"]["sufficient"] and not (
         not report["required_resource_window"]["sufficient"]
         or report["malformed_samples"] or report["timestamp_regressions"]
         or stack_errors(report["worker_stack"])
         or any(not item["sufficient"] for item in coverage.values())
+        or any(not item["sufficient"] for item in worker_windows.values())
     ) else 1
 
 
