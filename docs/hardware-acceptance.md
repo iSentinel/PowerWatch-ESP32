@@ -189,7 +189,7 @@ resource acceptance is inferred from this test.
 ### Offline resource evidence review
 For an already sanitized, plain-text serial log from the resource-probe
 build, use `python3 tools/review_resource_log.py capture.log`. The tool
-reports observed minima, capture duration, unavailable or malformed
+reports observed minima, distinct valid resource timestamps, capture duration, unavailable or malformed
 samples and timestamp regressions; it never echoes raw lines or connects
 to the device. It accepts at most 4 MiB. Capture each boot separately.
 A successful summary does not qualify physical memory, task stack
@@ -247,3 +247,10 @@ stripe heights from one to eight rows. Each stripe must match the
 eight-row reference frame pixel for pixel and leave unused buffer
 space untouched. This checks software raster boundaries and partition
 invariance, not LCD DMA timing, physical color accuracy or flicker.
+
+
+For a longer resource observation, explicitly select an evidence count
+with --minimum-resource-samples N (1–10000, default 1). Identical repeated
+records and unavailable samples do not increase distinct valid coverage.
+A count requirement does not establish elapsed duration, workload coverage,
+a memory threshold or hardware acceptance. Record those separately.

@@ -141,6 +141,39 @@ class ResourceLogTests(unittest.TestCase):
             self.assertEqual(item["min_free_bytes"], 1024)
             self.assertTrue(TOOL["stack_errors"](stack))
 
+    def test_distinct_main_resource_coverage(self):
+        good = f"I (1000) pw_resources: {SAMPLE}"
+        text = "\n".join((good, good, "W (2000) pw_resources: sample unavailable",
+                          good.replace("(1000)", "(61000)")))
+        report = summarize(text)
+        self.assertEqual(report["valid_samples"], 3)
+        self.assertEqual(report["distinct_timestamps"], 2)
+        self.assertFalse(report["physical_acceptance"])
+
+    def test_main_resource_coverage_cli(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+
+        tool = pathlib.Path(__file__).resolve().parents[1] / "tools/review_resource_log.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.log"
+            good = f"I (1000) pw_resources: {SAMPLE}"
+            path.write_text(good + "\n" + good + "\n")
+            command = [sys.executable, str(tool), str(path)]
+            for minimum, expected in ((1, 0), (2, 1)):
+                result = subprocess.run(command + ["--minimum-resource-samples",
+                                        str(minimum)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected)
+                report = json.loads(result.stdout)
+                self.assertEqual(report["distinct_timestamps"], 1)
+                self.assertEqual(report["required_resource_coverage"]["sufficient"],
+                                 minimum == 1)
+            result = subprocess.run(command + ["--minimum-resource-samples", "0"],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

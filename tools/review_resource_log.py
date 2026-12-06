@@ -96,6 +96,8 @@ def summarize(text):
     count = unavailable = malformed = regressions = 0
     previous = None
     previous_payload = None
+    latest_valid = None
+    distinct = 0
     max_capture = 0
     for raw in text.splitlines():
         line = log_record(raw)
@@ -124,11 +126,15 @@ def summarize(text):
             malformed += 1
             continue
         count += 1
+        if latest_valid is None or timestamp > latest_valid:
+            distinct += 1
+            latest_valid = timestamp
         max_capture = max(max_capture, values["capture_us"])
         for field in FIELDS[:-1]:
             minima[field] = min(minima.get(field, values[field]), values[field])
     return {
         "valid_samples": count,
+        "distinct_timestamps": distinct,
         "unavailable_samples": unavailable,
         "malformed_samples": malformed,
         "timestamp_regressions": regressions,
@@ -172,7 +178,12 @@ def main():
     parser.add_argument("--minimum-worker-samples", type=int, default=2,
                         help="Minimum distinct valid timestamps per required worker")
 
+    parser.add_argument("--minimum-resource-samples", type=int, default=1,
+                        help="Minimum distinct valid main-resource timestamps")
+
     args = parser.parse_args()
+    if not 1 <= args.minimum_resource_samples <= 10000:
+        parser.error("minimum resource samples must be between 1 and 10000")
     if not 1 <= args.minimum_worker_samples <= 10000:
         parser.error("minimum worker samples must be between 1 and 10000")
 
@@ -189,8 +200,13 @@ def main():
     coverage = worker_coverage(report["worker_stack"], args.require_worker,
                                args.minimum_worker_samples)
     report["required_worker_coverage"] = coverage
+    report["required_resource_coverage"] = {
+        "required_distinct_samples": args.minimum_resource_samples,
+        "observed_distinct_samples": report["distinct_timestamps"],
+        "sufficient": report["distinct_timestamps"] >= args.minimum_resource_samples,
+    }
     print(json.dumps(report, sort_keys=True))
-    return 0 if report["valid_samples"] and not (
+    return 0 if report["required_resource_coverage"]["sufficient"] and not (
         report["malformed_samples"] or report["timestamp_regressions"]
         or stack_errors(report["worker_stack"])
         or any(not item["sufficient"] for item in coverage.values())
