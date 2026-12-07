@@ -278,3 +278,8 @@ required worker observation endpoints in one boot. Missing or
 disjoint windows fail. This is an endpoint intersection, not proof
 of continuous simultaneous work. Use the separate gap and count
 requirements as well, and record the actual hardware workload.
+
+A zero main-task stack watermark is retained as a valid numeric
+observation, counted explicitly, and makes the offline reviewer exit
+nonzero, like a zero worker watermark. This is an investigation gate,
+not a diagnosis of overflow or a physical acceptance threshold.

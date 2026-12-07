@@ -354,6 +354,34 @@ class ResourceLogTests(unittest.TestCase):
                     self.assertFalse(report["physical_acceptance"])
                     self.assertFalse(report["worker_stack_qualified"])
 
+    def test_zero_main_stack_retained_and_rejected(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+
+        zero = SAMPLE.replace("main_stack_min=1024", "main_stack_min=0")
+        text = f"I (1000) pw_resources: {SAMPLE}\nI (61000) pw_resources: {zero}"
+        report = summarize(text)
+        self.assertEqual(report["valid_samples"], 2)
+        self.assertEqual(report["zero_main_stack_samples"], 1)
+        self.assertEqual(report["minimum_observed"]["main_stack_min"], 0)
+        self.assertEqual(report["malformed_samples"], 0)
+        self.assertFalse(report["physical_acceptance"])
+        tool = pathlib.Path(__file__).resolve().parents[1] / "tools/review_resource_log.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.log"
+            path.write_text(text)
+            result = subprocess.run([sys.executable, str(tool), str(path)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(json.loads(result.stdout)["zero_main_stack_samples"], 1)
+            path.write_text(f"I (1000) pw_resources: {SAMPLE}")
+            result = subprocess.run([sys.executable, str(tool), str(path)],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(json.loads(result.stdout)["zero_main_stack_samples"], 0)
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

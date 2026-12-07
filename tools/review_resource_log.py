@@ -106,6 +106,7 @@ def summarize(text):
     """Return descriptive minima; never infer hardware acceptance."""
     minima = {}
     count = unavailable = malformed = regressions = 0
+    zero_stack = 0
     previous = None
     previous_payload = None
     latest_valid = None
@@ -140,6 +141,7 @@ def summarize(text):
             malformed += 1
             continue
         count += 1
+        zero_stack += values["main_stack_min"] == 0
         if latest_valid is None or timestamp > latest_valid:
             if latest_valid is None:
                 first_valid = timestamp
@@ -153,6 +155,7 @@ def summarize(text):
             minima[field] = min(minima.get(field, values[field]), values[field])
     return {
         "valid_samples": count,
+        "zero_main_stack_samples": zero_stack,
         "distinct_timestamps": distinct,
         "valid_span_ms": latest_valid - first_valid if distinct else None,
         "max_valid_gap_ms": max_gap,
@@ -314,6 +317,7 @@ def main():
     return 0 if report["required_resource_coverage"]["sufficient"] and not (
         not report["required_resource_window"]["sufficient"]
         or report["malformed_samples"] or report["timestamp_regressions"]
+        or report["zero_main_stack_samples"]
         or stack_errors(report["worker_stack"])
         or any(not item["sufficient"] for item in coverage.values())
         or any(not item["sufficient"] for item in worker_windows.values())
