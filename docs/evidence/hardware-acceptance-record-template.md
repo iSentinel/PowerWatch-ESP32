@@ -7,11 +7,11 @@ Wi-Fi credentials, serial numbers or private network addresses.
 
 ## Reference Foundation QA artifact
 
-- Source: c25281d018401cfd9829a46d26f8a8fc30c00fcf
-- CI: 47508673164 (five jobs passed).
-- Artifact: 15926854997 (independently verified).
-- ZIP SHA256: 8dcd324e480b5afd00a5553ffa04b253b341d7e5d9dbc6e3dbbea57efa6461ef
-- App SHA256: d6f94058424bd625ccc80e81b193862947ebbf59441675ac3cea5e372bffa8df
+- Source: 270a09da3530902832801d094654946b0251a9d3
+- CI: 47704301570 (five jobs passed).
+- Artifact: 16010054994 (independently verified).
+- ZIP SHA256: ad8ffc64b1df5b110398e553b94c07c7593469741ae1aa9bdcd11ae6184c0e8e
+- App SHA256: bf2bff08336b324b8539efbbe587876a5d9b83271703a39336db736a12454e3a
 - App size: 1089056 bytes; slot: 6291456 bytes.
 - Unsigned Foundation artifact; external integrations disabled by default.
 - The local serial device VID/PID 1a86:55d3 is not a positive board identity.
@@ -46,6 +46,10 @@ backup, flash layout or device mismatch. Never erase or change eFuses.
 | F09 | Resource log reviewed, unavailable samples explained | NOT RUN |
 
 Run the offline reviewer on a sanitized single-boot capture.
+Example diagnostic evidence profile (not a memory or stability threshold):
+
+    python3 tools/review_resource_log.py capture.log --minimum-resource-samples 11 --minimum-resource-span-ms 600000 --maximum-resource-gap-ms 65000
+
 No worker observations are required for this profile. The complete
 LCD-M01–M10 procedure in hardware-acceptance.md still applies.
 
@@ -61,7 +65,10 @@ LCD-M01–M10 procedure in hardware-acceptance.md still applies.
 | H06 | Wi-Fi reconnect, no duplicate task | NOT RUN |
 | H07 | LCD response during polling, resource and Shelly stack evidence | NOT RUN |
 
-Select the required Shelly worker in the offline reviewer. Do not
+For a separately planned ten-minute observation of both streams, use the
+Foundation flags plus --require-worker shelly --minimum-worker-samples 11
+--minimum-worker-span-ms 600000 --maximum-worker-gap-ms 65000
+--minimum-shared-span-ms 597000. Do not
 manipulate live mains wiring. Use an admitted isolated fixture.
 
 ## Separately admitted external workloads
@@ -75,6 +82,13 @@ manipulate live mains wiring. Use an admitted isolated fixture.
 | T05 | Dedicated Healthchecks target and exact application reply | NOT RUN |
 | T06 | Thirty-minute workload, heap and required worker observations | NOT RUN |
 | T07 | Physical NVS delivery state and interruption recovery | NOT RUN |
+
+For an admitted 30-minute observation use 31 distinct samples and
+1800000 ms minimum span per applicable stream, 65000 ms maximum gap,
+and 1797000 ms minimum shared span. Explicitly select only the workers
+required for that workload. Capture long enough to accommodate staggered
+sampling; the count and span refer to valid observations, not wall-clock
+test duration. These illustrative bounds are not physical acceptance criteria.
 
 These tests require separate configuration and admission; the
 Foundation artifact does not activate the above integrations.

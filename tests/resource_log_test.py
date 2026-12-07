@@ -312,6 +312,48 @@ class ResourceLogTests(unittest.TestCase):
                           ["--require-worker", "shelly", "--minimum-shared-span-ms", "0"]):
                 self.assertEqual(subprocess.run(cmd + flags, capture_output=True).returncode, 2)
 
+    def test_acceptance_profile_cli(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+
+        tool = pathlib.Path(__file__).resolve().parents[1] / "tools/review_resource_log.py"
+        sizes = {"shelly": 8192, "telegram": 12288, "https": 8192}
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.log"
+            for minutes, workers in ((10, ()), (10, ("shelly",)),
+                                     (30, tuple(sizes))):
+                span = minutes * 60000
+                flags = ["--minimum-resource-samples", str(minutes + 1),
+                         "--minimum-resource-span-ms", str(span),
+                         "--maximum-resource-gap-ms", "65000"]
+                if workers:
+                    flags += ["--minimum-worker-samples", str(minutes + 1),
+                              "--minimum-worker-span-ms", str(span),
+                              "--maximum-worker-gap-ms", "65000",
+                              "--minimum-shared-span-ms", str(span - 3000)]
+                for worker in workers:
+                    flags += ["--require-worker", worker]
+                lines = []
+                for t in range(1000, span + 1001, 60000):
+                    lines.append((t, f"I ({t}) pw_resources: {SAMPLE}"))
+                    for offset, name in enumerate(workers, 1):
+                        stamp = t + offset * 1000
+                        lines.append((stamp, f"I ({stamp}) pw_stack: worker={name} "
+                                             f"stack_min=1024 configured={sizes[name]}"))
+                command = [sys.executable, str(tool), str(path)] + flags
+                for missing in (False, True):
+                    omitted = f"({61000 + (1000 if workers else 0)})"
+                    selected = [line for _, line in sorted(lines)
+                                if not (missing and omitted in line)]
+                    path.write_text("\n".join(selected))
+                    result = subprocess.run(command, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, int(missing))
+                    report = json.loads(result.stdout)
+                    self.assertFalse(report["physical_acceptance"])
+                    self.assertFalse(report["worker_stack_qualified"])
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)
