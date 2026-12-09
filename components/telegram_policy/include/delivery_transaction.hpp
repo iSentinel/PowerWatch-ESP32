@@ -135,6 +135,44 @@ constexpr bool can_consume_deferred(const DeliveryState& s,
            next.event.observed_ms<=now;
 }
 
+// Explicitly witnessed measurement loss followed by a fresh, confirmed
+// baseline. The unknown event is consumed, not represented as delivery.
+// This pure proposal does not authorize a transport or NVS write.
+inline DeliveryPlan plan_observed_rebaseline(const DeliveryState& s,
+    const MessageContext& gap,const MessageContext& baseline,
+    std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
+    DeliveryPlan plan{DeliveryAction::reconcile,s};
+    if (!delivery_valid(s) || s.kind!=DeliveryKind::text ||
+        s.boot_id!=boot || s.chat_id!=chat || s.pending!=MessageIntent::none ||
+        s.message_id<=0 || !s.acknowledged || s.rate_failures>=3 ||
+        s.attempt==std::numeric_limits<std::uint64_t>::max()) return plan;
+    if (!gap.admitted || !baseline.admitted || gap.delivery_uncertain ||
+        baseline.delivery_uncertain || gap.observation_fresh ||
+        !baseline.observation_fresh || !baseline.publish_nonpresent)
+        return plan;
+    if (gap.event_sequence<=s.acknowledged ||
+        gap.event_sequence-s.acknowledged!=1 ||
+        baseline.event_sequence<=gap.event_sequence ||
+        baseline.event_sequence-gap.event_sequence!=1) return plan;
+    if (gap.current!=MainsState::unknown ||
+        gap.event.change!=SupplyChange::unknown ||
+        gap.event.current!=MainsState::unknown ||
+        gap.event.previous==MainsState::unknown || !gap.event.continuity_lost ||
+        baseline.event.change!=SupplyChange::baseline ||
+        baseline.event.previous!=MainsState::unknown ||
+        baseline.current==MainsState::unknown ||
+        baseline.event.current!=baseline.current ||
+        !baseline.event.continuity_lost ||
+        gap.event.observed_ms>=baseline.event.observed_ms ||
+        baseline.event.observed_ms>now) return plan;
+    plan.next.acknowledged=gap.event_sequence;
+    plan.next.pending_sequence=baseline.event_sequence;
+    plan.next.pending=MessageIntent::edit;
+    ++plan.next.attempt;
+    plan.action=DeliveryAction::persist_then_send;
+    return plan;
+}
+
 enum class DeliveryOutcome { accepted, proven_rejected, uncertain };
 
 // Only a verified reply from the owned attempt can clear pending.

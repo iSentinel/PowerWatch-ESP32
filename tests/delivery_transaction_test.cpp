@@ -40,8 +40,53 @@ void measured_text_guards() {
     assert(plan_delivery(media,c,1,-123).action==A::persist_ack);
 }
 
+void observed_rebaseline() {
+    using A=DeliveryAction;
+    DeliveryState state{};
+    state.initialized=true; state.bot_id=1; state.chat_id=-123; state.boot_id=1;
+    state.acknowledged=1; state.message_id=10; state.attempt=1;
+    MessageContext gap{};
+    gap.admitted=true; gap.event_sequence=2;
+    gap.event={SupplyChange::unknown,MainsState::present,MainsState::unknown,100,true};
+    MessageContext baseline{};
+    baseline.admitted=true; baseline.observation_fresh=true;
+    baseline.publish_nonpresent=true; baseline.event_sequence=3;
+    baseline.event={SupplyChange::baseline,MainsState::unknown,MainsState::present,200,true};
+    baseline.current=MainsState::present;
+    for (auto current : {MainsState::present,MainsState::partial,MainsState::absent}) {
+        baseline.current=current; baseline.event.current=current;
+        auto plan=plan_observed_rebaseline(state,gap,baseline,1,-123,200);
+        assert(plan.action==A::persist_then_send && delivery_valid(plan.next));
+        assert(plan.next.pending==MessageIntent::edit && plan.next.message_id==10);
+        assert(plan.next.acknowledged==2 && plan.next.pending_sequence==3);
+        assert(!settle_delivery(plan.next,2,DeliveryOutcome::accepted,-123,11));
+        assert(settle_delivery(plan.next,2,DeliveryOutcome::accepted,-123,10));
+        assert(plan.next.acknowledged==3 && plan.next.message_id==10);
+    }
+    for (unsigned fault=0;fault<10;++fault) {
+        auto saved=state; auto lost=gap; auto fresh=baseline;
+        switch(fault) {
+        case 0: lost.admitted=false; break;
+        case 1: fresh.event_sequence=4; break;
+        case 2: fresh.event.continuity_lost=false; break;
+        case 3: fresh.event.change=SupplyChange::transition; break;
+        case 4: lost.event.observed_ms=200; break;
+        case 5: saved.kind=DeliveryKind::photo; break;
+        case 6: saved.pending=MessageIntent::edit; saved.pending_sequence=1; break;
+        case 7: saved.message_id=0; break;
+        case 8: fresh.observation_fresh=false; break;
+        case 9: saved.boot_id=2; break;
+        }
+        const auto rejected=plan_observed_rebaseline(saved,lost,fresh,1,-123,200);
+        assert(rejected.action==A::reconcile);
+        assert(rejected.next.acknowledged==saved.acknowledged &&
+               rejected.next.pending==saved.pending && rejected.next.attempt==saved.attempt);
+    }
+}
+
 int main() {
     measured_text_guards();
+    observed_rebaseline();
     using A=DeliveryAction;
     DeliveryState state{};
     MessageContext c{};
