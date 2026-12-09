@@ -195,6 +195,18 @@ def worker_coverage(report, required, minimum):
     }
 
 
+def forbidden_worker_observations(report, forbidden):
+    """Reject observed forbidden workers; silence is not proof of absence."""
+    result = {}
+    for name in sorted(set(forbidden)):
+        item = report["workers"][name]
+        observed = sum(item[key] for key in (
+            "valid_samples", "unavailable_samples", "malformed_samples"))
+        result[name] = {"observed_records": observed,
+                        "sufficient": observed == 0}
+    return result
+
+
 def resource_window(report, minimum_span, maximum_gap):
     """Evaluate optional observed coverage, not physical acceptance."""
     span = report["valid_span_ms"]
@@ -240,6 +252,9 @@ def main():
     parser.add_argument("log", type=Path)
     parser.add_argument("--require-worker", action="append",
                         choices=sorted(WORKER_SIZES), default=[])
+    parser.add_argument("--forbid-worker", action="append",
+                        choices=sorted(WORKER_SIZES), default=[],
+                        help="Reject any observed record for this worker")
     parser.add_argument("--minimum-worker-samples", type=int, default=2,
                         help="Minimum distinct valid timestamps per required worker")
 
@@ -260,6 +275,8 @@ def main():
                         help="Minimum overlap of main and required worker windows")
 
     args = parser.parse_args()
+    if set(args.require_worker) & set(args.forbid_worker):
+        parser.error("required and forbidden workers must be disjoint")
     if args.minimum_shared_span_ms is not None:
         if not 1 <= args.minimum_shared_span_ms <= 999999999999:
             parser.error("minimum shared span outside timestamp range")
@@ -295,6 +312,9 @@ def main():
     coverage = worker_coverage(report["worker_stack"], args.require_worker,
                                args.minimum_worker_samples)
     report["required_worker_coverage"] = coverage
+    forbidden = forbidden_worker_observations(report["worker_stack"],
+                                             args.forbid_worker)
+    report["forbidden_worker_observations"] = forbidden
     report["required_resource_coverage"] = {
         "required_distinct_samples": args.minimum_resource_samples,
         "observed_distinct_samples": report["distinct_timestamps"],
@@ -320,6 +340,7 @@ def main():
         or report["zero_main_stack_samples"]
         or stack_errors(report["worker_stack"])
         or any(not item["sufficient"] for item in coverage.values())
+        or any(not item["sufficient"] for item in forbidden.values())
         or any(not item["sufficient"] for item in worker_windows.values())
         or (shared is not None and not shared["sufficient"])
     ) else 1

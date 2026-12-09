@@ -50,7 +50,9 @@ Example diagnostic evidence profile (not a memory or stability threshold):
 
     python3 tools/review_resource_log.py capture.log --minimum-resource-samples 11 --minimum-resource-span-ms 600000 --maximum-resource-gap-ms 65000
 
-No worker observations are required for this profile. The complete
+Add --forbid-worker shelly --forbid-worker telegram --forbid-worker https
+to reject unexpected worker records. Silence alone does not prove that
+a worker never ran. No worker observations are required for this profile. The complete
 LCD-M01–M10 procedure in hardware-acceptance.md still applies.
 
 ## Separately admitted local hybrid workload
@@ -68,7 +70,8 @@ LCD-M01–M10 procedure in hardware-acceptance.md still applies.
 For a separately planned ten-minute observation of both streams, use the
 Foundation flags plus --require-worker shelly --minimum-worker-samples 11
 --minimum-worker-span-ms 600000 --maximum-worker-gap-ms 65000
---minimum-shared-span-ms 597000. Do not
+--minimum-shared-span-ms 597000, with --forbid-worker telegram
+--forbid-worker https (not --forbid-worker shelly). Do not
 manipulate live mains wiring. Use an admitted isolated fixture.
 
 ## Separately admitted external workloads

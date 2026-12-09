@@ -151,7 +151,8 @@
 - [x] Optional fixed history record, prefix scanner, writer, Linux file QA, VFS adapter, segmentation, SD lifecycle and mount adapter; corrected stacked CI PASS through ea5132b.
 - [x] Default-off MicroSD metadata diagnostic; ordinary boot no longer requires probing a card (target CI PASS, 278e20c).
 - [x] Cardless current-voltage Telegram cycle, create/edit/outage/restore and dedup (host SDK mocks and target CI PASS, 1d42e9b).
-- [ ] Separate Local Hybrid cardless target CI: explicit local opt-in, both history modes and SD disabled, effective Kconfig and positive/negative linked ELF checks, unsigned layout verification. Workflow added; exact target CI pending. No live external services or physical qualification.\n- [ ] Physical core cardless runtime and live notification qualification, including history disabled.
+- [ ] Separate Local Hybrid cardless target CI: explicit local opt-in, both history modes and SD disabled, effective Kconfig and positive/negative linked ELF checks, unsigned layout verification. Workflow added; exact target CI pending. No live external services or physical qualification.\n- [x] Offline resource reviewer explicit forbidden-worker evidence gate: observed valid/unavailable/malformed records fail, incompatible required/forbidden selection rejected. Diagnostic log silence is not proof of absence; physical acceptance remains open.
+- [ ] Physical core cardless runtime and live notification qualification, including history disabled.
 - [ ] Optional V5 report/media delivery with bounded RAM history; final design and memory acceptance.
 - [ ] Optional persistent history runtime, namespace, quotas, MicroSD power-loss and recovery qualification. Not a prerequisite for cardless release.
 

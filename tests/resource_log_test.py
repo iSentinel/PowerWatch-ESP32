@@ -382,6 +382,48 @@ class ResourceLogTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertEqual(json.loads(result.stdout)["zero_main_stack_samples"], 0)
 
+    def test_forbidden_worker_observations(self):
+        good = f"I (1) pw_resources: {SAMPLE}"
+        records = (
+            "I (2) pw_stack: worker=telegram stack_min=1024 configured=12288",
+            "W (2) pw_stack: worker=telegram sample unavailable",
+            "I (2) pw_stack: worker=telegram stack_min=1 configured=8192",
+        )
+        for record in records:
+            with self.subTest(record=record):
+                report = summarize(good + "\n" + record)["worker_stack"]
+                result = TOOL["forbidden_worker_observations"](
+                    report, ["telegram", "telegram", "https"])
+                self.assertEqual(result["telegram"]["observed_records"], 1)
+                self.assertFalse(result["telegram"]["sufficient"])
+                self.assertTrue(result["https"]["sufficient"])
+
+    def test_forbidden_worker_cli(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+
+        tool = pathlib.Path(__file__).resolve().parents[1] / "tools/review_resource_log.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.log"
+            main = f"I (1) pw_resources: {SAMPLE}"
+            shelly = "I (2) pw_stack: worker=shelly stack_min=1024 configured=8192"
+            https = "W (3) pw_stack: worker=https sample unavailable"
+            cmd = [sys.executable, str(tool), str(path), "--forbid-worker", "https",
+                   "--forbid-worker", "telegram"]
+            for lines, expected in (((main, shelly), 0), ((main, shelly, https), 1)):
+                path.write_text("\n".join(lines))
+                result = subprocess.run(cmd, capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected)
+                report = json.loads(result.stdout)
+                self.assertEqual(report["forbidden_worker_observations"]
+                                 ["https"]["sufficient"], expected == 0)
+                self.assertFalse(report["physical_acceptance"])
+            result = subprocess.run(cmd + ["--require-worker", "https"],
+                                    capture_output=True)
+            self.assertEqual(result.returncode, 2)
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)
