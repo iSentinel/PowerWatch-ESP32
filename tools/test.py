@@ -915,6 +915,7 @@ def main():
                 "tests/fixture_boot_nvs_test.cpp", "-pthread", "-o", str(fixture_nvs),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_nvs)], check=True)
+            subprocess.run(["python3", "tests/tls_boot_record_review_test.py"], cwd=ROOT, check=True)
             fixture_plan = pathlib.Path(directory) / "fixture_tls_plan_native"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",

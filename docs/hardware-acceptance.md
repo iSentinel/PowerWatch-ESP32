@@ -675,3 +675,17 @@ and failed readback must open no TCP connection. The simulated commit
 error may still update the mock disk. Trust is checked independently of
 plan content and on live observations. This is not real NVS persistence,
 entropy qualification, secure provisioning or device startup evidence.
+
+After an uncertain boot transaction, the offline reviewer can classify
+an independently acquired observed PWTB record against the separately
+reviewed old and proposed bytes:
+    python3 tools/review_tls_boot_record.py previous.bin proposed.bin observed.bin --previous-sha256 <old_sha256> --proposed-sha256 <new_sha256>
+The old and proposed records must be an exact one-step transition with
+identical trust binding and changed entropy. Output is classification
+only: exact_previous, exact_proposed, invalid_observation or
+unexpected_record. Exit 0 means an exact match, 1 means invalid or
+unexpected observed bytes, 2 means invalid input or reviewed transition.
+Every result requires manual reconciliation. No record is written,
+no retry or boot ID is authorized, and physical durability is not
+established. The operator must acquire reviewed hashes independently,
+not derive them from the potentially modified observed record.
