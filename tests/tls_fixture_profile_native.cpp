@@ -1,4 +1,5 @@
 #include "mbedtls/ssl.h"
+#include "fixture_tls_admission_owner.hpp"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -27,6 +28,36 @@ extern "C" int __wrap_connect(int,const sockaddr*,socklen_t) {
     assert(false && "unexpected socket connection");
     return -1;
 }
+void rejected_admission() {
+    using namespace powerwatch;
+    using namespace powerwatch::management;
+    constexpr TimeAuthority authority{1,1};
+    FixtureApproval plan{};
+    plan.plan[0]=1; plan.root[0]=2; plan.leaf[0]=3; plan.commit[0]=4;
+    plan.board[0]=5; plan.boot[0]=6;
+    plan.port=8443; plan.not_before_ms=1000; plan.expires_ms=61000;
+    FixtureOwnerCheck check{{plan.board,plan.boot,true,true,true,
+        {authority,{1796083200,1000},true}},plan.commit};
+    QualifiedTime clock(authority);
+    assert(clock.observe({authority,1,check.admission.time.local,100,true},
+                         check.admission.time));
+    auto read=[](void* p){return *static_cast<FixtureOwnerCheck*>(p);};
+    for (unsigned fault=0;fault<3;++fault) {
+        FixtureBootAttempt boot;
+        auto proposed=plan;
+        if (fault==0) ++proposed.port;
+        if (fault==1) ++check.running_commit[0];
+        if (fault==2) check.admission.approval_verified=false;
+        FixtureTlsAdmissionOwner owner(boot,plan,clock,read,&check);
+        assert(owner.start(proposed,nullptr,0)==FixtureHandshakeState::denied);
+        assert(!owner.resources() && contexts==2);
+        check.running_commit=plan.commit;
+        check.admission.approval_verified=true;
+        FixtureTlsAdmissionOwner replay(boot,plan,clock,read,&check);
+        assert(replay.start(plan,nullptr,0)==FixtureHandshakeState::denied);
+        assert(!replay.resources() && contexts==2);
+    }
+}
 int main() {
     app_main();
     assert(markers==1 && contexts==0);
@@ -34,5 +65,7 @@ int main() {
     assert(contexts==1 && markers==1);
     assert(pw_tls_fixture_qa_compile_anchor());
     assert(contexts==2 && markers==1);
+    rejected_admission();
     std::puts("Native disarmed TLS QA startup: PASS (no automatic TLS init or socket)");
+    std::puts("Native exclusive TLS admission: PASS (mismatch, commit, revocation, replay)");
 }

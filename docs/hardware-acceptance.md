@@ -542,3 +542,13 @@ authenticate the owner, install trust, parse a plan on device or grant
 network permission. The future exclusive owner must map these fields
 and the externally reviewed digest to FixtureApproval. No actual plan
 or hardware authorization is produced by the synthetic tests.
+
+FixtureTlsAdmissionOwner consumes a caller-owned, single-task boot latch
+before constructing any TLS context. It takes the port and certificate
+pins solely from the immutable plan and checks the independently observed
+running commit and admission evidence throughout the session. A second
+owner sharing the same latch cannot start another session. Native tests
+use synthetic identity/approval evidence; neither the owner nor the latch
+is installed in app_main. The caller must retain exactly one latch for
+the boot, independently verify evidence and prevent concurrent access.
+This does not prevent recreation of a latch or replay after reboot.

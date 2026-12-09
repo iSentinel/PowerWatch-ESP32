@@ -1,4 +1,4 @@
-#include "fixture_tls_loopback.hpp"
+#include "fixture_tls_admission_owner.hpp"
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -21,6 +21,12 @@ struct Live {
     std::uint64_t offset_ms=0;
     bool rollback=false;
     unsigned samples=0;
+    FixtureApproval approval{};
+    static FixtureOwnerCheck check(void* context) {
+        auto& self=*static_cast<Live*>(context);
+        return {{self.approval.board,self.approval.boot,self.enabled,true,true,
+                 now(context)},self.approval.commit};
+    }
     static ResourceProbe probe(void* context) {
         auto& self=*static_cast<Live*>(context);
         ++self.samples;
@@ -61,9 +67,17 @@ int main(int argc,char** argv) {
     QualifiedTime clock(authority);
     const auto now=Live::now(&live);
     assert(clock.observe({authority,1,now.local,100,true},now));
-    FixtureTlsLoopback owner(digest(folder+"/fixture-ca.sha256"),
-        digest(folder+"/server.sha256"),clock,Live::gate,Live::now,&live,Live::probe,&live);
-    auto state=owner.start(static_cast<std::uint16_t>(port),der.data(),der.size());
+    auto& approval=live.approval;
+    approval.plan[0]=1; approval.commit[0]=2;
+    approval.board[0]=3; approval.boot[0]=4;
+    approval.root=digest(folder+"/fixture-ca.sha256");
+    approval.leaf=digest(folder+"/server.sha256");
+    approval.port=static_cast<std::uint16_t>(port);
+    approval.not_before_ms=now.local.monotonic_ms;
+    approval.expires_ms=approval.not_before_ms+60000;
+    FixtureBootAttempt boot;
+    FixtureTlsAdmissionOwner owner(boot,approval,clock,Live::check,&live,Live::probe,&live);
+    auto state=owner.start(approval,der.data(),der.size());
     assert(state==FixtureHandshakeState::pending);
     if(mode=="cancel") live.enabled=false;
     if(mode=="deadline") live.offset_ms=10000;
@@ -75,9 +89,13 @@ int main(int argc,char** argv) {
     }
     assert(state==(mode=="valid"?FixtureHandshakeState::admitted:FixtureHandshakeState::denied));
     assert(owner.step()==FixtureHandshakeState::denied);
-    assert(owner.start(static_cast<std::uint16_t>(port),der.data(),der.size())==FixtureHandshakeState::denied);
+    assert(owner.start(approval,der.data(),der.size())==FixtureHandshakeState::denied);
+    FixtureTlsAdmissionOwner replay(boot,approval,clock,Live::check,&live);
+    assert(replay.start(approval,der.data(),der.size())==FixtureHandshakeState::denied);
+    assert(!replay.resources());
     owner.close();
-    const auto& observations=owner.resources().observations();
+    assert(owner.resources());
+    const auto& observations=owner.resources()->observations();
     const bool handshake_reached=mode=="valid" || mode=="alternate";
     assert(live.samples==(handshake_reached?5U:4U));
     for (std::size_t i=0;i<observations.size();++i) {
