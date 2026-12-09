@@ -782,3 +782,18 @@ gate, not proof of all indirect calls, ROM/bootloader activity, peripheral
 ownership or physical isolation. Generic esp_fill_random is allowed.
 A future diagnostic image needs a separately reviewed profile and
 explicitly different admission rules; do not weaken this baseline.
+
+### Read-only hardware preflight evidence (offline)
+The new reviewer consumes a bounded canonical ASCII JSON record with
+schema 1 and scope TLS_QA_READ_ONLY_PREFLIGHT, exact commit, firmware
+SHA256 and board ID, explicit boolean isolation/recovery/power flags,
+and inactive/active/unknown source state. The exact reviewed SHA256
+and expected identities are independently supplied. A consistent
+record requires every flag true and inactive source. Exit 0 denotes
+record consistency only, 1 an incomplete record, 2 malformed or
+mismatched evidence. No flag is independently authenticated by this
+tool. Do not create a real evidence record from synthetic fixtures.
+The current disarmed firmware has no automatic register observer.
+A separately reviewed read-only diagnostic and verified recovery
+path are required before physical observations can be obtained.
+No flash, ADC/RF activation, NVS write or TLS session is authorized.
