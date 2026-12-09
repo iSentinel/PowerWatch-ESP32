@@ -623,3 +623,15 @@ durability, entropy quality or an anti-rollback floor. A future owner
 must supply those independently, retain exactly one epoch and latch per
 boot, and bind the resulting ID to the signed plan. No NVS access,
 hardware provisioning or physical test is implemented by this stage.
+
+### TLS fixture boot record v1 (offline codec)
+The 84-byte PWTB record uses offsets 0 magic (4), 4 version (1),
+5 reserved zero (3), 8 board (16), 24 owner key SHA256 (32),
+56 trust generation (8), 64 boot sequence (8), 72 entropy (8),
+80 CRC32/ISO-HDLC of bytes 0 through 79 (4). All integers are
+little-endian; this does not change the big-endian Boot ID format.
+Sequence zero requires zero entropy; nonzero sequence requires nonzero
+entropy. Board, key pin and trust generation must be nonzero.
+CRC detects accidental corruption only. Independently authenticated
+trust and an anti-rollback floor are still necessary even for a
+well-formed record. No NVS namespace is created by the codec.
