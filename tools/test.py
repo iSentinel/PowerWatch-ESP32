@@ -895,6 +895,15 @@ def main():
                 "tests/fixture_boot_codec_test.cpp", "-o", str(fixture_codec),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_codec)], check=True)
+            fixture_store = pathlib.Path(directory) / "fixture_boot_store_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Icomponents/network_policy/include", "-Icomponents/local_management/include",
+                "components/local_management/fixture_boot_codec.cpp",
+                "components/local_management/fixture_boot_store.cpp",
+                "tests/fixture_boot_store_test.cpp", "-o", str(fixture_store),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_store)], check=True)
             fixture_plan = pathlib.Path(directory) / "fixture_tls_plan_native"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",

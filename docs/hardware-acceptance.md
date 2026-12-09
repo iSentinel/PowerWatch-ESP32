@@ -635,3 +635,14 @@ entropy. Board, key pin and trust generation must be nonzero.
 CRC detects accidental corruption only. Independently authenticated
 trust and an anti-rollback floor are still necessary even for a
 well-formed record. No NVS namespace is created by the codec.
+
+FixtureBootTransaction drives the codec and epoch through an abstract
+exclusive store. It requires a current verified read, exactly one
+write and commit, and byte-exact readback. Failure before write denies;
+failure at or after the first write is uncertain and requires manual
+reconciliation. No retries, initialization, erase or boot ID on failure.
+Live trust/storage/exclusivity checks surround backend operations.
+The backend must guarantee exclusive access and define commit semantics;
+callbacks must not reenter. Fake-store tests do not prove NVS durability,
+physical anti-rollback or safe power interruption. No SDK storage
+adapter or device caller is installed by this stage.
