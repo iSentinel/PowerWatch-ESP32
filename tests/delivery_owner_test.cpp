@@ -53,8 +53,73 @@ void test_preflight_limit() {
     assert(!failed.preflight_rate_limit(60,0) && failed.locked());
     std::puts("Telegram startup cooldown: PASS (persist, restart, latch, failure)");
 }
+MessageContext measured_event(std::uint64_t seq,MainsState previous,
+                              MainsState current,std::uint64_t at) {
+    MessageContext c{};
+    c.admitted=true; c.observation_fresh=true; c.publish_nonpresent=true;
+    c.current=current; c.event_sequence=seq;
+    c.event={seq==1?SupplyChange::baseline:SupplyChange::transition,
+             previous,current,at,false};
+    return c;
+}
+
+void short_outage(bool expired) {
+    using A=DeliveryAction;
+    auto store=initial();
+    DeliveryOwner<Store> owner(store);
+    assert(owner.load(0));
+    auto c=measured_event(1,MainsState::unknown,MainsState::present,0);
+    auto plan=owner.prepare(c,9,-123,0);
+    assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
+    c=measured_event(2,MainsState::present,MainsState::absent,15000);
+    assert(owner.prepare(c,9,-123,15000).action==A::none && store.writes==2);
+    assert(owner.prepare(c,9,-123,20000).action==A::none && store.writes==2);
+    c=measured_event(3,MainsState::absent,MainsState::present,30000);
+    plan=owner.prepare(c,9,-123,expired?60000:30000);
+    if (!expired) {
+        assert(plan.action==A::none && store.writes==3);
+        DeliveryState consumed{};
+        assert(decode_delivery(store.bytes,consumed));
+        assert(consumed.acknowledged==2 && consumed.message_id==10);
+        assert(consumed.pending==MessageIntent::none && consumed.attempt==1);
+        assert(owner.prepare(c,9,-123,59999).action==A::none);
+        plan=owner.prepare(c,9,-123,60000);
+    }
+    assert(plan.action==A::persist_then_send && plan.next.pending==MessageIntent::create);
+    assert(plan.next.acknowledged==2 && plan.next.pending_sequence==3);
+    assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,11,0},60000));
+    DeliveryState final{};
+    assert(decode_delivery(store.bytes,final) && final.acknowledged==3 &&
+           final.message_id==11 && final.pending==MessageIntent::none);
+}
+
+void short_outage_rejections() {
+    using A=DeliveryAction;
+    for (unsigned fault=0;fault<5;++fault) {
+        auto store=initial();
+        DeliveryOwner<Store> owner(store);
+        assert(owner.load(0));
+        auto c=measured_event(1,MainsState::unknown,MainsState::present,0);
+        auto plan=owner.prepare(c,9,-123,0);
+        assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
+        c=measured_event(2,MainsState::present,MainsState::absent,15000);
+        if (fault!=0) assert(owner.prepare(c,9,-123,15000).action==A::none);
+        auto next=measured_event(3,MainsState::absent,MainsState::present,30000);
+        if (fault==1) next.event.continuity_lost=true;
+        if (fault==2) next.event_sequence=4;
+        if (fault==3) { next=c; next.event.observed_ms=16000; }
+        if (fault==4) store.writable=false;
+        assert(owner.prepare(next,9,-123,30000).action==A::reconcile);
+        assert(owner.locked());
+        DeliveryState saved{};
+        assert(decode_delivery(store.bytes,saved) && saved.acknowledged==1 &&
+               saved.message_id==10 && saved.pending==MessageIntent::none);
+    }
+}
+
 int main() {
     test_preflight_limit();
+    short_outage(false); short_outage(true); short_outage_rejections();
     using A=DeliveryAction;
     MessageContext c{};
     c.admitted=true; c.observation_fresh=true;

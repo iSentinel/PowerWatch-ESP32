@@ -47,15 +47,29 @@ public:
 
     DeliveryPlan prepare(MessageContext context,std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
         if (!loaded_ || locked_ || active_ || !advance(now)) return {DeliveryAction::reconcile,state_};
-        auto plan=plan_delivery(state_,context,boot,chat);
-        if (plan.action==DeliveryAction::reconcile) {
+        if (conflicting_deferred(context)) {
             fail();
-            return plan;
+            return {DeliveryAction::reconcile,state_};
+        }
+        auto effective=state_;
+        const bool superseded=state_.boot_id==boot && state_.chat_id==chat &&
+            can_consume_deferred(state_,deferred_,context,now);
+        if (superseded) effective.acknowledged=deferred_.event_sequence;
+        auto plan=plan_delivery(effective,context,boot,chat);
+        if (plan.action==DeliveryAction::reconcile ||
+            (superseded && plan.action!=DeliveryAction::persist_then_send)) {
+            fail();
+            return {DeliveryAction::reconcile,state_};
         }
         if (plan.action==DeliveryAction::none) return plan;
-        if (plan.action==DeliveryAction::persist_then_send && now<due_)
+        if (plan.action==DeliveryAction::persist_then_send && now<due_) {
+            if (superseded && !persist(effective))
+                return {DeliveryAction::reconcile,state_};
+            remember_deferred(context,now);
             return {DeliveryAction::none,state_};
+        }
         if (!persist(plan.next)) return {DeliveryAction::reconcile,state_};
+        deferred_={};
         active_=plan.action==DeliveryAction::persist_then_send;
         return plan;
     }
@@ -86,6 +100,25 @@ public:
     bool locked() const { return locked_; }
 
 private:
+    bool conflicting_deferred(const MessageContext& c) const {
+        return deferred_.admitted && c.admitted &&
+            deferred_.event_sequence==c.event_sequence &&
+            (deferred_.event.observed_ms!=c.event.observed_ms ||
+             deferred_.event.previous!=c.event.previous ||
+             deferred_.current!=c.current ||
+             deferred_.event.current!=c.event.current ||
+             deferred_.event.change!=c.event.change ||
+             c.event.continuity_lost);
+    }
+    void remember_deferred(const MessageContext& c,std::uint64_t now) {
+        if (state_.kind==DeliveryKind::text && state_.message_id>0 &&
+            c.publish_nonpresent && c.admitted && c.observation_fresh &&
+            !c.delivery_uncertain && !c.event.continuity_lost &&
+            c.event.change==SupplyChange::transition &&
+            c.event.observed_ms<=now && c.event.current==c.current &&
+            c.event_sequence>state_.acknowledged &&
+            c.event_sequence-state_.acknowledged==1) deferred_=c;
+    }
     bool advance(std::uint64_t now) {
         if (now<last_) return fail();
         last_=now;
@@ -107,6 +140,7 @@ private:
     }
     Store& store_;
     DeliveryState state_{};
+    MessageContext deferred_{};
     std::uint64_t last_=0, due_=0;
     bool loaded_=false, locked_=false, active_=false;
 };

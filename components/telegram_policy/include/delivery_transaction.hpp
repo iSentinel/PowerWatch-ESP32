@@ -84,6 +84,34 @@ inline DeliveryPlan plan_delivery(const DeliveryState& s, MessageContext context
     return plan;
 }
 
+// Consume an observed, superseded text transition, not a Telegram receipt.
+// A gap without both consecutive observed transitions is never eligible.
+constexpr bool can_consume_deferred(const DeliveryState& s,
+                                    const MessageContext& old,
+                                    const MessageContext& next,
+                                    std::uint64_t now) {
+    if (!delivery_valid(s) || s.kind!=DeliveryKind::text ||
+        s.pending!=MessageIntent::none || s.message_id<=0 ||
+        !old.admitted || !next.admitted || !old.publish_nonpresent ||
+        !next.publish_nonpresent || !old.observation_fresh ||
+        !next.observation_fresh || old.delivery_uncertain ||
+        next.delivery_uncertain || old.event.continuity_lost ||
+        next.event.continuity_lost) return false;
+    if (old.event_sequence<=s.acknowledged ||
+        old.event_sequence-s.acknowledged!=1 ||
+        next.event_sequence<=old.event_sequence ||
+        next.event_sequence-old.event_sequence!=1) return false;
+    if (old.event.change!=SupplyChange::transition ||
+        next.event.change!=SupplyChange::transition ||
+        old.event.current!=old.current || next.event.current!=next.current ||
+        old.event.previous==MainsState::unknown || old.event.previous==old.current ||
+        next.event.previous!=old.current || next.current==old.current ||
+        old.current==MainsState::unknown || next.current==MainsState::unknown)
+        return false;
+    return old.event.observed_ms<next.event.observed_ms &&
+           next.event.observed_ms<=now;
+}
+
 enum class DeliveryOutcome { accepted, proven_rejected, uncertain };
 
 // Only a verified reply from the owned attempt can clear pending.
