@@ -1,5 +1,6 @@
 #include "fixture_tls_admission_owner.hpp"
-#include "fixture_tls_signature.hpp"
+#include "fixture_tls_trust.hpp"
+#include "fixture_boot_nvs_loopback.hpp"
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -23,9 +24,11 @@ struct Live {
     bool rollback=false;
     unsigned samples=0;
     FixtureApproval approval{};
+    FixtureTlsTrust* trust=nullptr;
+    FixtureTrustObservation identity{};
     static FixtureOwnerCheck check(void* context) {
         auto& self=*static_cast<Live*>(context);
-        return {{self.approval.board,self.approval.boot,self.enabled && self.authenticated,true,true,
+        return {{self.approval.board,self.approval.boot,self.enabled && self.authenticated && self.trust && self.trust->check(self.identity),true,true,
                  now(context)},self.approval.commit};
     }
     static ResourceProbe probe(void* context) {
@@ -78,32 +81,55 @@ int main(int argc,char** argv) {
         trusted_key[i]=static_cast<unsigned char>(std::stoul(key_hex.substr(i*2,2),nullptr,16));
     const auto signature=read(std::string(argv[2])+".sig");
     const auto key=read(folder+"/approval.der");
-    const bool parsed=authenticate_fixture_tls_plan(bytes,reviewed,signature.data(),
-        signature.size(),key.data(),key.size(),trusted_key,approval);
+    FixtureTrustBinding expected{};
+    expected.board.fill(0x12); expected.owner_key=trusted_key; expected.generation=7;
+    auto stored=expected;
+    stored.owner_key=digest(folder+"/approval.sha256");
+    FixtureTrustObservation identity{stored,stored.board,true,true,true};
+    FixtureTlsTrust trust(expected);
+    const bool parsed=trust.authenticate(identity,bytes,reviewed,signature.data(),
+        signature.size(),key.data(),key.size(),approval);
     if (mode=="tampered" || mode=="bad-signature" || mode=="bad-key-pin") {
         assert(!parsed && approval==FixtureApproval{});
         std::puts("Native invalid approval denied before owner creation: PASS");
         return 0;
     }
     assert(parsed);
-    assert(mode=="valid" || mode=="alternate" || mode=="cancel" || mode=="deadline" || mode=="rollback");
+    FixtureBootEpoch::BootId boot_id{};
+    const auto epoch=test::advance_boot(expected,trust,identity,mode,boot_id);
+    if (mode=="boot-commit" || mode=="boot-readback") {
+        assert(epoch==FixtureStoreResult::uncertain && boot_id==FixtureBootEpoch::BootId{});
+        std::puts("Native uncertain boot denied before owner creation: PASS");
+        return 0;
+    }
+    assert(epoch==FixtureStoreResult::confirmed);
+    assert(mode=="valid" || mode=="alternate" || mode=="cancel" || mode=="deadline" ||
+           mode=="rollback" || mode=="prior-boot");
     std::ifstream file(folder+"/fixture-ca.der",std::ios::binary);
     std::vector<unsigned char> der((std::istreambuf_iterator<char>(file)),{});
     assert(!der.empty());
     Live live;
     live.authenticated=parsed;
+    live.trust=&trust;
+    live.identity=identity;
     QualifiedTime clock(authority);
     const auto now=Live::now(&live);
     assert(clock.observe({authority,1,now.local,100,true},now));
     // Independently generated synthetic running identities and cert pins.
     live.approval.commit.fill(0x56);
     live.approval.board.fill(0x12);
-    live.approval.boot.fill(0x34);
+    live.approval.boot=boot_id;
     assert(approval.root==digest(folder+"/fixture-ca.sha256"));
     assert(approval.leaf==digest(folder+"/server.sha256"));
     FixtureBootAttempt boot;
     FixtureTlsAdmissionOwner owner(boot,approval,clock,Live::check,&live,Live::probe,&live);
     auto state=owner.start(approval,der.data(),der.size());
+    if (mode=="prior-boot") {
+        assert(approval.boot!=boot_id && state==FixtureHandshakeState::denied);
+        assert(!owner.resources());
+        std::puts("Native signed prior boot denied before TLS context: PASS");
+        return 0;
+    }
     assert(state==FixtureHandshakeState::pending);
     if(mode=="cancel") live.enabled=false;
     if(mode=="deadline") live.offset_ms=10000;

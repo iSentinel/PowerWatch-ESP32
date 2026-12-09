@@ -666,3 +666,12 @@ uncertain. SDK mock integration exercises 11 I/O faults and six
 live-evidence revocation boundaries, exact receipt and stale floor.
 The adapter lock is retained until destruction. Actual flash durability,
 rollback resistance and power-loss behavior still require hardware QA.
+
+The native signed-plan fixture now links the real boot transaction and
+NVS adapter to an isolated SDK mock. Its reviewed initial sequence 1
+advances to sequence 2; the confirmed boot ID supplies the live owner
+identity. A correctly signed plan for sequence 1, an uncertain commit,
+and failed readback must open no TCP connection. The simulated commit
+error may still update the mock disk. Trust is checked independently of
+plan content and on live observations. This is not real NVS persistence,
+entropy qualification, secure provisioning or device startup evidence.

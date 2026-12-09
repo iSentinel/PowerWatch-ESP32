@@ -172,10 +172,11 @@ def ntp_cmac_probe(source, build, work):
 
 
 
-def loopback_plan(certs, port):
+def loopback_plan(certs, port, prior=False):
     """Synthetic host-only plan bound to ephemeral port and real DER pins."""
     plan = {"schema": 1, "scope": "ONE_BOOT_LOOPBACK_TLS_HANDSHAKE_ONLY",
-            "board": "12"*16, "boot": "34"*16, "commit": "56"*20,
+            "board": "12"*16, "boot": ("0000000000000001"+"34"*8 if prior else
+                                      "0000000000000002"+"78"*8), "commit": "56"*20,
             "root": (certs / "fixture-ca.sha256").read_bytes().hex(),
             "leaf": (certs / "server.sha256").read_bytes().hex(),
             "port": port, "not_before_ms": 1000, "expires_ms": 61000}
@@ -194,12 +195,13 @@ def loopback_plan(certs, port):
 
 def rejected_loopback_approval(exe, certs, pin):
     """Verify each invalid approval fails before reaching the TCP listener."""
-    for mode in ("tampered", "bad-signature", "bad-key-pin"):
+    for mode in ("tampered", "bad-signature", "bad-key-pin",
+                 "prior-boot", "boot-commit", "boot-readback"):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
             listener.bind(("127.0.0.1", 0))
             listener.listen(1)
             listener.setblocking(False)
-            path, reviewed = loopback_plan(certs, listener.getsockname()[1])
+            path, reviewed = loopback_plan(certs, listener.getsockname()[1], mode=="prior-boot")
             supplied_pin = pin
             if mode == "tampered":
                 path.write_bytes(path.read_bytes().replace(b'"schema":1', b'"schema":2'))
@@ -207,12 +209,16 @@ def rejected_loopback_approval(exe, certs, pin):
                 sig = pathlib.Path(str(path)+".sig")
                 data = sig.read_bytes()
                 sig.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
-            else:
+            elif mode == "bad-key-pin":
                 supplied_pin = "0"*64
             result = subprocess.run([str(exe), str(certs), str(path), mode,
                                      reviewed, supplied_pin], cwd=ROOT,
                                     check=True, capture_output=True, timeout=5)
-            assert b"Native invalid approval denied before owner creation: PASS" in result.stdout
+            marker = (b"Native signed prior boot denied before TLS context: PASS" if mode == "prior-boot"
+                      else b"Native uncertain boot denied before owner creation: PASS"
+                      if mode in ("boot-commit", "boot-readback")
+                      else b"Native invalid approval denied before owner creation: PASS")
+            assert marker in result.stdout
             try:
                 peer, _ = listener.accept()
             except BlockingIOError:
@@ -266,9 +272,12 @@ def loopback_probe(source, build, work, certs):
     run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
          "-UNDEBUG", f"-I{source / 'include'}",
          "-Icomponents/network_policy/include", "-Icomponents/local_management/include",
-         "-Icomponents/ota_reliability/include",
+         "-Icomponents/ota_reliability/include", "-Itests/mock_sdk",
          *[f"components/local_management/fixture_tls_{name}.cpp"
-           for name in ("pin", "handshake", "context", "bio", "socket", "loopback", "plan", "signature")],
+           for name in ("pin", "handshake", "context", "bio", "socket", "loopback", "plan", "signature", "trust")],
+         *[f"components/local_management/fixture_boot_{name}.cpp"
+           for name in ("codec", "store", "nvs")],
+         "tests/fixture_boot_nvs_loopback.cpp",
          "tests/fixture_tls_loopback_native.cpp",
          *[build / "library" / f"lib{name}.a"
            for name in ("mbedtls", "mbedx509", "mbedcrypto")],
@@ -278,6 +287,7 @@ def loopback_probe(source, build, work, certs):
     run(["openssl", "pkey", "-in", certs / "approval.pem", "-pubout",
          "-outform", "DER", "-out", certs / "approval.der"])
     pin = hashlib.sha256((certs / "approval.der").read_bytes()).hexdigest()
+    (certs / "approval.sha256").write_bytes(bytes.fromhex(pin))
     rejected_loopback_approval(exe, certs, pin)
     capture = work / "loopback-session.log"
     with capture.open("w", encoding="ascii") as stream:
