@@ -69,12 +69,17 @@ void normal() {
     assert(chain.step(driver,changed,60001,true)==ChainResult::delivered);
     assert(driver.calls==2);
     assert(chain.step(driver,sample(60002,2,MainsState::absent,MainsState::present),
-                      60002,true)==ChainResult::acknowledged);
+                      60002,true)==ChainResult::idle); // Existing cooldown.
+    assert(driver.calls==2 && store.state().acknowledged==1);
     driver.now=120001;
-    driver.body=R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123}}})";
-    assert(chain.step(driver,sample(120001,3,MainsState::present,MainsState::absent),
+    assert(chain.step(driver,sample(120001,2,MainsState::absent,MainsState::present),
                       120001,true)==ChainResult::delivered);
-    assert(driver.calls==3 && store.state().message_id==11);
+    assert(driver.calls==3 && store.state().acknowledged==2 && store.state().message_id==10);
+    driver.now=180001;
+    driver.body=R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123}}})";
+    assert(chain.step(driver,sample(180001,3,MainsState::present,MainsState::absent),
+                      180001,true)==ChainResult::delivered);
+    assert(driver.calls==4 && store.state().message_id==11);
 }
 void faults() {
     for (unsigned fault=0;fault<3;++fault) {

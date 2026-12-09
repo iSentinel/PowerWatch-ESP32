@@ -53,7 +53,12 @@ inline DeliveryPlan plan_delivery(const DeliveryState& s, MessageContext context
         return plan;
     }
     if (context.event_sequence == 0) return plan;
-    if (context.current != MainsState::present && context.observation_fresh &&
+    // The media path retains acknowledgement-only nonpresent events.
+    if (s.kind == DeliveryKind::photo && context.publish_nonpresent) {
+        plan.action=DeliveryAction::reconcile;
+        return plan;
+    }
+    if (!context.publish_nonpresent && context.current != MainsState::present && context.observation_fresh &&
         context.event_sequence > s.acknowledged &&
         context.event.current == context.current &&
         (context.event.change == SupplyChange::baseline ||

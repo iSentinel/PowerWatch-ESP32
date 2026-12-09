@@ -172,6 +172,16 @@ void delivery_measured_outage_rotation() {
     assert(plan.action==DeliveryAction::persist_ack);
     record=plan.next;
     assert(record.acknowledged==2 && record.message_id==10 && record.pending==I::none);
+    auto text_record=record;
+    text_record.acknowledged=1;
+    auto text=voltage_projection(meter,m,m.snapshot.published_ms,true,true);
+    auto edit=plan_delivery(text_record,text.context,1,-123);
+    assert(edit.action==DeliveryAction::persist_then_send);
+    assert(edit.next.pending==I::edit && edit.next.message_id==10);
+    assert(edit.next.pending_sequence==2);
+    assert(!settle_delivery(edit.next,edit.next.attempt,DeliveryOutcome::accepted,-123,11));
+    assert(settle_delivery(edit.next,edit.next.attempt,DeliveryOutcome::accepted,-123,10));
+    assert(edit.next.acknowledged==2);
     f.sample(230,230,230); f.sample(230,230,230);
     m=f.sample(230,230,230);
     projection=voltage_projection(meter,m,m.snapshot.published_ms,true);

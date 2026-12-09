@@ -48,7 +48,7 @@ public:
         if (!configured_) return ChainResult::idle;
         if (now<last_) return lock();
         last_=now;
-        const auto projection=voltage_projection(meter_,sample,now,admitted);
+        const auto projection=voltage_projection(meter_,sample,now,admitted,true);
         if (!projection.context.admitted) return ChainResult::idle;
         if (projection.size && projection.context.event_sequence==sent_sequence_ &&
             projection.view()==std::string_view(sent_.data(),sent_size_))

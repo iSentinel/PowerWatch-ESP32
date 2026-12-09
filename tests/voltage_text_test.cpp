@@ -34,6 +34,9 @@ int main() {
     v=voltage_projection(ip,m,100,true);
     assert(v.view().empty() && v.context.observation_fresh &&
            v.context.current==MainsState::partial);
+    auto partial=voltage_projection(ip,m,100,true,true);
+    assert(partial.view().find("Частково немає світла")==0);
+    assert(partial.view().find("L1: 0.0 В\nL2: 228.7 В")!=partial.view().npos);
     m.snapshot.observation.phases[1]={0,true};
     m.snapshot.observation.phases[2]={0,true};
     m.snapshot.state=MainsState::absent;
@@ -41,6 +44,11 @@ int main() {
                            MainsState::absent,100,false},3};
     v=voltage_projection(ip,m,100,true);
     assert(v.view().empty() && v.context.current==MainsState::absent);
+    auto outage=voltage_projection(ip,m,100,true,true);
+    assert(outage.view()=="Світла немає\nНапруга\nL1: 0.0 В\nL2: 0.0 В\nL3: 0.0 В");
+    assert(outage.context.publish_nonpresent);
+    assert(voltage_projection(ip,m,4101,true,true).view().empty());
+    assert(voltage_projection(ip,m,100,false,true).view().empty());
     m.snapshot.observation.phases[0]={401,true};
     assert(!voltage_projection(ip,m,100,true).context.admitted);
     m.snapshot.observation.phases[0]={std::numeric_limits<float>::quiet_NaN(),true};

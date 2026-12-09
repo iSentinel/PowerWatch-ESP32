@@ -13,6 +13,7 @@ struct MessageContext {
     std::uint64_t previous_sequence = 0;
     std::uint64_t event_sequence = 0;
     SupplyEvent event{};
+    bool publish_nonpresent = false; // Explicit text status, not media.
 };
 
 // Pure planning only. Caller must persist acknowledgement and sequence;
@@ -20,7 +21,10 @@ struct MessageContext {
 constexpr MessageIntent message_intent(const MessageContext& c) {
     if (!c.admitted) return MessageIntent::none;
     if (c.delivery_uncertain) return MessageIntent::reconcile;
-    if (!c.observation_fresh || c.current != MainsState::present)
+    if (!c.observation_fresh ||
+        (c.current != MainsState::present &&
+         (!c.publish_nonpresent || (c.current != MainsState::partial &&
+                                    c.current != MainsState::absent))))
         return MessageIntent::none;
     if (c.event_sequence < c.previous_sequence) return MessageIntent::reconcile;
     if (c.event_sequence == c.previous_sequence)
@@ -35,6 +39,11 @@ constexpr MessageIntent message_intent(const MessageContext& c) {
             return MessageIntent::reconcile;
         return c.identity_known ? MessageIntent::edit : MessageIntent::create;
     case SupplyChange::transition:
+        if (c.current != MainsState::present) {
+            if (c.event.previous == MainsState::unknown ||
+                c.event.previous == c.current) return MessageIntent::reconcile;
+            return c.identity_known ? MessageIntent::edit : MessageIntent::reconcile;
+        }
         if (c.event.previous == MainsState::absent)
             return MessageIntent::create;
         if (c.event.previous == MainsState::partial)
