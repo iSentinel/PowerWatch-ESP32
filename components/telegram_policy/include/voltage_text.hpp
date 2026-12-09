@@ -13,6 +13,28 @@ struct VoltageProjection {
     std::string_view view() const { return {text.data(),size}; }
 };
 
+enum class MeterNotice { none, unreachable, suspected_outage };
+
+// The caller must derive the notice from qualified, fresh paired evidence.
+// Never invent voltage or a measured supply event for a diagnostic edit.
+inline VoltageProjection meter_notice_projection(MeterNotice notice) {
+    VoltageProjection out{};
+    std::string_view text;
+    switch (notice) {
+    case MeterNotice::unreachable:
+        text="Лічильник недоступний\nДостовірних даних про напругу немає";
+        break;
+    case MeterNotice::suspected_outage:
+        text="Ймовірно, світла немає\nЛічильник недоступний";
+        break;
+    default: return out;
+    }
+    if (text.size()>=out.text.size()) return out;
+    for (std::size_t i=0;i<text.size();++i) out.text[i]=text[i];
+    out.size=text.size();
+    return out;
+}
+
 // Only current, bound measured evidence is eligible for a voltage post.
 // The latest event is metadata; it is not a durable event queue.
 inline VoltageProjection voltage_projection(const IPv4& configured,

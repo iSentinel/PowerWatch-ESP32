@@ -43,13 +43,18 @@ public:
 
     template<class Driver>
     ChainResult step(Driver& driver,BoundMeasurement sample,
-                     std::uint64_t now,bool admitted) {
+                     std::uint64_t now,bool admitted,MeterNotice notice=MeterNotice::none) {
         if (locked_ || owner_.locked()) return ChainResult::locked;
         if (!configured_) return ChainResult::idle;
         if (now<last_) return lock();
         last_=now;
         const auto projection=voltage_projection(meter_,sample,now,admitted,true);
-        if (!projection.context.admitted) return ChainResult::idle;
+        if (!projection.context.admitted) {
+            if (!admitted || sample.target!=meter_ || sample.snapshot.locked ||
+                fresh_measurement(sample.snapshot,now,true).observation.received)
+                return ChainResult::idle;
+            return diagnostic(driver,notice,now);
+        }
         if (projection.size && projection.context.event_sequence==sent_sequence_ &&
             projection.view()==std::string_view(sent_.data(),sent_size_))
             return ChainResult::idle;
@@ -66,6 +71,18 @@ public:
 
 private:
     ChainResult lock() { locked_=true; return ChainResult::locked; }
+
+    template<class Driver>
+    ChainResult diagnostic(Driver& driver,MeterNotice notice,std::uint64_t now) {
+        const auto projection=meter_notice_projection(notice);
+        if (!projection.size || (sent_sequence_==0 &&
+            projection.view()==std::string_view(sent_.data(),sent_size_)))
+            return ChainResult::idle;
+        const auto plan=owner_.prepare_diagnostic(boot_,chat_,now);
+        if (plan.action==DeliveryAction::reconcile) return lock();
+        if (plan.action!=DeliveryAction::persist_then_send) return ChainResult::idle;
+        return transmit(driver,plan.next,projection);
+    }
 
     template<class Driver>
     ChainResult transmit(Driver& driver,const DeliveryState& pending,

@@ -84,6 +84,29 @@ inline DeliveryPlan plan_delivery(const DeliveryState& s, MessageContext context
     return plan;
 }
 
+// Diagnostic edit is not a measured power event. Preserve the acknowledged
+// sequence and bind the operation to the existing text message only.
+inline DeliveryPlan plan_diagnostic_edit(const DeliveryState& s,
+                                         std::uint64_t boot,std::int64_t chat) {
+    DeliveryPlan plan{DeliveryAction::none,s};
+    if (!delivery_valid(s) || s.boot_id!=boot || s.chat_id!=chat ||
+        s.kind!=DeliveryKind::text || s.pending!=MessageIntent::none ||
+        s.rate_failures>=3) {
+        plan.action=DeliveryAction::reconcile;
+        return plan;
+    }
+    if (!s.message_id || !s.acknowledged) return plan;
+    if (s.attempt==std::numeric_limits<std::uint64_t>::max()) {
+        plan.action=DeliveryAction::reconcile;
+        return plan;
+    }
+    plan.next.pending=MessageIntent::edit;
+    plan.next.pending_sequence=s.acknowledged;
+    ++plan.next.attempt;
+    plan.action=DeliveryAction::persist_then_send;
+    return plan;
+}
+
 // Consume an observed, superseded text transition, not a Telegram receipt.
 // A gap without both consecutive observed transitions is never eligible.
 constexpr bool can_consume_deferred(const DeliveryState& s,

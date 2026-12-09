@@ -1,3 +1,4 @@
+#include "telegram_availability.hpp"
 #include "hybrid_display.hpp"
 #include "voltage_text.hpp"
 #include "delivery_transaction.hpp"
@@ -193,6 +194,27 @@ void delivery_measured_outage_rotation() {
     assert(settle_delivery(record,record.attempt,DeliveryOutcome::accepted,-123,11));
     assert(record.message_id==11 && record.acknowledged==3);
 }
+void notice_projection() {
+    BoundMeasurement missing{meter,{}};
+    PairedPingSnapshot pair{meter,router,PingState::unreachable,
+                            PingState::reachable,100,false};
+    auto notice=telegram_availability(config,missing,pair,100,true);
+    assert(notice==MeterNotice::suspected_outage);
+    auto text=meter_notice_projection(notice);
+    assert(text.view().find("Ймовірно, світла немає")==0);
+    assert(!text.context.admitted && text.view().find("0.0")==text.view().npos);
+    auto unverified=config; unverified.direct_mains_verified=false;
+    notice=telegram_availability(unverified,missing,pair,100,true);
+    assert(notice==MeterNotice::unreachable);
+    text=meter_notice_projection(notice);
+    assert(text.view().find("Лічильник недоступний")==0);
+    assert(text.view().find("0.0")==text.view().npos);
+    assert(telegram_availability(config,missing,pair,3101,true)==MeterNotice::none);
+    assert(telegram_availability(config,missing,pair,100,false)==MeterNotice::none);
+    pair.reference=meter;
+    assert(telegram_availability(config,missing,pair,100,true)==MeterNotice::none);
+}
+
 void inferred_outage() {
     PairedPing ping(meter,router);
     for (auto t:{1ULL,21001ULL,42001ULL}) {
@@ -226,6 +248,6 @@ void inferred_outage() {
 }
 int main() {
     measured_cycle(); lost_continuity(); inferred_outage(); stale_rpc_and_fresh_ping();
-    delivery_continuity_gap(); delivery_measured_outage_rotation();
+    delivery_continuity_gap(); delivery_measured_outage_rotation(); notice_projection();
     std::puts("Cardless local integration: PASS (phase loss, outage, restore, edits, Wi-Fi gap, inference)");
 }

@@ -74,6 +74,25 @@ public:
         return plan;
     }
 
+    DeliveryPlan prepare_diagnostic(std::uint64_t boot,std::int64_t chat,
+                                    std::uint64_t now) {
+        if (!loaded_ || locked_ || active_ || !advance(now)) {
+            fail();
+            return {DeliveryAction::reconcile,state_};
+        }
+        const auto plan=plan_diagnostic_edit(state_,boot,chat);
+        if (plan.action==DeliveryAction::reconcile) {
+            fail();
+            return plan;
+        }
+        // Do not displace an already observed, deferred power transition.
+        if (plan.action==DeliveryAction::none || now<due_ || deferred_.admitted)
+            return {DeliveryAction::none,state_};
+        if (!persist(plan.next)) return {DeliveryAction::reconcile,state_};
+        active_=true;
+        return plan;
+    }
+
     // A verified 429 is settled together with its durable cooldown.
     bool accept(std::uint64_t attempt,const BotReply& reply,std::uint64_t now) {
         if (!loaded_ || locked_ || !active_ || !advance(now)) return false;

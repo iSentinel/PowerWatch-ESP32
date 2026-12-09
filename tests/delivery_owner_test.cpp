@@ -117,8 +117,40 @@ void short_outage_rejections() {
     }
 }
 
+void diagnostic_edit() {
+    using A=DeliveryAction;
+    for (unsigned fault=0;fault<4;++fault) {
+        auto store=initial();
+        DeliveryOwner<Store> owner(store);
+        assert(owner.load(0));
+        assert(owner.prepare_diagnostic(9,-123,0).action==A::none && !store.writes);
+        auto c=measured_event(1,MainsState::unknown,MainsState::present,0);
+        auto plan=owner.prepare(c,9,-123,0);
+        assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
+        assert(owner.prepare_diagnostic(9,-123,59999).action==A::none);
+        if (fault==1) store.writable=false;
+        plan=owner.prepare_diagnostic(9,fault==2?-124:-123,60000);
+        if (fault==1 || fault==2) {
+            assert(plan.action==A::reconcile && owner.locked());
+            continue;
+        }
+        assert(plan.action==A::persist_then_send && plan.next.pending==MessageIntent::edit);
+        assert(plan.next.message_id==10 && plan.next.pending_sequence==1);
+        auto reboot=store;
+        DeliveryOwner<Store> recovery(reboot);
+        assert(!recovery.load(0));
+        assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,fault==3?11:10,0},
+                            60000)==(fault==0));
+        DeliveryState saved{};
+        assert(decode_delivery(store.bytes,saved) && saved.acknowledged==1 &&
+               saved.message_id==10);
+        assert(saved.pending==(fault==0?MessageIntent::none:MessageIntent::edit));
+    }
+}
+
 int main() {
     test_preflight_limit();
+    diagnostic_edit();
     short_outage(false); short_outage(true); short_outage_rejections();
     using A=DeliveryAction;
     MessageContext c{};

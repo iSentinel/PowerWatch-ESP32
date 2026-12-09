@@ -34,13 +34,14 @@ public:
     }
     bool transport_cleanup_ok() const { return cleanup_ok_; }
     ChainResult step(BoundMeasurement sample,
-                     LiveBotGate gate,void* context,const std::atomic_bool& cancel) {
+                     LiveBotGate gate,void* context,const std::atomic_bool& cancel,
+                     MeterNotice notice=MeterNotice::none) {
         if (failed_) return ChainResult::locked;
         if (!prepared_) return ChainResult::idle;
         const std::string_view token{token_.data(),token_size_};
         BotPostDriver driver(token,gate,context,cancel);
         if (verified_) {
-            const auto result=chain_.step(driver,sample,driver.now_ms(),driver.admitted());
+            const auto result=chain_.step(driver,sample,driver.now_ms(),driver.admitted(),notice);
             cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
             return result;
         }
