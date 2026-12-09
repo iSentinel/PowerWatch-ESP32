@@ -92,7 +92,18 @@ points, absence of the specified history/SD symbols and unsigned image
 layout. It is compile-only and does not publish an additional artifact,
 activate external services, or prove physical operation. The existing
 all-options diagnostic build is not a cardless acceptance substitute.
-The first exact-head result remains pending.
+First exact-head result: 9bd36a5ba9bae4446899e877969c007a1609b563,
+CI run 48353472603, cardless-local-compile job 148480119078: PASS
+(all six jobs passed). The linked local startup functions were present;
+the specified history and SD paths were absent. CI recorded:
+- Cardless local app SHA256: 66d92ff7c55ca07a86f5aef157d894881f6b72dc7d6135ec46b471ee5d4bef38
+- Effective sdkconfig SHA256: b118597d6d9245ddc20fef76c8ce584d8f8d7b4ddb177f657adab97299149aee
+
+These are CI log observations, not an independently recovered cardless
+image. Only the separate default Foundation artifact 16307529372 was
+independently downloaded and verified (six manifest files, layout and
+source identity). Do not substitute it for a provisioned cardless local
+build. Both profiles remain unsigned and physical acceptance is NOT RUN.
 
 ### Cardless measurement continuity: clock fault
 A regressing monotonic clock during measurement begin/finish now locks
