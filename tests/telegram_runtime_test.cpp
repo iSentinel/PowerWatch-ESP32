@@ -326,6 +326,9 @@ unsigned worker_starts=0,worker_ticks=0;
 bool worker_create=true,worker_deleted=false,worker_qualified=false;
 bool worker_network=false,worker_clock=false,worker_bound=false;
 bool worker_cleanup_fault=false;
+bool worker_gap_mode=false,worker_gap_missed=false;
+unsigned worker_measurement_stage=0;
+std::uint64_t worker_initial_ms=0;
 std::unique_ptr<OutboundArbiter::Lease> external_lease;
 bool qualified_gate() { return worker_qualified; }
 
@@ -338,9 +341,38 @@ void worker_wait(unsigned tick) {
     if (tick==4) worker_bound=true;
 }
 
+void worker_gap_tick(unsigned tick) {
+    assert(profile_reads==1 && !pair_reads);
+    if (tick==9) {
+        assert(calls==3 && commits==2 && state().acknowledged==1);
+        worker_initial_ms=static_cast<std::uint64_t>(clock_us/1000);
+        worker_network=false;
+        worker_measurement_stage=1;
+        clock_us=9750000;
+    } else if (tick==10) {
+        assert(calls==3 && commits==2 && state().acknowledged==1);
+        worker_network=true;
+        if (worker_gap_missed) {
+            external_lease=std::make_unique<OutboundArbiter::Lease>(outbound_https);
+            assert(*external_lease);
+        }
+    } else if (tick==11) {
+        assert(calls==3 && commits==2 && state().acknowledged==1);
+        external_lease.reset();
+        worker_measurement_stage=2;
+        clock_us=static_cast<std::int64_t>(worker_initial_ms+60000)*1000-250000;
+    } else if (tick==12 || tick==13) {
+        assert(!worker_gap_missed && calls==4 && commits==4);
+        assert(state().acknowledged==3 && state().message_id==10);
+        assert(state().pending==MessageIntent::none);
+        if (tick==13) request_telegram_stop();
+    } else assert(false);
+}
+
 void worker_run_tick(unsigned tick) {
     assert(telegram_worker_phase()==TelegramPhase::running);
     assert(profile_reads==1);
+    if (worker_gap_mode && tick>=9) { worker_gap_tick(tick); return; }
     if (tick==5) {
         assert(!calls && !commits);
         external_lease=std::make_unique<OutboundArbiter::Lease>(outbound_https);
@@ -376,7 +408,12 @@ void worker_fixture(std::string_view mode) {
     reset();
     setup_script();
     worker_notice_mode=mode=="--worker-notice";
-    if(worker_notice_mode) { script[3]={"editMessageText",accepted}; count=4; }
+    worker_gap_mode=mode=="--worker-gap-observed" || mode=="--worker-gap-missed";
+    worker_gap_missed=mode=="--worker-gap-missed";
+    rebaseline_mode=worker_gap_mode;
+    if(worker_notice_mode || (worker_gap_mode && !worker_gap_missed)) {
+        script[3]={"editMessageText",accepted}; count=4;
+    }
     assert(telegram_worker_phase()==TelegramPhase::disabled);
     assert(start_telegram_worker(ip,1,false,qualified_gate)==ESP_ERR_INVALID_STATE);
     assert(start_telegram_worker(ip,0,true,qualified_gate)==ESP_ERR_INVALID_ARG);
@@ -412,6 +449,15 @@ void worker_fixture(std::string_view mode) {
             assert(worker_ticks==8 && calls==3 && commits==1);
             assert(state().pending==MessageIntent::create && outbound_https.locked());
             assert(telegram_worker_phase()==TelegramPhase::locked);
+        } else if (worker_gap_mode) {
+            assert(worker_ticks==(worker_gap_missed?11U:13U));
+            assert(calls==(worker_gap_missed?3U:4U));
+            assert(commits==(worker_gap_missed?2U:4U));
+            assert(state().acknowledged==(worker_gap_missed?1U:3U));
+            assert(state().message_id==10 && state().pending==MessageIntent::none);
+            assert(telegram_worker_phase()==(worker_gap_missed?
+                TelegramPhase::locked:TelegramPhase::stopped));
+            assert(!outbound_https.locked() && !pair_reads);
         } else {
             assert(worker_ticks==(worker_notice_mode?10U:9U) &&
                    calls==(worker_notice_mode?4U:3U) && commits==(worker_notice_mode?4U:2U));
@@ -435,7 +481,7 @@ int xTaskCreate(void (*fn)(void*),const char* name,unsigned stack,void* arg,
     return pdPASS;
 }
 void vTaskDelay(unsigned ticks) {
-    assert(ticks==250 && ++worker_ticks<=10);
+    assert(ticks==250 && ++worker_ticks<=(worker_gap_mode?13U:10U));
     if (worker_ticks<=4) worker_wait(worker_ticks);
     else worker_run_tick(worker_ticks);
     clock_us+=250000;
@@ -452,6 +498,8 @@ bool station_local_target(const IPv4& target) {
 bool clock_plausible() { return worker_clock; }
 BoundMeasurement bound_shelly_snapshot() {
     auto value=worker_meter_missing?BoundMeasurement{ip,{}}:sample();
+    if (worker_gap_mode && worker_measurement_stage==1) value=gap_sample();
+    if (worker_gap_mode && worker_measurement_stage==2) value=baseline_sample();
     if (!worker_bound) value.target={};
     return value;
 }
@@ -466,7 +514,8 @@ int main(int argc,char** argv) {
         const std::string_view mode=argv[1];
         assert(mode=="--worker-normal" || mode=="--worker-start-failure" ||
                mode=="--worker-cleanup-fault" || mode=="--worker-profile-fault" ||
-               mode=="--worker-notice");
+               mode=="--worker-notice" || mode=="--worker-gap-observed" ||
+               mode=="--worker-gap-missed");
         worker_fixture(mode);
         return 0;
     }

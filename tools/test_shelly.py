@@ -30,7 +30,8 @@ def test_telegram_runtime(source, obj, tmp):
     subprocess.run([str(exe)], check=True, timeout=10)
     for mode in ("--worker-normal", "--worker-start-failure",
                  "--worker-cleanup-fault", "--worker-profile-fault",
-                 "--worker-notice"):
+                 "--worker-notice", "--worker-gap-observed",
+                 "--worker-gap-missed"):
         subprocess.run([str(exe), mode], check=True, timeout=10)
 
 
