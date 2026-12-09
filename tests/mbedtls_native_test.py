@@ -99,6 +99,7 @@ def tls_approval_probe(source, build, folder):
            ("local_management", "network_policy", "ota_reliability")],
          "components/local_management/fixture_tls_plan.cpp",
          "components/local_management/fixture_tls_signature.cpp",
+         "components/local_management/fixture_tls_trust.cpp",
          "components/ota_reliability/ota_p256.cpp",
          "tests/fixture_tls_signature_native.cpp",
          build / "library/libmbedcrypto.a", "-pthread", "-o", exe])

@@ -599,3 +599,14 @@ loopback listener and must open no connection. The five successful or
 expected-denial TLS lifecycle scenarios remain covered. This does not
 establish a hardware trust anchor, secure key provisioning, or replay
 protection across boots. No device startup changes are made.
+
+FixtureTlsTrust checks an externally anchored expected board, owner
+public-key SHA256 and nonzero binding generation against the observed
+record and independently verified device identity. It also requires
+the authenticated plan board to match. Missing storage/identity
+evidence, any mismatch or failed signature revokes the policy object.
+There is no fallback to OTA keys, TLS CA keys, an untrusted record,
+automatic initialization, rotation or recovery. The verification flags
+are supplied evidence, not cryptographic proof of storage integrity.
+Real trust-anchor installation, anti-rollback protection and the
+actual ESP32 identity source remain unimplemented.

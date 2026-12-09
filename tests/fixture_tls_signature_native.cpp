@@ -1,4 +1,5 @@
 #include "fixture_tls_signature.hpp"
+#include "fixture_tls_trust.hpp"
 #include "ota_p256.hpp"
 #include <cassert>
 #include <cstdio>
@@ -35,6 +36,56 @@ bool check(const Bytes& bytes,const Digest& reviewed,const Bytes& sig,
     return ok;
 }
 }
+void trust_cases(const Bytes& raw,const Digest& reviewed,const Bytes& sig,
+                 const Bytes& key,const Digest& pin) {
+    FixtureTrustBinding binding{};
+    binding.board.fill(0x12);
+    binding.owner_key=pin;
+    binding.generation=7;
+    const FixtureTrustObservation good{binding,binding.board,true,true,true};
+    auto authenticate=[&](FixtureTlsTrust& trust,const FixtureTrustObservation& evidence,
+                          const Digest& hash,const Bytes& data,const Bytes& signature) {
+        FixtureApproval output{};
+        output.port=8443;
+        const bool ok=trust.authenticate(evidence,
+            std::string_view(reinterpret_cast<const char*>(data.data()),data.size()),
+            hash,signature.data(),signature.size(),key.data(),key.size(),output);
+        if (ok) assert(output.plan==hash && output.board==binding.board);
+        else assert(output==FixtureApproval{});
+        return ok;
+    };
+    FixtureTlsTrust trusted(binding);
+    assert(authenticate(trusted,good,reviewed,raw,sig));
+    assert(trusted.check(good));
+    trusted.revoke();
+    assert(!trusted.check(good));
+    for (unsigned fault=0;fault<9;++fault) {
+        auto bad=good;
+        if (fault==0) bad.present=false;
+        if (fault==1) bad.storage_verified=false;
+        if (fault==2) bad.identity_verified=false;
+        if (fault==3) ++bad.stored.board[0];
+        if (fault==4) ++bad.observed_board[0];
+        if (fault==5) ++bad.stored.owner_key[0];
+        if (fault==6) --bad.stored.generation;
+        if (fault==7) ++bad.stored.generation;
+        if (fault==8) bad.stored.generation=0;
+        FixtureTlsTrust trust(binding);
+        assert(!authenticate(trust,bad,reviewed,raw,sig));
+        assert(!authenticate(trust,good,reviewed,raw,sig));
+    }
+    auto another=binding;
+    another.board.fill(0x34);
+    FixtureTlsTrust wrong_board(another);
+    assert(!authenticate(wrong_board,{another,another.board,true,true,true},reviewed,raw,sig));
+    FixtureTlsTrust bad_pin(binding);
+    auto changed=sig; changed.back()^=1;
+    assert(!authenticate(bad_pin,good,reviewed,raw,changed));
+    assert(!authenticate(bad_pin,good,reviewed,raw,sig));
+    FixtureTlsTrust empty(FixtureTrustBinding{});
+    assert(!empty.check(good));
+    std::puts("Native TLS trust binding: PASS (exact board/key/generation, sticky denial)");
+}
 int main(int argc,char** argv) {
     assert(argc==2);
     const std::string folder=argv[1];
@@ -65,4 +116,5 @@ int main(int argc,char** argv) {
     assert(!check(raw,reviewed,{},key,pin));
     assert(!check(raw,reviewed,sig,{},pin));
     std::puts("Native TLS fixture P-256 approval: PASS (14 cases, domain separation)");
+    trust_cases(raw,reviewed,sig,key,pin);
 }
