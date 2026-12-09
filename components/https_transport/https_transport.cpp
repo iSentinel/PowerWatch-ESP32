@@ -20,7 +20,49 @@ struct Context {
     bool redirect = false;
     bool complete = false;
     bool invalid = false;
+    bool length_seen = false;
+    bool transfer_seen = false;
+    bool data_seen = false;
+    std::size_t declared = 0;
+
+    bool framed() const {
+        if (invalid || (length_seen && transfer_seen)) return false;
+        if (length_seen) return body.used()==declared;
+        return transfer_seen || body.used()==0;
+    }
 };
+
+bool decimal_length(const char* value,std::size_t& length) {
+    if (!value) return false;
+    const auto size=strnlen(value,21);
+    if (!size || size>20) return false;
+    length=0;
+    for (std::size_t i=0;i<size;++i) {
+        const auto c=value[i];
+        if (c<'0' || c>'9') return false;
+        const auto digit=static_cast<std::size_t>(c-'0');
+        if (length>(ResponseBudget::maximum-digit)/10) return false;
+        length=length*10+digit;
+    }
+    return true;
+}
+
+void capture_header(Context& c,const char* key,const char* value) {
+    if (!key || c.complete) { c.invalid=true; return; }
+    if (strcasecmp(key,"Content-Length")==0) {
+        if (c.data_seen || c.length_seen || c.transfer_seen ||
+            !decimal_length(value,c.declared)) c.invalid=true;
+        c.length_seen=true;
+    } else if (strcasecmp(key,"Transfer-Encoding")==0) {
+        if (c.data_seen || c.transfer_seen || c.length_seen ||
+            !value || strcasecmp(value,"chunked")!=0) c.invalid=true;
+        c.transfer_seen=true;
+    } else if (value && strcasecmp(key,"Retry-After")==0 && !c.data_seen) {
+        const auto size=strnlen(value,21);
+        const auto delay=retry_after_ms({value,size});
+        if (delay>c.retry_ms) c.retry_ms=delay;
+    }
+}
 
 esp_err_t on_event(esp_http_client_event_t* event) {
     auto& context = *static_cast<Context*>(event->user_data);
@@ -31,6 +73,12 @@ esp_err_t on_event(esp_http_client_event_t* event) {
             context.invalid = true;
             return ESP_FAIL;
         }
+        context.data_seen=true;
+        if ((context.length_seen && context.body.used()>context.declared) ||
+            (!context.length_seen && !context.transfer_seen && context.body.used())) {
+            context.invalid=true;
+            return ESP_FAIL;
+        }
         context.reply.consume(static_cast<const char*>(event->data),
                               static_cast<std::size_t>(event->data_len));
     } else if (event->event_id == HTTP_EVENT_REDIRECT) {
@@ -38,12 +86,8 @@ esp_err_t on_event(esp_http_client_event_t* event) {
     } else if (event->event_id == HTTP_EVENT_ON_FINISH) {
         if (context.complete) context.invalid = true;
         context.complete = true;
-    } else if (event->event_id == HTTP_EVENT_ON_HEADER &&
-               event->header_key && event->header_value &&
-               strcasecmp(event->header_key, "Retry-After") == 0) {
-        const auto size = strnlen(event->header_value, 21);
-        const auto value = retry_after_ms({event->header_value, size});
-        if (value > context.retry_ms) context.retry_ms = value;
+    } else if (event->event_id == HTTP_EVENT_ON_HEADER) {
+        capture_header(context,event->header_key,event->header_value);
     }
     return ESP_OK;
 }
@@ -131,9 +175,16 @@ HttpsResult https_get(const char* url, bool network_ready, bool trusted_time,
                            !context.body.failed() && context.reply.matches();
     result.retry_after_ms = context.retry_ms;
     result.rejected = context.redirect || context.invalid || context.body.failed();
-    if (result.error == ESP_OK && !context.complete)
+    if (result.error == ESP_OK && (!context.complete || !context.framed()))
         result.error = ESP_ERR_INVALID_RESPONSE;
     result.cleanup_ok = esp_http_client_cleanup(client) == ESP_OK;
+    if (!context.framed() || context.redirect ||
+        (result.status>=300 && result.status<400)) {
+        result.rejected=true;
+        if (result.error==ESP_OK) result.error=ESP_ERR_INVALID_RESPONSE;
+    }
+    if (result.error==ESP_OK && (result.status<200 || result.status>=600))
+        result.error=ESP_ERR_INVALID_RESPONSE;
     if (result.error == ESP_OK && !allowed(deadline,cancel,gate))
         result.error = ESP_ERR_TIMEOUT;
     if (result.error != ESP_OK || !result.cleanup_ok) {

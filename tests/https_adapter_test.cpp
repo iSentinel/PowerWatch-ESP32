@@ -13,7 +13,10 @@ enum class Scenario { good, redirect, oversized, pending, timeout,
                       cancel, incomplete, negative_start, rollback,
                       partial_rollback, deadline_boundary, cleanup_timeout,
                       cleanup_cancel, negative_data, null_data, late_data,
-                      duplicate_finish };
+                      duplicate_finish, chunked, no_length, duplicate_length,
+                      mixed_framing, invalid_length, short_body, long_body,
+                      invalid_transfer, late_header, cleanup_header, empty_body,
+                      silent_redirect };
 struct MockClient { esp_http_client_config_t config; };
 static MockClient client{};
 static Scenario scenario{};
@@ -73,17 +76,32 @@ esp_err_t esp_http_client_perform(esp_http_client_handle_t c) {
         return ESP_ERR_HTTP_EAGAIN;
     }
     if (scenario == Scenario::redirect) emit(HTTP_EVENT_REDIRECT);
+    if (scenario == Scenario::rate_limit)
+        emit(HTTP_EVENT_ON_HEADER, nullptr, 0, "retry-after", "120");
+    if (scenario == Scenario::chunked || scenario == Scenario::mixed_framing ||
+        scenario == Scenario::invalid_transfer)
+        emit(HTTP_EVENT_ON_HEADER,nullptr,0,"Transfer-Encoding",
+             scenario==Scenario::invalid_transfer?"gzip":"chunked");
+    if (scenario != Scenario::chunked && scenario != Scenario::no_length &&
+        scenario != Scenario::invalid_transfer && scenario != Scenario::empty_body) {
+        const char* length=scenario==Scenario::short_body?"3":
+            scenario==Scenario::long_body?"1":scenario==Scenario::invalid_length?"2,2":"2";
+        if (scenario==Scenario::oversized) length="8192";
+        emit(HTTP_EVENT_ON_HEADER,nullptr,0,"Content-Length",length);
+    }
+    if (scenario==Scenario::duplicate_length)
+        emit(HTTP_EVENT_ON_HEADER,nullptr,0,"Content-Length","2");
     if (scenario == Scenario::oversized) {
         static char body[8193]{};
         emit(HTTP_EVENT_ON_DATA, body, sizeof(body));
     } else if (scenario == Scenario::malformed) {
         emit(HTTP_EVENT_ON_DATA, "NO", 2);
-    } else {
+    } else if (scenario!=Scenario::empty_body) {
         emit(HTTP_EVENT_ON_DATA, "O", 1);
         emit(HTTP_EVENT_ON_DATA, "K", 1);
     }
-    if (scenario == Scenario::rate_limit)
-        emit(HTTP_EVENT_ON_HEADER, nullptr, 0, "retry-after", "120");
+    if (scenario==Scenario::late_header)
+        emit(HTTP_EVENT_ON_HEADER,nullptr,0,"Content-Length","2");
     if (scenario == Scenario::negative_data) emit(HTTP_EVENT_ON_DATA,"O",-1);
     if (scenario == Scenario::null_data) emit(HTTP_EVENT_ON_DATA,nullptr,1);
     if (scenario != Scenario::incomplete) emit(HTTP_EVENT_ON_FINISH);
@@ -93,7 +111,8 @@ esp_err_t esp_http_client_perform(esp_http_client_handle_t c) {
 }
 int esp_http_client_get_status_code(esp_http_client_handle_t) {
     if (scenario == Scenario::rate_limit) return 429;
-    if (scenario == Scenario::redirect) return 302;
+    if (scenario == Scenario::redirect || scenario==Scenario::silent_redirect) return 302;
+    if (scenario == Scenario::empty_body) return 204;
     return 200;
 }
 esp_err_t esp_http_client_cleanup(esp_http_client_handle_t c) {
@@ -101,6 +120,8 @@ esp_err_t esp_http_client_cleanup(esp_http_client_handle_t c) {
     ++cleans;
     if (scenario == Scenario::cleanup_timeout) micros=10000000;
     if (scenario == Scenario::cleanup_cancel) cancel.store(true);
+    if (scenario == Scenario::cleanup_header)
+        emit(HTTP_EVENT_ON_HEADER,nullptr,0,"Content-Length","2");
     return scenario == Scenario::cleanup_fail ? ESP_FAIL : ESP_OK;
 }
 
@@ -216,7 +237,25 @@ static void deadline_and_callback_tests() {
     std::puts("HTTPS deadline and callback faults: PASS (10 cases, cleanup gate)");
 }
 
+static void framing_tests() {
+    for (auto fault:{Scenario::no_length,Scenario::duplicate_length,
+                     Scenario::mixed_framing,Scenario::invalid_length,
+                     Scenario::short_body,Scenario::long_body,
+                     Scenario::invalid_transfer,Scenario::late_header,
+                     Scenario::cleanup_header,Scenario::silent_redirect}) {
+        const auto r=run(fault);
+        assert(r.error==ESP_ERR_INVALID_RESPONSE && r.rejected && r.cleanup_ok);
+        assert(!r.body_exact_ok && !r.retry_after_ms && cleans==1 && calls==1);
+    }
+    auto r=run(Scenario::chunked);
+    assert(r.error==ESP_OK && r.body_exact_ok && r.body_bytes==2);
+    r=run(Scenario::empty_body);
+    assert(r.error==ESP_OK && r.status==204 && !r.body_exact_ok && !r.body_bytes);
+    std::puts("HTTPS GET explicit response framing: PASS (10 rejection cases, chunked and empty)");
+}
+
 int main() {
+    framing_tests();
     deadline_and_callback_tests();
     gate_tests();
     qualified_time_dispatch();
