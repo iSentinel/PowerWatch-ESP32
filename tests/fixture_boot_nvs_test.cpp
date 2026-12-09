@@ -123,6 +123,76 @@ void invalid_transition() {
         assert(!store.write(bytes) && !writes && opens==1);
     }
 }
+struct Evidence {
+    FixtureStoreCheck value{};
+    unsigned reads=0,revocation=0;
+    Evidence() {
+        value={{record.trust,record.trust.board,true,true,true},true,true};
+    }
+    static FixtureStoreCheck check(void* context) {
+        auto& self=*static_cast<Evidence*>(context);
+        auto result=self.value;
+        if (++self.reads==self.revocation) result.exclusive=false;
+        return result;
+    }
+};
+constexpr std::array<unsigned char,8> fresh{8,0,0,0,0,0,0,0};
+void transaction_success() {
+    reset();
+    const auto next=next_record();
+    FixtureTlsTrust trust(record.trust);
+    Evidence evidence;
+    FixtureBootEpoch::BootId boot{};
+    {
+        FixtureBootNvs store(true);
+        FixtureBootTransaction tx(record,trust,store,Evidence::check,&evidence);
+        assert(tx.advance(fresh,true,boot)==FixtureStoreResult::confirmed);
+        assert(boot[7]==2 && boot[8]==8 && disk==next);
+        assert(opens==3 && closes==3 && writes==1 && commits==1);
+        assert(!opened);
+    }
+    // Even a new adapter must reject the previously reviewed watermark.
+    FixtureTlsTrust other(record.trust);
+    FixtureBootNvs store(true);
+    FixtureBootTransaction stale(record,other,store,Evidence::check,&evidence);
+    assert(stale.advance(fresh,true,boot)==FixtureStoreResult::denied);
+    assert(boot==FixtureBootEpoch::BootId{} && writes==1 && !opened);
+}
+void transaction_faults() {
+    for (unsigned i=1;i<=11;++i) {
+        reset(); fault=i;
+        FixtureTlsTrust trust(record.trust);
+        FixtureBootNvs store(true);
+        Evidence evidence;
+        FixtureBootTransaction tx(record,trust,store,Evidence::check,&evidence);
+        FixtureBootEpoch::BootId boot{};
+        boot[0]=1;
+        const auto expected=i<=3?FixtureStoreResult::denied:FixtureStoreResult::uncertain;
+        assert(tx.advance(fresh,true,boot)==expected);
+        assert(boot==FixtureBootEpoch::BootId{} && !opened);
+        const auto before=writes;
+        assert(tx.advance(fresh,true,boot)==FixtureStoreResult::denied);
+        assert(writes==before && !store.commit() && !opened);
+        assert(!trust.check(evidence.value.identity));
+    }
+}
+void transaction_revocation() {
+    for (unsigned i=1;i<=6;++i) {
+        reset();
+        FixtureTlsTrust trust(record.trust);
+        FixtureBootNvs store(true);
+        Evidence evidence;
+        evidence.revocation=i;
+        FixtureBootTransaction tx(record,trust,store,Evidence::check,&evidence);
+        FixtureBootEpoch::BootId boot{};
+        const auto expected=i<=3?FixtureStoreResult::denied:FixtureStoreResult::uncertain;
+        assert(tx.advance(fresh,true,boot)==expected);
+        // Revocation immediately after set must release the staged handle.
+        assert(!opened && closes==opens && boot==FixtureBootEpoch::BootId{});
+        assert(writes==(i<=3?0U:1U) && commits==(i<=4?0U:1U));
+        assert(!store.commit() && !trust.check(evidence.value.identity));
+    }
+}
 void abandoned_write() {
     reset();
     FixtureBootBytes bytes{};
@@ -136,5 +206,7 @@ void abandoned_write() {
 }
 int main() {
     success(); faults(); invalid_transition(); abandoned_write();
+    transaction_success(); transaction_faults(); transaction_revocation();
+    std::puts("TLS boot NVS transaction integration: PASS (17 faults, immediate abort, stale floor)");
     std::puts("TLS boot NVS adapter: PASS (11 SDK faults, 4 invalid transitions, exclusive, no implicit commit)");
 }

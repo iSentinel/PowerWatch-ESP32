@@ -657,3 +657,12 @@ retry, implicit destructor commit or device startup wiring is present.
 The process-local lock covers adapter instances only; an external
 writer is not excluded by it. NVS commit/readback is SDK evidence,
 not proof of power-loss durability or physical rollback protection.
+
+The boot transaction now calls the backend's terminal abort operation
+on every failure. The NVS adapter closes any staged handle immediately
+without issuing a commit. Closing does not undo a possible persistent
+write: any failure from the first write invocation onward remains
+uncertain. SDK mock integration exercises 11 I/O faults and six
+live-evidence revocation boundaries, exact receipt and stale floor.
+The adapter lock is retained until destruction. Actual flash durability,
+rollback resistance and power-loss behavior still require hardware QA.

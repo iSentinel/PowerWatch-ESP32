@@ -10,6 +10,7 @@ bool FixtureBootTransaction::live() {
 FixtureStoreResult FixtureBootTransaction::fail(FixtureStoreResult result) {
     epoch_.close();
     trust_.revoke();
+    store_.abort();
     return result;
 }
 FixtureStoreResult FixtureBootTransaction::advance(

@@ -14,6 +14,7 @@ public:
     bool read(FixtureBootBytes& out) override;
     bool write(const FixtureBootBytes& next) override;
     bool commit() override;
+    void abort() override;
 private:
     enum class State { fresh,loaded,staged,committed,finished,locked };
     bool acquire();

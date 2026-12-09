@@ -6,7 +6,8 @@ namespace {
 using Result=FixtureStoreResult;
 struct Store:FixtureBootStore {
     FixtureBootBytes persisted{},pending{};
-    unsigned reads=0,writes=0,commits=0,fault=0;
+    unsigned reads=0,writes=0,commits=0,aborts=0,fault=0;
+    void abort() override { ++aborts; }
     bool read(FixtureBootBytes& out) override {
         ++reads;
         if ((reads==1 && fault==1) || (reads==2 && fault==4)) return false;
@@ -82,6 +83,7 @@ void io_faults() {
         assert(tx.advance(fresh,true,boot)==Result::denied);
         assert(f.store.writes==writes && f.store.commits==commits);
         assert(!trust.check(f.evidence.identity));
+        assert(f.store.aborts>=1);
     }
 }
 void live_faults() {
@@ -96,6 +98,7 @@ void live_faults() {
         assert(f.store.writes==(check<=3?0U:1U));
         assert(f.store.commits==(check<=4?0U:1U));
         assert(!trust.check(f.evidence.identity));
+        assert(f.store.aborts>=1);
     }
 }
 }

@@ -34,9 +34,12 @@ void FixtureBootNvs::release_handle() {
         handle_={};
     }
 }
-bool FixtureBootNvs::fail() {
+void FixtureBootNvs::abort() {
     state_=State::locked;
     release_handle();
+}
+bool FixtureBootNvs::fail() {
+    abort();
     return false;
 }
 bool FixtureBootNvs::acquire() {

@@ -911,6 +911,7 @@ def main():
                 "-Icomponents/local_management/include",
                 "components/local_management/fixture_boot_codec.cpp",
                 "components/local_management/fixture_boot_nvs.cpp",
+                "components/local_management/fixture_boot_store.cpp",
                 "tests/fixture_boot_nvs_test.cpp", "-pthread", "-o", str(fixture_nvs),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_nvs)], check=True)

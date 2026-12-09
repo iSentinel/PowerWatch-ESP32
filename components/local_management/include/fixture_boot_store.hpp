@@ -10,6 +10,8 @@ public:
     virtual bool read(FixtureBootBytes& out)=0;
     virtual bool write(const FixtureBootBytes& next)=0;
     virtual bool commit()=0;
+    // Terminal release, never commit or claim rollback of a staged write.
+    virtual void abort()=0;
 };
 struct FixtureStoreCheck {
     FixtureTrustObservation identity{};
