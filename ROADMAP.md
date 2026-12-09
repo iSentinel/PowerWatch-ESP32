@@ -69,6 +69,7 @@
 - [x] Opt-in periodic Ping Worker, expiring diagnostic snapshot (host and target QA PASS, artifact verified at 7bf2f64).
 - [ ] ICMP hardware QA, configuration and ping-to-Telegram.
 - [x] Fresh STA readiness publication and host freshness policy; target CI PASS (f942e08).
+- [x] Isolated host TLS 1.2 header/body stall fixture with explicit arrival/release events, bounded waits, client timeout and independent subsequent request. Host qualification only; no ESP32 deadline or cancellation guarantee.
 - [ ] Periodic configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 

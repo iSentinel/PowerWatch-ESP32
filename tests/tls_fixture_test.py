@@ -35,6 +35,13 @@ class Fixture(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         """Return deterministic responses without external dependencies."""
         path = self.path.split("?", 1)[0]
+        if path in ("/stall/header", "/stall/body"):
+            if path == "/stall/body":
+                self.wfile.write(WIRE_PREFIX + b"Content-Length: 2\r\n\r\n")
+            self.server.stall_entered.set()
+            self.server.stall_release.wait(5)
+            self.close_connection = True
+            return
         if path in WIRE:
             self.wfile.write(WIRE_PREFIX + WIRE[path])
             self.close_connection = True
@@ -78,6 +85,8 @@ class TlsFixtureTests(unittest.TestCase):
         cls.context = ssl.create_default_context(cafile=str(cert))
         cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
         cls.addClassCleanup(cls.server.server_close)
+        cls.server.stall_entered = threading.Event()
+        cls.server.stall_release = threading.Event()
         server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         server_context.minimum_version = ssl.TLSVersion.TLSv1_2
         server_context.maximum_version = ssl.TLSVersion.TLSv1_2
@@ -152,6 +161,32 @@ class TlsFixtureTests(unittest.TestCase):
         response = self.raw_fetch("/wire/length?" + value)
         self.assertNotIn(value.encode(), response)
         self.assertTrue(response.endswith(b"\r\n\r\nOK"))
+
+    def test_stalled_response(self):
+        # The server never emits the missing stage until the client timeout.
+        # Explicit events avoid sleep-based assumptions about request arrival.
+        for stage in ("header", "body"):
+            with self.subTest(stage=stage):
+                self.server.stall_entered.clear()
+                self.server.stall_release.clear()
+                conn = http.client.HTTPSConnection(
+                    "localhost", self.server.server_port, context=self.context, timeout=3)
+                try:
+                    conn.request("GET", "/stall/" + stage)
+                    self.assertTrue(self.server.stall_entered.wait(3))
+                    conn.sock.settimeout(0.2)
+                    if stage == "body":
+                        response = conn.getresponse()
+                        self.assertEqual(response.status, 200)
+                    with self.assertRaises(TimeoutError):
+                        if stage == "header":
+                            conn.getresponse()
+                        else:
+                            response.read(2)
+                finally:
+                    self.server.stall_release.set()
+                    conn.close()
+                self.assertEqual(self.fetch("/ok")[:2], (200, b"OK"))
 
     def test_success(self):
         self.assertEqual(self.fetch("/ok")[:2], (200, b"OK"))

@@ -371,7 +371,7 @@ only on loopback with a disposable certificate, forces TLS 1.2 and
 provides exact raw vectors for valid length/chunked framing, duplicate
 length, mixed length/transfer encoding, short/long body, missing or
 malformed length and unfinished chunking. Host tests verify the bytes,
-not the ESP-IDF parser. The fixture suppresses request-path logging and
+not the ESP-IDF parser. Separate header/body stall vectors use bounded\nevent waits; the host client times out and a subsequent independent\nrequest succeeds. These are host timeout observations, not evidence of\nESP32 cooperative cancellation or a maximum SDK cleanup latency.\nThe fixture suppresses request-path logging and
 does not reflect synthetic query values in these responses.
 
 A separate hardware fixture needs an explicitly admitted isolated
