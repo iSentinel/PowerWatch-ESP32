@@ -588,3 +588,14 @@ uses the shared primitive but its own unchanged domain and size limit;
 TLS and OTA signatures are not interchangeable. Native fixtures use only
 ephemeral keys. No real owner key, device identity, time, persistent
 replay state or network authorization is established by verification.
+
+The native loopback driver signs each canonical plan with a disposable
+P-256 approval key separate from the fixture CA and server keys. It
+passes reviewed plan and public-key SHA256 values separately to the
+client. The client sets synthetic approval evidence only after the
+signature and canonical plan are verified. Modified plan, modified
+signature and wrong trusted key pin are each tested against a private
+loopback listener and must open no connection. The five successful or
+expected-denial TLS lifecycle scenarios remain covered. This does not
+establish a hardware trust anchor, secure key provisioning, or replay
+protection across boots. No device startup changes are made.

@@ -1,5 +1,5 @@
 #include "fixture_tls_admission_owner.hpp"
-#include "fixture_tls_plan.hpp"
+#include "fixture_tls_signature.hpp"
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -18,14 +18,14 @@ namespace {
 constexpr TimeAuthority authority{1,1};
 struct Live {
     std::chrono::steady_clock::time_point start=std::chrono::steady_clock::now();
-    bool enabled=true;
+    bool enabled=true,authenticated=false;
     std::uint64_t offset_ms=0;
     bool rollback=false;
     unsigned samples=0;
     FixtureApproval approval{};
     static FixtureOwnerCheck check(void* context) {
         auto& self=*static_cast<Live*>(context);
-        return {{self.approval.board,self.approval.boot,self.enabled,true,true,
+        return {{self.approval.board,self.approval.boot,self.enabled && self.authenticated,true,true,
                  now(context)},self.approval.commit};
     }
     static ResourceProbe probe(void* context) {
@@ -43,6 +43,11 @@ struct Live {
                            self.rollback?0:1000+static_cast<std::uint64_t>(ms)+self.offset_ms},true};
     }
 };
+std::vector<unsigned char> read(const std::string& path) {
+    std::ifstream stream(path,std::ios::binary);
+    assert(stream);
+    return {std::istreambuf_iterator<char>(stream),{}};
+}
 FixtureTlsPin::Digest digest(const std::string& path) {
     FixtureTlsPin::Digest value{};
     std::ifstream stream(path,std::ios::binary);
@@ -53,7 +58,7 @@ FixtureTlsPin::Digest digest(const std::string& path) {
 }
 }
 int main(int argc,char** argv) {
-    assert(argc==5);
+    assert(argc==6);
 #if defined(MBEDTLS_PSA_CRYPTO_C)
     assert(psa_crypto_init()==PSA_SUCCESS);
 #endif
@@ -66,10 +71,18 @@ int main(int argc,char** argv) {
     for (std::size_t i=0;i<reviewed.size();++i)
         reviewed[i]=static_cast<unsigned char>(std::stoul(hex.substr(i*2,2),nullptr,16));
     FixtureApproval approval{};
-    const bool parsed=parse_fixture_tls_plan(bytes,reviewed,approval);
-    if (mode=="tampered") {
+    const std::string key_hex=argv[5];
+    assert(key_hex.size()==64);
+    FixtureTlsPin::Digest trusted_key{};
+    for (std::size_t i=0;i<trusted_key.size();++i)
+        trusted_key[i]=static_cast<unsigned char>(std::stoul(key_hex.substr(i*2,2),nullptr,16));
+    const auto signature=read(std::string(argv[2])+".sig");
+    const auto key=read(folder+"/approval.der");
+    const bool parsed=authenticate_fixture_tls_plan(bytes,reviewed,signature.data(),
+        signature.size(),key.data(),key.size(),trusted_key,approval);
+    if (mode=="tampered" || mode=="bad-signature" || mode=="bad-key-pin") {
         assert(!parsed && approval==FixtureApproval{});
-        std::puts("Native tampered plan denied before owner creation: PASS");
+        std::puts("Native invalid approval denied before owner creation: PASS");
         return 0;
     }
     assert(parsed);
@@ -78,6 +91,7 @@ int main(int argc,char** argv) {
     std::vector<unsigned char> der((std::istreambuf_iterator<char>(file)),{});
     assert(!der.empty());
     Live live;
+    live.authenticated=parsed;
     QualifiedTime clock(authority);
     const auto now=Live::now(&live);
     assert(clock.observe({authority,1,now.local,100,true},now));

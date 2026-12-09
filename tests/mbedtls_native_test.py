@@ -184,30 +184,44 @@ def loopback_plan(certs, port):
     reviewed = hashlib.sha256(data).hexdigest()
     run(["python3", "tools/verify_tls_fixture_plan.py", path,
          "--expected-sha256", reviewed])
+    message = certs / "approval-message"
+    message.write_bytes(b"PowerWatch TLS fixture approval P256 v1\x00" + data)
+    run(["openssl", "dgst", "-sha256", "-sign", certs / "approval.pem",
+         "-out", str(path)+".sig", message])
     return path, reviewed
 
 
-def tampered_loopback_plan(exe, certs):
-    """Alter reviewed bytes; no new connection may reach the listener."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
-        listener.bind(("127.0.0.1", 0))
-        listener.listen(1)
-        listener.setblocking(False)
-        path, reviewed = loopback_plan(certs, listener.getsockname()[1])
-        path.write_bytes(path.read_bytes().replace(b'"schema":1', b'"schema":2'))
-        result = subprocess.run([str(exe), str(certs), str(path), "tampered", reviewed],
-                                cwd=ROOT, check=True, capture_output=True, timeout=5)
-        assert b"Native tampered plan denied before owner creation: PASS" in result.stdout
-        try:
-            peer, _ = listener.accept()
-        except BlockingIOError:
-            print("Native tampered plan denied before TCP: PASS", flush=True)
-        else:
-            peer.close()
-            raise AssertionError("Tampered plan opened TCP connection")
+def rejected_loopback_approval(exe, certs, pin):
+    """Verify each invalid approval fails before reaching the TCP listener."""
+    for mode in ("tampered", "bad-signature", "bad-key-pin"):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen(1)
+            listener.setblocking(False)
+            path, reviewed = loopback_plan(certs, listener.getsockname()[1])
+            supplied_pin = pin
+            if mode == "tampered":
+                path.write_bytes(path.read_bytes().replace(b'"schema":1', b'"schema":2'))
+            elif mode == "bad-signature":
+                sig = pathlib.Path(str(path)+".sig")
+                data = sig.read_bytes()
+                sig.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+            else:
+                supplied_pin = "0"*64
+            result = subprocess.run([str(exe), str(certs), str(path), mode,
+                                     reviewed, supplied_pin], cwd=ROOT,
+                                    check=True, capture_output=True, timeout=5)
+            assert b"Native invalid approval denied before owner creation: PASS" in result.stdout
+            try:
+                peer, _ = listener.accept()
+            except BlockingIOError:
+                print(f"Native {mode} denied before TCP: PASS", flush=True)
+            else:
+                peer.close()
+                raise AssertionError("Invalid approval opened TCP connection")
 
 
-def loopback_case(exe, certs, mode):
+def loopback_case(exe, certs, mode, pin):
     """Run native client against private TLS 1.2 server on ephemeral loopback."""
     server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     server.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -219,7 +233,7 @@ def loopback_case(exe, certs, mode):
         listener.listen(1)
         listener.settimeout(3)
         path, reviewed = loopback_plan(certs, listener.getsockname()[1])
-        process = subprocess.Popen([str(exe), str(certs), str(path), mode, reviewed],
+        process = subprocess.Popen([str(exe), str(certs), str(path), mode, reviewed, pin],
                                    cwd=ROOT, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE)
         try:
@@ -251,17 +265,23 @@ def loopback_probe(source, build, work, certs):
     run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
          "-UNDEBUG", f"-I{source / 'include'}",
          "-Icomponents/network_policy/include", "-Icomponents/local_management/include",
+         "-Icomponents/ota_reliability/include",
          *[f"components/local_management/fixture_tls_{name}.cpp"
-           for name in ("pin", "handshake", "context", "bio", "socket", "loopback", "plan")],
+           for name in ("pin", "handshake", "context", "bio", "socket", "loopback", "plan", "signature")],
          "tests/fixture_tls_loopback_native.cpp",
          *[build / "library" / f"lib{name}.a"
            for name in ("mbedtls", "mbedx509", "mbedcrypto")],
          "-pthread", "-o", exe])
-    tampered_loopback_plan(exe, certs)
+    run(["openssl", "genpkey", "-algorithm", "EC", "-pkeyopt",
+         "ec_paramgen_curve:prime256v1", "-out", certs / "approval.pem"])
+    run(["openssl", "pkey", "-in", certs / "approval.pem", "-pubout",
+         "-outform", "DER", "-out", certs / "approval.der"])
+    pin = hashlib.sha256((certs / "approval.der").read_bytes()).hexdigest()
+    rejected_loopback_approval(exe, certs, pin)
     capture = work / "loopback-session.log"
     with capture.open("w", encoding="ascii") as stream:
         for mode in ("valid", "alternate", "cancel", "deadline", "rollback"):
-            stream.write(loopback_case(exe, certs, mode))
+            stream.write(loopback_case(exe, certs, mode, pin))
     run(["python3", "tools/review_tls_sessions.py", capture])
     run(["python3", "tools/review_tls_timing.py", capture,
          "--expected-samples", "4", "--expected-budget-exceeded", "1"])
