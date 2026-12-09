@@ -441,3 +441,11 @@ It preserves WANT_READ/WANT_WRITE. It cannot interrupt a blocked
 underlying callback or undo bytes already transferred. The caller
 must still own the nonblocking transport and close it independently.
 No device socket or application I/O is enabled.
+
+FixtureTlsSocket is a single-use loopback-only transport owner, with
+nonblocking connect, zero-wait readiness polling, exact peer check,
+live/time gates and terminal descriptor release. The 10 s observed
+budget starts before opening the socket and includes BIO operations.
+The host test uses only an ephemeral 127.0.0.1 listener. No DNS, LAN
+endpoint, production credentials, or device startup are supported.
+ESP-IDF compile/linked isolation and physical timing remain open.
