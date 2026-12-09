@@ -5,6 +5,7 @@
 
 namespace powerwatch {
 constexpr std::size_t bot_body_limit=16384;
+using LiveBotGate = bool (*)(void*);
 struct BotPostResult {
     esp_err_t error=ESP_FAIL;
     int status=0;
@@ -17,5 +18,6 @@ struct BotPostResult {
 // must clear it after decoding. No retries, redirects or live auto-start.
 BotPostResult bot_post(const BotRequest& request,std::string_view token,
                        char* body,std::size_t capacity,bool network,bool time,
-                       const std::atomic_bool& cancel);
+                       const std::atomic_bool& cancel,
+                       LiveBotGate gate=nullptr,void* context=nullptr);
 }

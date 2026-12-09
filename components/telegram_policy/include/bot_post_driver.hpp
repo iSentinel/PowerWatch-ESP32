@@ -8,7 +8,6 @@
 namespace powerwatch {
 // A driver is constructed for one synchronous step. No copy or replay.
 // Token is borrowed; caller owns its lifetime and identity qualification.
-using LiveBotGate = bool (*)(void*);
 class BotPostDriver {
 public:
     BotPostDriver(std::string_view token,LiveBotGate gate,void* context,
@@ -32,7 +31,7 @@ public:
         body_.reset(new (std::nothrow) char[bot_body_limit]{});
         if (!body_ || !admitted()) { clear(); return {}; }
         const auto result=bot_post(request,token_,body_.get(),bot_body_limit,
-                                   true,true,cancel_);
+                                   true,true,cancel_,gate_,context_);
         cleanup_ok_=result.cleanup_ok;
         if (!result.authenticated_complete || !admitted()) {
             clear();

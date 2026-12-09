@@ -37,7 +37,8 @@
 - [x] Host-only HTTPS endpoint/status/response-budget policy.
 - [x] ESP HTTPS GET adapter target compile (54f64b6); not yet live.
 - [x] Actual HTTPS adapter source tested with mocked SDK (no network).
-- [x] HTTPS GET mock deadline/callback hardening: reject negative/regressing monotonic observations, exact 10 s boundary, cancellation or revoked live gate through cleanup, malformed/late/duplicate callback data; suppress unqualified exact token and retry metadata. SDK host regression pending exact target CI. No claim of a hard bound on blocking SDK calls.
+- [x] HTTPS GET mock deadline/callback hardening: reject negative/regressing monotonic observations, exact 10 s boundary, cancellation or revoked live gate through cleanup, malformed/late/duplicate callback data; suppress unqualified exact token and retry metadata. Full Host QA PASS on 8e229c5 with the reviewed GET patch; exact 0e468b2 target CI pending. No claim of a hard bound on blocking SDK calls.
+- [x] Telegram POST SDK mock live-stage qualification: caller gate propagated through initialization, open, write, framing, reads and cleanup; negative/regressing monotonic clock rejected; response wiped on unqualified delivery and no replay. Targeted POST mock and full SDK regression PASS (pinned cJSON b2890c8, all seven worker modes); exact target CI pending. Physical deadlines and authenticated service remain open.
 - [ ] Transport runtime TLS, real deadline, cancellation, SDK log redaction and memory qualification.
 - [x] Clock plausibility policy (host QA); explicit SNTP adapter and linked offline boot admission smoke target compile and artifact verified (672d4d0).
 - [x] Live HTTPS qualification, time expiry tests and corrected Host QA (target CI PASS, 6ba9ea2).

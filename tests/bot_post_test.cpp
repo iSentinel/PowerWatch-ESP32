@@ -18,8 +18,16 @@ std::size_t offset=0;
 bool explicit_chunk=false, both=false, duplicate=false, missing_header=false;
 esp_http_client_config_t config{};
 std::string_view expected_method="sendMessage";
+enum class Fault { none, init, open, write, headers, read, cleanup, rollback, negative };
+Fault fault=Fault::none;
+bool revoked=false;
+void stage(Fault current) {
+    if (fault==current) revoked=true;
+}
+bool live(void*) { return !revoked; }
 void reset() {
     opens=writes=cleanups=inits=0; expected_method="sendMessage";
+    fault=Fault::none; revoked=false;
     clock_us=0; length=static_cast<std::int64_t>(response.size());
     status=200; explicit_chunk=both=duplicate=missing_header=false; partial=chunked=late=false; complete=cleanup=true; offset=0;
 }
@@ -27,7 +35,7 @@ void reset() {
 std::int64_t esp_timer_get_time() { return clock_us; }
 esp_err_t esp_crt_bundle_attach(void*) { return ESP_OK; }
 esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* cfg) {
-    ++inits; config=*cfg;
+    ++inits; config=*cfg; stage(Fault::init);
     assert(cfg->method==HTTP_METHOD_POST && cfg->transport_type==HTTP_TRANSPORT_OVER_SSL);
     assert(cfg->crt_bundle_attach && !cfg->skip_cert_common_name_check);
     assert(cfg->disable_auto_redirect && cfg->max_authorization_retries==-1);
@@ -39,10 +47,13 @@ esp_err_t esp_http_client_set_header(esp_http_client_handle_t,const char* key,co
     return ESP_OK;
 }
 esp_err_t esp_http_client_open(esp_http_client_handle_t,int n) {
-    assert(n>0); ++opens; return ESP_OK;
+    assert(n>0); ++opens; stage(Fault::open);
+    if (fault==Fault::rollback) clock_us=1000;
+    return ESP_OK;
 }
 int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
-    ++writes;
+    ++writes; stage(Fault::write);
+    if (fault==Fault::rollback) clock_us=500;
     if (expected_method=="getMe") assert(std::string_view(data,n)=="{}");
     else if (expected_method=="getChatMember")
         assert(std::string_view(data,n)=="{\"chat_id\":-123,\"user_id\":1}");
@@ -50,6 +61,7 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     return partial?n-1:n;
 }
 std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
+    stage(Fault::headers);
     if (late) clock_us=10000000;
     const auto header=[](const char* key,const char* value) {
         esp_http_client_event_t event{};
@@ -65,6 +77,7 @@ std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
 int esp_http_client_get_status_code(esp_http_client_handle_t) { return status; }
 bool esp_http_client_is_chunked_response(esp_http_client_handle_t) { return chunked; }
 int esp_http_client_read(esp_http_client_handle_t,char* data,int n) {
+    stage(Fault::read);
     const auto left=response.size()-offset;
     if (!left) return 0;
     const auto count=left<static_cast<std::size_t>(n)?left:static_cast<std::size_t>(n);
@@ -73,7 +86,24 @@ int esp_http_client_read(esp_http_client_handle_t,char* data,int n) {
 }
 bool esp_http_client_is_complete_data_received(esp_http_client_handle_t) { return complete; }
 esp_err_t esp_http_client_cleanup(esp_http_client_handle_t) {
-    ++cleanups; return cleanup?ESP_OK:ESP_FAIL;
+    ++cleanups; stage(Fault::cleanup); return cleanup?ESP_OK:ESP_FAIL;
+}
+static void live_stage_faults(const BotRequest& r,const std::atomic_bool& cancel) {
+    for (auto failure:{Fault::init,Fault::open,Fault::write,Fault::headers,
+                       Fault::read,Fault::cleanup,Fault::rollback,Fault::negative}) {
+        reset(); fault=failure;
+        if (fault==Fault::negative) clock_us=-1;
+        char body[512];
+        std::memset(body,1,sizeof(body));
+        const auto out=bot_post(r,"1:fixture",body,sizeof(body),true,true,
+                                cancel,live,nullptr);
+        assert(!out.authenticated_complete && !out.size && out.cleanup_ok);
+        assert(inits==(fault==Fault::negative?0U:1U) && cleanups==inits);
+        assert(writes==((fault==Fault::init || fault==Fault::open ||
+                        fault==Fault::negative)?0U:1U));
+        for (char c:body) assert(c==0);
+    }
+    std::puts("Telegram POST live stage gate: PASS (8 faults, no replay)");
 }
 int main() {
     DeliveryState s{};
@@ -83,6 +113,7 @@ int main() {
     assert(make_bot_request(s,"fixture",r));
     char body[512]{};
     const std::atomic_bool cancel{false};
+    live_stage_faults(r,cancel);
     reset();
     assert(!bot_post(r,"1:fixture",body,sizeof(body),false,true,cancel).authenticated_complete);
     assert(!bot_post(r,"1:bad/path",body,sizeof(body),true,true,cancel).authenticated_complete);
@@ -155,7 +186,7 @@ int main() {
     g={0,2};
     {
         BotPostDriver driver("1:fixture",changing,&g,cancel);
-        assert(!driver.post(r).authenticated_complete && writes==1);
+        assert(!driver.post(r).authenticated_complete && !inits && !writes);
     }
     reset(); expected_method="getMe";
     assert(bot_post(make_get_me(),"1:fixture",body,sizeof(body),true,true,cancel).authenticated_complete);
