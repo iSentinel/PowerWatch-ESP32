@@ -466,3 +466,12 @@ A monotonic regression invalidates timing evidence; cancellation is
 sticky. An admitted result requires valid in-budget observations through
 cleanup and final authorization. No preemption of a blocked SDK call,
 physical timing or memory qualification is claimed.
+
+For the native five-case loopback regression, review the four valid
+numeric timing lines with:
+    python3 tools/review_tls_timing.py capture.log --expected-samples 4 --expected-budget-exceeded 1
+The rollback case deliberately emits no valid timing line. The reviewer
+checks counts and phase sums only; it does not bind individual outcomes
+to sessions or prove hardware coverage. A future hardware record needs
+explicit scenario identity and independent memory/log evidence. Keep
+the resource-floor and synthetic canary reviewers separate.
