@@ -16,6 +16,17 @@ Wi-Fi credentials, serial numbers or private network addresses.
 - Unsigned Foundation artifact; external integrations disabled by default.
 - The local serial device VID/PID 1a86:55d3 is not a positive board identity.
 
+## Independently verified retained profile candidates
+
+Source af5492c45723a4212d9b4f1b2d8c9f48a761af7a, run 48355186743,
+all six jobs PASS. Foundation and Cardless Local are separate candidates.
+See cardless-artifact-qa-20261209.md for artifact IDs, CI job IDs and
+independent manifest digests. Retain the chosen exact bundle privately
+before artifact expiry; reverify with the independent digest before any
+separately approved hardware attempt. Neither candidate is approved for
+flashing by this record. The earlier Foundation reference above is
+historical, not a requirement to use an older image.
+
 ## Record identity and preconditions
 
 | Field | Actual evidence |

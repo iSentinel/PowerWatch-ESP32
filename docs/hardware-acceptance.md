@@ -116,7 +116,7 @@ BUILD_PROFILE label. The verifier checks required and forbidden options,
 target, hashes and flash layout. This is profile evidence bound by an
 unsigned manifest, not cryptographic attestation of the binary or proof
 of runtime behavior. Compare the downloaded bundle with the trusted CI
-run. The first retained artifact awaits exact-head CI and independent QA.
+run. First retained artifact: af5492c, CI 48355186743, six jobs PASS; both profiles independently verified. See docs/evidence/cardless-artifact-qa-20261209.md for exact identifiers and hashes.
 
 For hardware review, obtain the SHA256 of SHA256SUMS from the trusted
 exact-profile CI job log (not from the downloaded archive) and additionally
