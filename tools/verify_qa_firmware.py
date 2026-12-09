@@ -26,6 +26,12 @@ PARTITION_BYTES = 0xc00
 MD5_HEADER = b"\xeb\xeb" + b"\xff" * 14
 METADATA = {"flasher_args.json", "SOURCE_COMMIT"}
 NAMES = {name for name, _ in EXPECTED.values()} | METADATA
+CARDLESS_PROFILE = "cardless-local"
+CARDLESS_NAMES = NAMES | {"BUILD_PROFILE", "sdkconfig"}
+CARDLESS_DISABLED = (
+    "HISTORY_LIVE", "HISTORY_QA", "SD_PROBE", "SCHEDULE_PREVIEW",
+    "LOCAL_MANAGEMENT_QA", "HA_QA", "ESPNOW_QA",
+)
 
 
 def file_bytes(root, name):
@@ -41,7 +47,7 @@ def file_bytes(root, name):
     return target.read_bytes()
 
 
-def verify_checksums(root):
+def verify_checksums(root, names=NAMES):
     """Require exactly the expected checksum entries and match all bytes."""
     checksums = {}
     for line in file_bytes(root, "SHA256SUMS").decode().splitlines():
@@ -49,10 +55,10 @@ def verify_checksums(root):
         if not match:
             raise ValueError("Malformed checksum entry")
         digest, name = match.groups()
-        if name not in NAMES or name in checksums:
+        if name not in names or name in checksums:
             raise ValueError(f"Unexpected or duplicate entry: {name}")
         checksums[name] = digest
-    if set(checksums) != NAMES:
+    if set(checksums) != names:
         raise ValueError("Incomplete checksum manifest")
     for name, digest in checksums.items():
         if hashlib.sha256(file_bytes(root, name)).hexdigest() != digest:
@@ -120,13 +126,34 @@ def verify_layout(root):
             raise ValueError(f"Invalid binary size: {name}")
 
 
-def verify(root, commit):
+def verify_cardless_config(root):
+    """Check the manifest-bound effective configuration, not binary attestation."""
+    if file_bytes(root, "BUILD_PROFILE") != b"cardless-local\n":
+        raise ValueError("Build profile mismatch")
+    expected = {"CONFIG_POWERWATCH_LOCAL_HYBRID=y"}
+    expected.update(f"# CONFIG_POWERWATCH_{name} is not set"
+                    for name in CARDLESS_DISABLED)
+    lines = file_bytes(root, "sdkconfig").decode().splitlines()
+    actual = [line for line in lines
+              if line.startswith(("CONFIG_POWERWATCH_", "# CONFIG_POWERWATCH_"))]
+    if len(actual) != len(expected) or set(actual) != expected:
+        raise ValueError("Cardless effective configuration mismatch")
+    target = [line for line in lines if line.startswith("CONFIG_IDF_TARGET=")]
+    if target != ['CONFIG_IDF_TARGET="esp32s3"']:
+        raise ValueError("Cardless target mismatch")
+
+
+def verify(root, commit, profile="foundation"):
     """Verify provenance label, checksums and layout; not a signature check."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("Expected full Git commit SHA")
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Invalid artifact directory")
-    verify_checksums(root)
+    if profile not in ("foundation", CARDLESS_PROFILE):
+        raise ValueError("Unknown build profile")
+    verify_checksums(root, CARDLESS_NAMES if profile == CARDLESS_PROFILE else NAMES)
+    if profile == CARDLESS_PROFILE:
+        verify_cardless_config(root)
     if file_bytes(root, "SOURCE_COMMIT").decode().strip() != commit:
         raise ValueError("Source commit mismatch")
     verify_layout(root)
@@ -139,9 +166,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=pathlib.Path)
     parser.add_argument("--commit", required=True)
+    parser.add_argument("--profile", choices=("foundation", CARDLESS_PROFILE),
+                        default="foundation")
     args = parser.parse_args()
     try:
-        verify(args.directory.absolute(), args.commit)
+        verify(args.directory.absolute(), args.commit, args.profile)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"QA artifact: FAIL: {exc}\n")
     print("QA artifact: PASS (integrity/layout only; not signed or flashed)")

@@ -89,8 +89,9 @@ The cardless-local-compile CI job enables only POWERWATCH_LOCAL_HYBRID
 and requires both history modes, SD and optional diagnostics disabled in
 the effective SDK configuration. It verifies linked local monitor entry
 points, absence of the specified history/SD symbols and unsigned image
-layout. It is compile-only and does not publish an additional artifact,
-activate external services, or prove physical operation. The existing
+layout. The original job was compile-only; the updated job retains a
+separate profile-bound QA artifact without activating external services
+or proving physical operation. The existing
 all-options diagnostic build is not a cardless acceptance substitute.
 First exact-head result: 9bd36a5ba9bae4446899e877969c007a1609b563,
 CI run 48353472603, cardless-local-compile job 148480119078: PASS
@@ -104,6 +105,18 @@ image. Only the separate default Foundation artifact 16307529372 was
 independently downloaded and verified (six manifest files, layout and
 source identity). Do not substitute it for a provisioned cardless local
 build. Both profiles remain unsigned and physical acceptance is NOT RUN.
+
+For the updated CI job use the distinct geek-qa-cardless-local-<commit>
+artifact and verify it offline:
+
+    python3 tools/verify_qa_firmware.py /path/to/extracted-artifact --commit <full-sha> --profile cardless-local
+
+The eight manifest entries include the effective sdkconfig and a fixed
+BUILD_PROFILE label. The verifier checks required and forbidden options,
+target, hashes and flash layout. This is profile evidence bound by an
+unsigned manifest, not cryptographic attestation of the binary or proof
+of runtime behavior. Compare the downloaded bundle with the trusted CI
+run. The first retained artifact awaits exact-head CI and independent QA.
 
 ### Cardless measurement continuity: clock fault
 A regressing monotonic clock during measurement begin/finish now locks

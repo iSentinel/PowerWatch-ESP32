@@ -61,16 +61,73 @@ class ArtifactTests(unittest.TestCase):
             entries, usedforsecurity=False).digest()
         self.partition.write_bytes(data.ljust(3072, b"\xff"))
 
-    def write_manifest(self):
+    def write_manifest(self, names=None):
         lines = [
             f"{hashlib.sha256((self.root / name).read_bytes()).hexdigest()}  {name}"
-            for name in sorted(TOOL["NAMES"])
+            for name in sorted(TOOL["NAMES"] if names is None else names)
         ]
         (self.root / "SHA256SUMS").write_text("\n".join(lines) + "\n")
 
     def write_args(self):
         (self.root / "flasher_args.json").write_text(json.dumps(self.args))
         self.write_manifest()
+
+    def cardless_fixture(self):
+        """Build a synthetic profile independent of verifier constants."""
+        (self.root / "BUILD_PROFILE").write_text("cardless-local\n")
+        config = ['CONFIG_IDF_TARGET="esp32s3"',
+                  "CONFIG_POWERWATCH_LOCAL_HYBRID=y"]
+        for name in ("HISTORY_LIVE", "HISTORY_QA", "SD_PROBE", "SCHEDULE_PREVIEW",
+                     "LOCAL_MANAGEMENT_QA", "HA_QA", "ESPNOW_QA"):
+            config.append(f"# CONFIG_POWERWATCH_{name} is not set")
+        path = self.root / "sdkconfig"
+        path.write_text("\n".join(config) + "\n")
+        self.write_manifest(TOOL["CARDLESS_NAMES"])
+        return path
+
+    def test_cardless_valid_and_profile_confusion(self):
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            TOOL["verify"](self.root, COMMIT, "cardless-local")
+        self.cardless_fixture()
+        TOOL["verify"](self.root, COMMIT, "cardless-local")
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            TOOL["verify"](self.root, COMMIT)
+        (self.root / "BUILD_PROFILE").write_text("foundation\n")
+        self.write_manifest(TOOL["CARDLESS_NAMES"])
+        with self.assertRaisesRegex(ValueError, "Build profile"):
+            TOOL["verify"](self.root, COMMIT, "cardless-local")
+
+    def test_cardless_config_tamper_and_semantics(self):
+        path = self.cardless_fixture()
+        original = path.read_text()
+        path.write_text(original + "# changed\n")
+        with self.assertRaisesRegex(ValueError, "SHA256 mismatch"):
+            TOOL["verify"](self.root, COMMIT, "cardless-local")
+        for changed in (
+            original.replace("# CONFIG_POWERWATCH_HISTORY_LIVE is not set",
+                             "CONFIG_POWERWATCH_HISTORY_LIVE=y"),
+            original.replace("# CONFIG_POWERWATCH_SD_PROBE is not set",
+                             "CONFIG_POWERWATCH_SD_PROBE=y"),
+            original + "CONFIG_POWERWATCH_LOCAL_HYBRID=y\n",
+            original + "CONFIG_POWERWATCH_OTHER=y\n",
+            original.replace("CONFIG_POWERWATCH_LOCAL_HYBRID=y\n", ""),
+        ):
+            with self.subTest(changed=changed):
+                path.write_text(changed)
+                self.write_manifest(TOOL["CARDLESS_NAMES"])
+                with self.assertRaisesRegex(ValueError, "effective configuration"):
+                    TOOL["verify"](self.root, COMMIT, "cardless-local")
+        path.write_text(original.replace("esp32s3", "esp32"))
+        self.write_manifest(TOOL["CARDLESS_NAMES"])
+        with self.assertRaisesRegex(ValueError, "Cardless target"):
+            TOOL["verify"](self.root, COMMIT, "cardless-local")
+
+    def test_cardless_metadata_symlink(self):
+        path = self.cardless_fixture()
+        path.unlink()
+        path.symlink_to("BUILD_PROFILE")
+        with self.assertRaisesRegex(ValueError, "Symlink"):
+            TOOL["verify"](self.root, COMMIT, "cardless-local")
 
     def test_valid(self):
         TOOL["verify"](self.root, COMMIT)

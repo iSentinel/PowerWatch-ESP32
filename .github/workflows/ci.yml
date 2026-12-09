@@ -169,15 +169,24 @@ jobs:
             echo "Unexpected optional diagnostic in cardless local firmware"
             exit 1
           fi
-          mkdir "$work/verified"
-          (cd "$work/build" && cp --parents powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin "$work/verified/")
-          cp "$work/build/flasher_args.json" "$work/verified/"
-          printf '%s\n' "$GITHUB_SHA" > "$work/verified/SOURCE_COMMIT"
-          (cd "$work/verified" && sha256sum powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin flasher_args.json SOURCE_COMMIT > SHA256SUMS)
-          python3 tools/verify_qa_firmware.py "$work/verified" --commit "$GITHUB_SHA"
-          cat "$work/verified/SHA256SUMS"
+          bundle="$PWD/qa-cardless-local"
+          mkdir "$bundle"
+          (cd "$work/build" && cp --parents powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin "$bundle/")
+          cp "$work/build/flasher_args.json" "$bundle/"
+          printf '%s\n' "$GITHUB_SHA" > "$bundle/SOURCE_COMMIT"
+          cp "$work/sdkconfig" "$bundle/sdkconfig"
+          printf '%s\n' cardless-local > "$bundle/BUILD_PROFILE"
+          (cd "$bundle" && sha256sum powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin flasher_args.json SOURCE_COMMIT BUILD_PROFILE sdkconfig > SHA256SUMS)
+          python3 tools/verify_qa_firmware.py "$bundle" --commit "$GITHUB_SHA" --profile cardless-local
+          cat "$bundle/SHA256SUMS"
           sha256sum "$work/sdkconfig"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geek-qa-cardless-local-${{ github.sha }}
+          path: qa-cardless-local/
+          if-no-files-found: error
+          retention-days: 7
 
   ha-only-compile:
     runs-on: ubuntu-24.04
