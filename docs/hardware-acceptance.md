@@ -762,3 +762,13 @@ Pinned S3 enable implementation does not explicitly deassert ADC reset;
 physical confirmation of the active state is required, not a relaxed
 predicate or additional register write. No RF-state proof, physical
 entropy proof or startup caller is provided.
+
+The observed lifecycle regression links the real register observer,
+source owner and RNG sampler. Nine isolated mock scenarios cover the
+normal sequence, preexisting unexpected state, absent isolation,
+held reset, partial enable, transient isolation loss, RNG fault,
+incomplete disable and post-disable revocation. Held reset produces
+no ADC peripheral register read and no RNG read. A failed final
+observation is cleanup_uncertain. The mock normal enable explicitly
+deasserts reset; this is not evidence that the pinned SDK does so
+on physical ESP32-S3. No actual invocation is installed.

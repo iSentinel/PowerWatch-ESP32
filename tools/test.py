@@ -941,6 +941,18 @@ def main():
                 "tests/fixture_entropy_evidence_test.cpp", "-o", str(fixture_evidence),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_evidence)], check=True)
+            observed_source = pathlib.Path(directory) / "fixture_entropy_observed_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_identity", "-Icomponents/local_management/include",
+                *[f"components/local_management/{name}.cpp" for name in
+                  ("fixture_entropy_evidence", "fixture_entropy_source", "fixture_boot_entropy")],
+                "tests/fixture_entropy_observed_test.cpp", "-pthread", "-o", str(observed_source),
+            ], cwd=ROOT, check=True)
+            for mode in ("valid", "before", "initial", "reset", "partial",
+                         "during", "rng", "cleanup", "after"):
+                subprocess.run([str(observed_source), mode], check=True, timeout=10)
+            print("TLS observed source lifecycle: PASS (9 isolated scenarios)")
             fixture_codec = pathlib.Path(directory) / "fixture_boot_codec_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
