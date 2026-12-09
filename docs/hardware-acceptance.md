@@ -418,3 +418,10 @@ or 128 pending calls. The caller must supply nonblocking BIO and fresh
 time evidence. A blocking SDK call can exceed the observed budget;
 this is not a preemptive deadline. No application I/O, socket ownership,
 context setup or device startup is provided by this driver.
+
+All four ordinary firmware profiles must exclude linked FixtureTlsPin
+and FixtureTlsHandshake symbols. The all-options build separately checks
+both definitions in the local management component archive, to distinguish
+successful compilation from an omitted source file. CI symbol evidence
+does not prove runtime isolation, and no dedicated fixture image is
+produced or admitted by this gate.
