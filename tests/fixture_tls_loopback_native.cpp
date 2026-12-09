@@ -1,4 +1,5 @@
 #include "fixture_tls_admission_owner.hpp"
+#include "fixture_tls_plan.hpp"
 #include <cassert>
 #include <chrono>
 #include <cstdio>
@@ -52,13 +53,26 @@ FixtureTlsPin::Digest digest(const std::string& path) {
 }
 }
 int main(int argc,char** argv) {
-    assert(argc==4);
+    assert(argc==5);
 #if defined(MBEDTLS_PSA_CRYPTO_C)
     assert(psa_crypto_init()==PSA_SUCCESS);
 #endif
     const std::string folder=argv[1], mode=argv[3];
-    const auto port=std::stoul(argv[2]);
-    assert(port>=1024 && port<=65535);
+    std::ifstream plan_file(argv[2],std::ios::binary);
+    std::string bytes((std::istreambuf_iterator<char>(plan_file)),{});
+    const std::string hex=argv[4];
+    assert(hex.size()==64);
+    FixtureTlsPin::Digest reviewed{};
+    for (std::size_t i=0;i<reviewed.size();++i)
+        reviewed[i]=static_cast<unsigned char>(std::stoul(hex.substr(i*2,2),nullptr,16));
+    FixtureApproval approval{};
+    const bool parsed=parse_fixture_tls_plan(bytes,reviewed,approval);
+    if (mode=="tampered") {
+        assert(!parsed && approval==FixtureApproval{});
+        std::puts("Native tampered plan denied before owner creation: PASS");
+        return 0;
+    }
+    assert(parsed);
     assert(mode=="valid" || mode=="alternate" || mode=="cancel" || mode=="deadline" || mode=="rollback");
     std::ifstream file(folder+"/fixture-ca.der",std::ios::binary);
     std::vector<unsigned char> der((std::istreambuf_iterator<char>(file)),{});
@@ -67,14 +81,12 @@ int main(int argc,char** argv) {
     QualifiedTime clock(authority);
     const auto now=Live::now(&live);
     assert(clock.observe({authority,1,now.local,100,true},now));
-    auto& approval=live.approval;
-    approval.plan[0]=1; approval.commit[0]=2;
-    approval.board[0]=3; approval.boot[0]=4;
-    approval.root=digest(folder+"/fixture-ca.sha256");
-    approval.leaf=digest(folder+"/server.sha256");
-    approval.port=static_cast<std::uint16_t>(port);
-    approval.not_before_ms=now.local.monotonic_ms;
-    approval.expires_ms=approval.not_before_ms+60000;
+    // Independently generated synthetic running identities and cert pins.
+    live.approval.commit.fill(0x56);
+    live.approval.board.fill(0x12);
+    live.approval.boot.fill(0x34);
+    assert(approval.root==digest(folder+"/fixture-ca.sha256"));
+    assert(approval.leaf==digest(folder+"/server.sha256"));
     FixtureBootAttempt boot;
     FixtureTlsAdmissionOwner owner(boot,approval,clock,Live::check,&live,Live::probe,&live);
     auto state=owner.start(approval,der.data(),der.size());

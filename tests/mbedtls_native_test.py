@@ -1,6 +1,7 @@
 """Build the pinned SDK mbedTLS sources natively and run memory TLS fixtures."""
 import argparse
 import hashlib
+import json
 import sys
 import os
 import pathlib
@@ -139,6 +140,42 @@ def ntp_cmac_probe(source, build, work):
 
 
 
+def loopback_plan(certs, port):
+    """Synthetic host-only plan bound to ephemeral port and real DER pins."""
+    plan = {"schema": 1, "scope": "ONE_BOOT_LOOPBACK_TLS_HANDSHAKE_ONLY",
+            "board": "12"*16, "boot": "34"*16, "commit": "56"*20,
+            "root": (certs / "fixture-ca.sha256").read_bytes().hex(),
+            "leaf": (certs / "server.sha256").read_bytes().hex(),
+            "port": port, "not_before_ms": 1000, "expires_ms": 61000}
+    data = (json.dumps(plan, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+    path = certs / "loopback-plan.json"
+    path.write_bytes(data)
+    reviewed = hashlib.sha256(data).hexdigest()
+    run(["python3", "tools/verify_tls_fixture_plan.py", path,
+         "--expected-sha256", reviewed])
+    return path, reviewed
+
+
+def tampered_loopback_plan(exe, certs):
+    """Alter reviewed bytes; no new connection may reach the listener."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        listener.setblocking(False)
+        path, reviewed = loopback_plan(certs, listener.getsockname()[1])
+        path.write_bytes(path.read_bytes().replace(b'"schema":1', b'"schema":2'))
+        result = subprocess.run([str(exe), str(certs), str(path), "tampered", reviewed],
+                                cwd=ROOT, check=True, capture_output=True, timeout=5)
+        assert b"Native tampered plan denied before owner creation: PASS" in result.stdout
+        try:
+            peer, _ = listener.accept()
+        except BlockingIOError:
+            print("Native tampered plan denied before TCP: PASS", flush=True)
+        else:
+            peer.close()
+            raise AssertionError("Tampered plan opened TCP connection")
+
+
 def loopback_case(exe, certs, mode):
     """Run native client against private TLS 1.2 server on ephemeral loopback."""
     server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -150,8 +187,8 @@ def loopback_case(exe, certs, mode):
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
         listener.settimeout(3)
-        process = subprocess.Popen([str(exe), str(certs),
-                                    str(listener.getsockname()[1]), mode],
+        path, reviewed = loopback_plan(certs, listener.getsockname()[1])
+        process = subprocess.Popen([str(exe), str(certs), str(path), mode, reviewed],
                                    cwd=ROOT, stdout=subprocess.PIPE,
                                    stderr=subprocess.PIPE)
         try:
@@ -184,11 +221,12 @@ def loopback_probe(source, build, work, certs):
          "-UNDEBUG", f"-I{source / 'include'}",
          "-Icomponents/network_policy/include", "-Icomponents/local_management/include",
          *[f"components/local_management/fixture_tls_{name}.cpp"
-           for name in ("pin", "handshake", "context", "bio", "socket", "loopback")],
+           for name in ("pin", "handshake", "context", "bio", "socket", "loopback", "plan")],
          "tests/fixture_tls_loopback_native.cpp",
          *[build / "library" / f"lib{name}.a"
            for name in ("mbedtls", "mbedx509", "mbedcrypto")],
          "-pthread", "-o", exe])
+    tampered_loopback_plan(exe, certs)
     capture = work / "loopback-session.log"
     with capture.open("w", encoding="ascii") as stream:
         for mode in ("valid", "alternate", "cancel", "deadline", "rollback"):
