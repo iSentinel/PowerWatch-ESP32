@@ -1,5 +1,6 @@
 #include "hybrid_display.hpp"
 #include "voltage_text.hpp"
+#include "delivery_transaction.hpp"
 #include <cassert>
 #include <cstdio>
 #include <string_view>
@@ -124,6 +125,64 @@ void stale_rpc_and_fresh_ping() {
         }
     }
 }
+void delivery_continuity_gap() {
+    Fixture f;
+    f.sample(230,230,230); f.sample(230,230,230);
+    const auto initial=f.sample(230,230,230);
+    DeliveryState record{};
+    record.initialized=true; record.bot_id=1;
+    record.boot_id=1; record.chat_id=-123;
+    const auto context=[&](BoundMeasurement m) {
+        return voltage_projection(meter,m,m.snapshot.published_ms,true).context;
+    };
+    auto plan=plan_delivery(record,context(initial),1,-123);
+    assert(plan.action==DeliveryAction::persist_then_send);
+    record=plan.next;
+    assert(settle_delivery(record,1,DeliveryOutcome::accepted,-123,10));
+    const auto stale=voltage_projection(meter,initial,
+                                       initial.snapshot.published_ms+4001,true);
+    assert(plan_delivery(record,stale.context,1,-123).action==DeliveryAction::none);
+    assert(!f.runtime.begin(f.now,false));
+    auto missing=f.runtime.snapshot(f.now);
+    assert(missing.last_event.sequence==2);
+    assert(plan_delivery(record,context({meter,missing}),1,-123).action==DeliveryAction::none);
+    f.sample(230,230,230); f.sample(230,230,230);
+    const auto restored=f.sample(230,230,230);
+    const auto before=record;
+    plan=plan_delivery(record,context(restored),1,-123);
+    assert(restored.snapshot.last_event.sequence==3);
+    assert(plan.action==DeliveryAction::reconcile);
+    assert(plan.next.message_id==before.message_id &&
+           plan.next.acknowledged==before.acknowledged &&
+           plan.next.attempt==before.attempt && plan.next.pending==I::none);
+}
+
+void delivery_measured_outage_rotation() {
+    Fixture f;
+    f.sample(230,230,230); f.sample(230,230,230);
+    auto m=f.sample(230,230,230);
+    DeliveryState record{};
+    record.initialized=true; record.bot_id=1; record.boot_id=1;
+    record.chat_id=-123; record.message_id=10; record.acknowledged=1;
+    f.sample(0,0,0); f.sample(0,0,0);
+    m=f.sample(0,0,0);
+    auto projection=voltage_projection(meter,m,m.snapshot.published_ms,true);
+    assert(projection.view().empty());
+    auto plan=plan_delivery(record,projection.context,1,-123);
+    assert(plan.action==DeliveryAction::persist_ack);
+    record=plan.next;
+    assert(record.acknowledged==2 && record.message_id==10 && record.pending==I::none);
+    f.sample(230,230,230); f.sample(230,230,230);
+    m=f.sample(230,230,230);
+    projection=voltage_projection(meter,m,m.snapshot.published_ms,true);
+    plan=plan_delivery(record,projection.context,1,-123);
+    assert(plan.action==DeliveryAction::persist_then_send);
+    assert(plan.next.pending==I::create && plan.next.pending_sequence==3);
+    record=plan.next;
+    assert(!settle_delivery(record,record.attempt,DeliveryOutcome::accepted,-123,10));
+    assert(settle_delivery(record,record.attempt,DeliveryOutcome::accepted,-123,11));
+    assert(record.message_id==11 && record.acknowledged==3);
+}
 void inferred_outage() {
     PairedPing ping(meter,router);
     for (auto t:{1ULL,21001ULL,42001ULL}) {
@@ -157,5 +216,6 @@ void inferred_outage() {
 }
 int main() {
     measured_cycle(); lost_continuity(); inferred_outage(); stale_rpc_and_fresh_ping();
+    delivery_continuity_gap(); delivery_measured_outage_rotation();
     std::puts("Cardless local integration: PASS (phase loss, outage, restore, edits, Wi-Fi gap, inference)");
 }
