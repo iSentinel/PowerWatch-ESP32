@@ -509,3 +509,8 @@ NVS or test invocation is authorized. The updated Cardless Local
 verifier requires the additional TLS option explicitly disabled; use
 the exact older verifier revision for older retained artifacts.
 The native test wraps SSL initialization, socket and connect: startup\ncreates no TLS context, and two explicit anchor calls create no socket.\n
+The dedicated build metadata reviewer checks sdkconfig, compile_commands.json
+and the linked symbol list independently. Only main/tls_fixture_qa.cpp may
+be compiled from the main component. Missing or mixed options, duplicate
+startup units or symbols, and ordinary integration symbols fail the gate.
+This does not establish device startup behavior or authorize flashing.

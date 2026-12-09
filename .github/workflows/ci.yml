@@ -309,6 +309,7 @@ jobs:
             exit 1
           fi
           echo "Disarmed TLS QA profile linked isolation: PASS"
+          python3 tools/verify_tls_qa_profile.py "$work/sdkconfig" "$work/build/compile_commands.json" "$work/symbols" --source-root "$PWD"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
 
   native-mbedtls:
