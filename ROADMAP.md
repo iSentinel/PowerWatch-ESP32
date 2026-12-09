@@ -85,6 +85,7 @@
 - [x] Conservative outage transition and baseline policy with host QA.
 - [x] Shelly measurement clock-fault handling and common voltage envelope (target CI PASS, 39f5d2c/589ac11).
 - [x] Integrated cardless local measurement, display and message policy lifecycle; paired reachability clock-fault handling (target CI PASS, 27613cb/f132d54).
+- [x] Host integration regression for stale RPC vs fresh contradictory ping at the publication expiry boundary: fresh measured voltage wins; expired voltage never displayed or sent; inference requires verified mains topology.
 - [x] Production Shelly worker linked against deterministic SDK/task mocks: opt-in, cadence, Wi-Fi gap, RPC failure, recovery, terminal cleanup fault and task creation failure (target CI PASS, a3232bf).
 - [x] Real Telegram worker linked to the existing synthetic NVS and SDK POST fixture: live gate, shared HTTPS lease, ordered preflight, stop, cleanup lock and profile/task startup failure (target CI PASS, 41627de).
 - [x] External power-check adapter linked to actual hybrid supervisor and mailbox: qualification, outage/recovery, cancellation, stale/mismatched observations and cleanup lock (target CI PASS, 4714122).

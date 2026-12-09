@@ -92,6 +92,38 @@ void lost_continuity() {
     ctx.identity_known=true; ctx.previous_sequence=2;
     assert(message_intent(ctx)==I::reconcile);
 }
+void stale_rpc_and_fresh_ping() {
+    Fixture f;
+    f.sample(230,230,230); f.sample(230,230,230);
+    const auto m=f.sample(230,230,230);
+    const auto at=m.snapshot.published_ms;
+    for (auto age:{4000ULL,4001ULL,15001ULL}) {
+        const auto now=at+age;
+        const PairedPingSnapshot pair{meter,router,PingState::unreachable,
+                                      PingState::reachable,now,false};
+        const auto health=hybrid_health(config,m,pair,now,true);
+        const auto view=hybrid_display_model(config,m,pair,now,true);
+        const auto projected=voltage_projection(meter,m,now,true);
+        if (age==4000) {
+            assert(health==H::measured_present && view.status==L::present);
+            assert(projected.context.admitted && !projected.view().empty());
+        } else {
+            assert(health==H::suspected_outage && view.status==L::suspected_outage);
+            for (const auto& v:view.voltage)
+                assert(std::string_view(v.data())=="--.- V");
+            assert(!projected.context.admitted && projected.view().empty());
+            assert(power_check_settings(config,health).health==HealthSignal::unhealthy);
+        }
+        assert(hybrid_health(config,m,pair,now,false)==H::unknown);
+        assert(!voltage_projection(meter,m,now,false).context.admitted);
+        auto unverified=config;
+        unverified.direct_mains_verified=false;
+        if (age>4000) {
+            assert(hybrid_health(unverified,m,pair,now,true)==H::unknown);
+            assert(!power_check_settings(unverified,H::unknown).healthchecks);
+        }
+    }
+}
 void inferred_outage() {
     PairedPing ping(meter,router);
     for (auto t:{1ULL,21001ULL,42001ULL}) {
@@ -124,6 +156,6 @@ void inferred_outage() {
 }
 }
 int main() {
-    measured_cycle(); lost_continuity(); inferred_outage();
+    measured_cycle(); lost_continuity(); inferred_outage(); stale_rpc_and_fresh_ping();
     std::puts("Cardless local integration: PASS (phase loss, outage, restore, edits, Wi-Fi gap, inference)");
 }
