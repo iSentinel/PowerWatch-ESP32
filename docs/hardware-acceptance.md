@@ -329,6 +329,11 @@ not a diagnosis of overflow or a physical acceptance threshold.
 The selected ESP-IDF HTTP client, TCP transport and ESP-TLS components
 use compile-time LOG_LOCAL_LEVEL=0; mbedTLS debug is disabled. Target CI
 checks compile metadata for every selected component translation unit.
+Exact 8c700ef CI 48359781850: all six jobs PASS; each of the four
+firmware profiles checked 4 HTTP client, 5 TCP transport and 5 ESP-TLS
+translation units. Foundation and Cardless Local bundles independently
+passed all 14 manifest checks, profile and layout verification. This
+is compile metadata and unsigned artifact evidence, not a device log test.
 This suppresses the ordinary level-checked SDK macros, not all possible
 output channels. PowerWatch numeric diagnostics remain enabled.
 Use only synthetic canaries in a separately admitted TLS fixture.
