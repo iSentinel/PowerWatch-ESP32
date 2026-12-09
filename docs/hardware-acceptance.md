@@ -528,3 +528,17 @@ exclusive owner must verify approval, board/boot identity and time,
 bind the actual transport to the same plan, and prevent creation of a
 second admission instance for that boot. No persistent replay protection,
 device caller, network startup or actual owner authorization is provided.
+
+The offline plan format is ASCII JSON with sorted keys, compact
+separators and one terminal LF. Required keys are schema (integer 1),
+scope (ONE_BOOT_LOOPBACK_TLS_HANDSHAKE_ONLY), commit (40 lowercase
+hex), board and boot (32 lowercase hex each), root and leaf (64
+lowercase hex each), port, not_before_ms and expires_ms. The plan
+digest is external, not a self-referential field. Verify exact bytes:
+    python3 tools/verify_tls_fixture_plan.py plan.json --expected-sha256 <reviewed_sha256>
+Use only independently reviewed values, not a digest computed from an
+untrusted plan at admission. The verifier does not check present time,
+authenticate the owner, install trust, parse a plan on device or grant
+network permission. The future exclusive owner must map these fields
+and the externally reviewed digest to FixtureApproval. No actual plan
+or hardware authorization is produced by the synthetic tests.
