@@ -810,3 +810,16 @@ Cardless artifacts require their matching verifier revision. The new
 profile is compile-only, with no published firmware artifact and no
 flash authorization. Actual ROM/bootloader startup and electrical
 behavior remain outside the application symbol gate.
+
+### Passive serial capture review (offline)
+Use tools/review_tls_passive_log.py capture.log --expected-sha256
+with an independently reviewed SHA256 of the exact capture bytes.
+The bounded capture must contain exactly one informational
+pw_tls_ro marker with inactive or unknown state. Duplicate or
+malformed markers are rejected. Exit 0 means a consistent inactive
+marker, 1 a consistent unknown marker, 2 invalid capture. The capture
+is not a signed observation, proof of build identity, continuous
+isolation, or proof that no other activity occurred. A separately
+reviewed firmware hash, board identity, capture provenance and
+recovery plan remain required. No hardware execution is authorized
+and no real capture is supplied by synthetic tests.
