@@ -5,6 +5,8 @@ import sys
 import os
 import pathlib
 import subprocess
+import socket
+import ssl
 import tempfile
 
 from mtls_memory_test import ca, fingerprint, leaf
@@ -137,6 +139,59 @@ def ntp_cmac_probe(source, build, work):
 
 
 
+def loopback_case(exe, certs, mode):
+    """Run native client against private TLS 1.2 server on ephemeral loopback."""
+    server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    server.minimum_version = ssl.TLSVersion.TLSv1_2
+    server.maximum_version = ssl.TLSVersion.TLSv1_2
+    name = "alternate-server" if mode == "alternate" else "server"
+    server.load_cert_chain(certs / (name + ".pem"), certs / (name + ".key"))
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        listener.settimeout(3)
+        process = subprocess.Popen([str(exe), str(certs),
+                                    str(listener.getsockname()[1]), mode],
+                                   cwd=ROOT, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE)
+        try:
+            peer, _ = listener.accept()
+            with peer:
+                peer.settimeout(3)
+                try:
+                    with server.wrap_socket(peer, server_side=True) as tls:
+                        assert mode == "valid"
+                        assert tls.version() == "TLSv1.2"
+                        assert tls.recv(1) == b""
+                except ssl.SSLError:
+                    if mode == "valid":
+                        raise
+            output, error = process.communicate(timeout=5)
+            assert process.returncode == 0, error.decode("utf-8", "replace")
+            assert b"Native QA TLS loopback session: PASS" in output
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.communicate(timeout=5)
+
+
+def loopback_probe(source, build, work, certs):
+    """Link the actual QA session owner to native SDK libraries."""
+    exe = work / "loopback-fixture"
+    run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+         "-UNDEBUG", f"-I{source / 'include'}",
+         "-Icomponents/network_policy/include", "-Icomponents/local_management/include",
+         *[f"components/local_management/fixture_tls_{name}.cpp"
+           for name in ("pin", "handshake", "context", "bio", "socket", "loopback")],
+         "tests/fixture_tls_loopback_native.cpp",
+         *[build / "library" / f"lib{name}.a"
+           for name in ("mbedtls", "mbedx509", "mbedcrypto")],
+         "-pthread", "-o", exe])
+    for mode in ("valid", "alternate", "cancel"):
+        loopback_case(exe, certs, mode)
+    print("Native TLS loopback lifecycle: PASS (3 real TCP/TLS cases)", flush=True)
+
+
 def build_and_test(source, work):
     """Build native libraries and link the production reader extraction code."""
     build = work / "build"
@@ -164,6 +219,7 @@ def build_and_test(source, work):
     certs.mkdir(mode=0o700)
     fixtures(certs)
     run([exe, certs], timeout=30)
+    loopback_probe(source, build, work, certs)
     signature_probe(source, build, work)
     ntp_cmac_probe(source, build, work)
 

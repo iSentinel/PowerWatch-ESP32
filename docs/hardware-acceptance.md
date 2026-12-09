@@ -449,3 +449,11 @@ budget starts before opening the socket and includes BIO operations.
 The host test uses only an ephemeral 127.0.0.1 listener. No DNS, LAN
 endpoint, production credentials, or device startup are supported.
 ESP-IDF compile/linked isolation and physical timing remain open.
+
+FixtureTlsLoopback composes the context and socket owners without exposing
+a transport handle or application I/O. Native QA uses an ephemeral
+loopback Python SSL server, exact private CA/leaf pins, TLS 1.2 and three
+scenarios (valid, alternate same-CA leaf and cancellation). Both owners
+close on terminal state. No server application data is expected.
+The socket deadline begins after context setup; SDK setup/cleanup and
+physical deadlines still need qualification. No LAN or device activation.
