@@ -425,3 +425,11 @@ both definitions in the local management component archive, to distinguish
 successful compilation from an omitted source file. CI symbol evidence
 does not prove runtime isolation, and no dedicated fixture image is
 produced or admitted by this gate.
+
+FixtureTlsContext owns a fresh isolated mbedTLS client context, validates
+the exact DER root before parsing, and configures required verification,
+fixed powerwatch.invalid hostname and TLS 1.2. The caller supplies a
+nonblocking BIO and independently qualified time. The owner exposes no
+application I/O or SSL pointer and releases its resources on denial or
+successful handshake; no network close-notify is attempted. Setup and
+cleanup duration still require measurement. Pinned native mbedTLS Make build and 16 real memory handshake cases PASS; exact target CI pending.

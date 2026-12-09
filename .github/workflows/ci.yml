@@ -36,7 +36,7 @@ jobs:
           grep -qx 'CONFIG_MBEDTLS_ECDSA_C=y' sdkconfig
           grep -qx 'CONFIG_MBEDTLS_ECP_DP_SECP256R1_ENABLED=y' sdkconfig
           xtensa-esp32s3-elf-nm build/powerwatch.elf > "build/pw-default-symbols.txt"
-          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake' "build/pw-default-symbols.txt"; then
+          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext' "build/pw-default-symbols.txt"; then
             echo "Unexpected QA fixture TLS code linked into default firmware"
             exit 1
           fi
@@ -104,7 +104,7 @@ jobs:
           grep -qx 'CONFIG_MQTT_TRANSPORT_SSL=y' "$work/sdkconfig"
           test -s "$work/build/powerwatch.bin"
           xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
-          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake' "$work/symbols"; then
+          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext' "$work/symbols"; then
             echo "Unexpected QA fixture TLS code linked into firmware"
             exit 1
           fi
@@ -149,6 +149,7 @@ jobs:
           xtensa-esp32s3-elf-nm -C --defined-only "$work/build/esp-idf/local_management/liblocal_management.a" > "$work/management-symbols"
           grep -F 'powerwatch::management::FixtureTlsPin::verify(' "$work/management-symbols"
           grep -F 'powerwatch::management::FixtureTlsHandshake::step()' "$work/management-symbols"
+          grep -F 'powerwatch::management::FixtureTlsContext::step()' "$work/management-symbols"
           echo "QA fixture TLS component compilation: PASS"
           grep 'workspace$' "$work/symbols" | grep '(anonymous namespace)' || true
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
@@ -176,7 +177,7 @@ jobs:
           done
           test -s "$work/build/powerwatch.bin"
           xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
-          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake' "$work/symbols"; then
+          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext' "$work/symbols"; then
             echo "Unexpected QA fixture TLS code linked into firmware"
             exit 1
           fi
@@ -237,7 +238,7 @@ jobs:
             grep -Fx "CONFIG_$option=y" "$work/sdkconfig"
           done
           xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
-          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake' "$work/symbols"; then
+          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext' "$work/symbols"; then
             echo "Unexpected QA fixture TLS code linked into firmware"
             exit 1
           fi

@@ -1,6 +1,9 @@
 #include "mbedtls_reader.hpp"
 #include "fixture_tls_pin.hpp"
 #include "fixture_tls_handshake.hpp"
+#include "fixture_tls_context.hpp"
+#include <vector>
+#include <iterator>
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/entropy.h"
 #include "mbedtls/pk.h"
@@ -64,14 +67,15 @@ struct Endpoint {
         mbedtls_ctr_drbg_free(&random); mbedtls_entropy_free(&entropy);
     }
     void configure(int role,const std::string& ca,const std::string& credential,
-                   Wire& wire,const char* hostname,FixtureTlsPin* pin=nullptr) {
+                   Wire& wire,const char* hostname,FixtureTlsPin* pin=nullptr,
+                   bool require_peer=true) {
         assert(mbedtls_ctr_drbg_seed(&random,mbedtls_entropy_func,&entropy,
             nullptr,0)==0);
         assert(mbedtls_x509_crt_parse_file(&trust,ca.c_str())==0);
         assert(mbedtls_ssl_config_defaults(&config,role,MBEDTLS_SSL_TRANSPORT_STREAM,
             MBEDTLS_SSL_PRESET_DEFAULT)==0);
         mbedtls_ssl_conf_rng(&config,mbedtls_ctr_drbg_random,&random);
-        mbedtls_ssl_conf_authmode(&config,MBEDTLS_SSL_VERIFY_REQUIRED);
+        mbedtls_ssl_conf_authmode(&config,require_peer?MBEDTLS_SSL_VERIFY_REQUIRED:MBEDTLS_SSL_VERIFY_NONE);
         mbedtls_ssl_conf_ca_chain(&config,&trust,nullptr);
         mbedtls_ssl_conf_min_tls_version(&config,MBEDTLS_SSL_VERSION_TLS1_2);
         mbedtls_ssl_conf_max_tls_version(&config,MBEDTLS_SSL_VERSION_TLS1_2);
@@ -156,6 +160,41 @@ void fixture_pin_scenario(const std::string& folder,const char* server_name,
         assert(std::memcmp(payload,received,2)==0);
     }
 }
+void context_scenario(const std::string& folder,unsigned fault) {
+    Pipe a,b;
+    Wire cw{a,b},sw{b,a};
+    std::ifstream file(folder+"/fixture-ca.der",std::ios::binary);
+    std::vector<unsigned char> der((std::istreambuf_iterator<char>(file)),{});
+    assert(!der.empty());
+    auto root=fixture_digest(folder+"/fixture-ca.sha256");
+    const auto leaf=fixture_digest(folder+"/server.sha256");
+    constexpr TimeAuthority authority{1,1};
+    TimeCheck now{authority,{static_cast<std::int64_t>(std::time(nullptr)),1000},true};
+    QualifiedTime clock(authority);
+    assert(clock.observe({authority,1,now.local,100,true},now));
+    if (fault==1) root[0]^=1;
+    if (fault==2) now.authorized=false;
+    FixtureTlsContext client(root,leaf,clock,[](void*){return true;},
+        [](void* p){return *static_cast<TimeCheck*>(p);},&now);
+    Endpoint server;
+    server.configure(MBEDTLS_SSL_IS_SERVER,folder+"/fixture-ca.pem",
+        folder+(fault==3?"/alternate-server":"/server"),sw,nullptr,nullptr,false);
+    const bool setup=client.setup(der.data(),der.size(),&cw,send,receive);
+    assert(setup==(fault!=1 && fault!=2));
+    assert(!client.setup(der.data(),der.size(),&cw,send,receive));
+    auto state=FixtureHandshakeState::pending;
+    for (unsigned i=0;i<128 && state==FixtureHandshakeState::pending;++i) {
+        state=client.step();
+        if (state!=FixtureHandshakeState::pending) break;
+        const int rc=mbedtls_ssl_handshake(&server.ssl);
+        assert(!rc || rc==MBEDTLS_ERR_SSL_WANT_READ || rc==MBEDTLS_ERR_SSL_WANT_WRITE);
+        if (fault==4) now.authorized=false;
+    }
+    assert(state==(fault==0?FixtureHandshakeState::admitted:FixtureHandshakeState::denied));
+    assert(client.step()==FixtureHandshakeState::denied);
+    client.close();
+    client.close();
+}
 ReaderPin pin_from(const std::string& folder) {
     ReaderPin pin{};
     pin.principal=3; pin.policy_revision=7;
@@ -219,6 +258,8 @@ int main(int argc,char** argv) {
     fixture_pin_scenario(folder,"alternate-server","powerwatch.invalid",false,false);
     fixture_pin_scenario(folder,"server","wrong.invalid",false,false);
     fixture_pin_scenario(folder,"server","powerwatch.invalid",true,false);
+    for (unsigned fault=0;fault<5;++fault) context_scenario(folder,fault);
+    std::puts("Native QA fixture TLS context: PASS (5 cases, isolated trust and teardown)");
     std::puts("Native QA fixture TLS owner: PASS (4 handshakes, exact root/leaf, no fallback)");
     std::printf("Native mbedTLS %s: PASS (7 memory handshake cases, reader pin and expiry)\n",
                 MBEDTLS_VERSION_STRING);
