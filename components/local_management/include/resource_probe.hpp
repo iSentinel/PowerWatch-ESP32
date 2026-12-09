@@ -1,4 +1,5 @@
 #pragma once
+#include "resource_probe_types.hpp"
 #include <array>
 #include <cstdint>
 #include <limits>
@@ -8,12 +9,7 @@
 #include "freertos/task.h"
 
 namespace powerwatch {
-struct ResourceProbe {
-    bool available=false;
-    std::uint32_t internal_free=0,internal_min=0,internal_largest=0;
-    std::uint32_t psram_free=0,psram_largest=0,main_stack_min=0;
-    std::uint32_t capture_us=0;
-};
+
 
 // Independent SDK counters, not an atomic heap snapshot. Discard obviously
 // inconsistent or delayed samples instead of publishing invented precision.

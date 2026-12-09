@@ -20,6 +20,13 @@ struct Live {
     bool enabled=true;
     std::uint64_t offset_ms=0;
     bool rollback=false;
+    unsigned samples=0;
+    static ResourceProbe probe(void* context) {
+        auto& self=*static_cast<Live*>(context);
+        ++self.samples;
+        // Synthetic counters: never present as measured host or ESP32 heap.
+        return {true,50000,40000,30000,100000,90000,1024,100};
+    }
     static bool gate(void* context) { return static_cast<Live*>(context)->enabled; }
     static TimeCheck now(void* context) {
         const auto& self=*static_cast<Live*>(context);
@@ -55,7 +62,7 @@ int main(int argc,char** argv) {
     const auto now=Live::now(&live);
     assert(clock.observe({authority,1,now.local,100,true},now));
     FixtureTlsLoopback owner(digest(folder+"/fixture-ca.sha256"),
-        digest(folder+"/server.sha256"),clock,Live::gate,Live::now,&live);
+        digest(folder+"/server.sha256"),clock,Live::gate,Live::now,&live,Live::probe,&live);
     auto state=owner.start(static_cast<std::uint16_t>(port),der.data(),der.size());
     assert(state==FixtureHandshakeState::pending);
     if(mode=="cancel") live.enabled=false;
@@ -70,6 +77,15 @@ int main(int argc,char** argv) {
     assert(owner.step()==FixtureHandshakeState::denied);
     assert(owner.start(static_cast<std::uint16_t>(port),der.data(),der.size())==FixtureHandshakeState::denied);
     owner.close();
+    const auto& observations=owner.resources().observations();
+    const bool handshake_reached=mode=="valid" || mode=="alternate";
+    assert(live.samples==(handshake_reached?5U:4U));
+    for (std::size_t i=0;i<observations.size();++i) {
+        const bool expected=i!=2 || handshake_reached;
+        assert(observations[i].attempted==expected);
+        assert(observations[i].sample.available==expected);
+        if (expected) assert(observations[i].sample.internal_min==40000);
+    }
     const auto timing=owner.timing();
     assert(timing.finished);
     assert(timing.valid==(mode!="rollback"));

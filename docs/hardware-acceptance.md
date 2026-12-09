@@ -475,3 +475,14 @@ checks counts and phase sums only; it does not bind individual outcomes
 to sessions or prove hardware coverage. A future hardware record needs
 explicit scenario identity and independent memory/log evidence. Keep
 the resource-floor and synthetic canary reviewers separate.
+
+The composed TLS owner accepts an optional resource probe callback and
+retains five fixed observations: before setup, after setup, before
+handshake, after TLS release and after outer cleanup. A skipped phase is
+unattempted; an invalid or unavailable reading is not a zero measurement.
+The shared read_resources() SDK helper is now in local_management/include.
+The legacy main_stack_min field refers to the calling task watermark.
+The callback can use that helper on an admitted device fixture; native
+tests use synthetic counters only. Observations are not a memory admission
+gate, exact peak allocation measurement, or physical acceptance result.
+The caller must not reenter the owner from a callback.

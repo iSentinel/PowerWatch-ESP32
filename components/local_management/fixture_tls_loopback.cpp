@@ -61,8 +61,10 @@ void FixtureTlsLoopback::close() {
     closed_=true;
     if (started_) advance(Phase::cleanup);
     tls_.close();
+    if (started_) resources_.capture(FixtureResourcePhase::after_tls_release);
     socket_.close();
     if (started_) {
+        resources_.capture(FixtureResourcePhase::after_cleanup);
         advance(Phase::cleanup);
         timing_.finished=true;
     }
@@ -82,8 +84,11 @@ FixtureHandshakeState FixtureTlsLoopback::start(std::uint16_t port,
                                                  const unsigned char* der,std::size_t size) {
     if (started_ || closed_) return FixtureHandshakeState::denied;
     started_=true;
-    if (!live() || port<1024 || !tls_.setup(der,size,&socket_,FixtureTlsSocket::send,
+    if (!live() || port<1024) return finish(FixtureHandshakeState::denied);
+    resources_.capture(FixtureResourcePhase::before_setup);
+    if (!live() || !tls_.setup(der,size,&socket_,FixtureTlsSocket::send,
             FixtureTlsSocket::receive)) return finish(FixtureHandshakeState::denied);
+    resources_.capture(FixtureResourcePhase::after_setup);
     advance(Phase::connect);
     if (!live() || socket_.start(port)==FixtureSocketState::denied)
         return finish(FixtureHandshakeState::denied);
@@ -95,7 +100,10 @@ FixtureHandshakeState FixtureTlsLoopback::step() {
     const auto transport=socket_.step();
     if (transport==FixtureSocketState::pending) return FixtureHandshakeState::pending;
     if (transport==FixtureSocketState::denied) return finish(FixtureHandshakeState::denied);
-    if (phase_==Phase::connect) advance(Phase::handshake);
+    if (phase_==Phase::connect) {
+        advance(Phase::handshake);
+        resources_.capture(FixtureResourcePhase::before_handshake);
+    }
     if (!live()) return finish(FixtureHandshakeState::denied);
     const auto result=tls_.step();
     if (result!=FixtureHandshakeState::pending) return finish(result);

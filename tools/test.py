@@ -72,9 +72,17 @@ def main():
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
                 "-pedantic", "-Itests/mock_resources", "-Itests/mock_sdk",
-                "-Imain", "tests/resource_probe_test.cpp", "-o", str(resource_probe),
+                "-Icomponents/local_management/include", "tests/resource_probe_test.cpp", "-o", str(resource_probe),
             ], cwd=ROOT, check=True)
             subprocess.run([str(resource_probe)], check=True, timeout=10)
+            tls_resources = pathlib.Path(directory) / "fixture_tls_resources_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_resources", "-Itests/mock_sdk",
+                "-Icomponents/local_management/include", "tests/fixture_tls_resources_test.cpp",
+                "-o", str(tls_resources),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(tls_resources)], check=True, timeout=10)
             stack_probe = pathlib.Path(directory) / "worker_stack_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
