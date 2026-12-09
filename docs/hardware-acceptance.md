@@ -646,3 +646,14 @@ The backend must guarantee exclusive access and define commit semantics;
 callbacks must not reenter. Fake-store tests do not prove NVS durability,
 physical anti-rollback or safe power interruption. No SDK storage
 adapter or device caller is installed by this stage.
+
+FixtureBootNvs implements the abstract boot store in the isolated
+pw_tls_qa namespace with key boot_v1. A valid existing readonly record
+is required before any readwrite open. The adapter compares the exact
+previous record and permits only a one-step sequence advance with the
+same trust binding and changed entropy. It permits one set, one commit,
+and a fresh readonly readback of exact bytes. No initialization, erase,
+retry, implicit destructor commit or device startup wiring is present.
+The process-local lock covers adapter instances only; an external
+writer is not excluded by it. NVS commit/readback is SDK evidence,
+not proof of power-loss durability or physical rollback protection.

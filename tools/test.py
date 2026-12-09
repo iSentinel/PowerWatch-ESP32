@@ -904,6 +904,16 @@ def main():
                 "tests/fixture_boot_store_test.cpp", "-o", str(fixture_store),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_store)], check=True)
+            fixture_nvs = pathlib.Path(directory) / "fixture_boot_nvs_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/local_management/include",
+                "components/local_management/fixture_boot_codec.cpp",
+                "components/local_management/fixture_boot_nvs.cpp",
+                "tests/fixture_boot_nvs_test.cpp", "-pthread", "-o", str(fixture_nvs),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_nvs)], check=True)
             fixture_plan = pathlib.Path(directory) / "fixture_tls_plan_native"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
