@@ -718,3 +718,21 @@ sanity checks cannot measure entropy or establish cryptographic
 randomness; a future owner must qualify and control the actual
 source, ensure exclusive access and disable it afterwards.
 No random values are logged. SDK mocks only; no device caller.
+
+FixtureEntropySource adds a scoped enable/disable operation using
+ESP-IDF v5.5.6 bootloader_random_enable/disable. The S3 implementation
+touches SAR ADC, clocks and internal analog registers. Disable stops
+the ADC timer, powers down SAR and holds digital reset, but explicitly
+leaves the 8 MHz source running and does not restore every register.
+The QA caller must reserve ADC/RF for the entire boot and must not
+subsequently initialize them; this is not a general ADC lease manager.
+An independent observer must establish inactive source before enable,
+active source during sampling and inactive ADC source after disable.
+The SDK functions return void; no physical verification is inferred
+from their return. A scope guard invokes disable once on normal return
+paths after enable, including sampling denial. Failed final evidence
+returns cleanup_uncertain and releases no entropy. No claim is made
+about cleanup after reset, hang or power loss. The process-local guard permanently consumes its activation before
+the first SDK enable call; no later adapter instance can reactivate
+it even after uncertain cleanup. Other SDK users are not controlled.
+The caller must enforce independently qualified whole-boot isolation. No startup wiring.

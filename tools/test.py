@@ -903,6 +903,21 @@ def main():
                 "tests/fixture_boot_entropy_test.cpp", "-o", str(fixture_entropy),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_entropy)], check=True)
+            fixture_source = pathlib.Path(directory) / "fixture_entropy_source_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_identity", "-Icomponents/local_management/include",
+                "components/local_management/fixture_boot_entropy.cpp",
+                "components/local_management/fixture_entropy_source.cpp",
+                "tests/fixture_entropy_source_test.cpp", "-pthread", "-o", str(fixture_source),
+            ], cwd=ROOT, check=True)
+            for mode in ("success", "rng", "cleanup"):
+                subprocess.run([str(fixture_source), mode], check=True, timeout=10)
+            for at in range(1, 6):
+                for fault in range(7 if at == 1 else 8):
+                    subprocess.run([str(fixture_source), "fault", str(at), str(fault)],
+                                   check=True, timeout=10)
+            print("TLS entropy source lifecycle: PASS (39 evidence faults, boot latch, cleanup)")
             fixture_codec = pathlib.Path(directory) / "fixture_boot_codec_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
