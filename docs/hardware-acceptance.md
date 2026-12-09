@@ -747,3 +747,18 @@ backend. This does not provision trust, authenticate physical identity,
 prove entropy or durability, or authorize a TLS session. Tests use
 SDK mocks and a fake store in separate host processes. No app_main
 caller is installed and no physical device is modified.
+
+FixtureEntropyObserver replaces the supplied source flags with paired
+read-only ESP32-S3 register observations. It checks external isolation,
+exclusive ADC and RF-disabled evidence before and after observation.
+Inactive requires ADC clock off, reset asserted, SAR power zero and
+digital mux off; the residual 8 MHz clock is allowed. Active requires
+ADC clock on, reset deasserted, digital mux, SAR power 3, 8 MHz clock,
+ADC timer and clock gate. Other states are unknown and denied. ADC
+register reads are skipped when the sampled clock/reset state is unsafe.
+Two equal snapshots do not prove continuous stability or prevent races
+with other users. The independent whole-boot exclusion is mandatory.
+Pinned S3 enable implementation does not explicitly deassert ADC reset;
+physical confirmation of the active state is required, not a relaxed
+predicate or additional register write. No RF-state proof, physical
+entropy proof or startup caller is provided.

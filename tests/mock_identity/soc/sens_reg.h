@@ -1,0 +1,6 @@
+#pragma once
+#define SENS_SAR_MEAS1_MUX_REG 2
+#define SENS_SAR1_DIG_FORCE (1U<<31)
+#define SENS_SAR_POWER_XPD_SAR_REG 3
+#define SENS_FORCE_XPD_SAR_M (3U<<29)
+#define SENS_FORCE_XPD_SAR_S 29

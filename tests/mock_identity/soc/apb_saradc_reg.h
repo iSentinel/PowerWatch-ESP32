@@ -1,0 +1,5 @@
+#pragma once
+#define APB_SARADC_CTRL2_REG 5
+#define APB_SARADC_TIMER_EN (1U<<24)
+#define APB_SARADC_CTRL_REG 6
+#define APB_SARADC_SAR_CLK_GATED (1U<<6)

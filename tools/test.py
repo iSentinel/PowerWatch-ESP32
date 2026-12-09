@@ -933,6 +933,14 @@ def main():
                          "write", "readback", "after-write"):
                 subprocess.run([str(fixture_boot_identity), mode], check=True, timeout=10)
             print("TLS boot identity orchestration: PASS (9 isolated scenarios)")
+            fixture_evidence = pathlib.Path(directory) / "fixture_entropy_evidence_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_identity", "-Icomponents/local_management/include",
+                "components/local_management/fixture_entropy_evidence.cpp",
+                "tests/fixture_entropy_evidence_test.cpp", "-o", str(fixture_evidence),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_evidence)], check=True)
             fixture_codec = pathlib.Path(directory) / "fixture_boot_codec_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",

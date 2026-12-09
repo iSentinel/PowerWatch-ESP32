@@ -1,0 +1,5 @@
+#pragma once
+#define SYSTEM_PERIP_CLK_EN0_REG 0
+#define SYSTEM_APB_SARADC_CLK_EN (1U<<28)
+#define SYSTEM_PERIP_RST_EN0_REG 1
+#define SYSTEM_APB_SARADC_RST (1U<<28)
