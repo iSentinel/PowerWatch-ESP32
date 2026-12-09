@@ -576,3 +576,15 @@ synthetic callback. A changed plan is denied before owner creation,
 and a loopback listener confirms no TCP connection. This is a native
 test pipeline, not an authenticated hardware approval or device plan
 delivery mechanism. The disarmed app_main remains unchanged.
+
+### Offline TLS approval signature profile
+The signature covers ASCII domain PowerWatch TLS fixture approval P256 v1
+followed by one NUL byte and the exact canonical plan bytes. Use P-256
+ECDSA SHA256, strict DER signature and exact 91-byte uncompressed P-256
+SPKI DER, with an independently trusted SHA256 of that public key.
+The C++ verifier additionally requires the reviewed plan SHA256 and
+canonical grammar. It clears output on failure. Existing OTA P-256 v2
+uses the shared primitive but its own unchanged domain and size limit;
+TLS and OTA signatures are not interchangeable. Native fixtures use only
+ephemeral keys. No real owner key, device identity, time, persistent
+replay state or network authorization is established by verification.

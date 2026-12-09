@@ -72,6 +72,37 @@ def signature_probe(source, build, work):
     run([exe, folder], timeout=30)
 
     profile_probe(source, build, folder)
+    tls_approval_probe(source, build, folder)
+
+
+def tls_approval_probe(source, build, folder):
+    """Use ephemeral OpenSSL keys and independently signed canonical bytes."""
+    plan = {"schema": 1, "scope": "ONE_BOOT_LOOPBACK_TLS_HANDSHAKE_ONLY",
+            "board": "12"*16, "boot": "34"*16, "commit": "56"*20,
+            "root": "78"*32, "leaf": "9a"*32, "port": 8443,
+            "not_before_ms": 1000, "expires_ms": 61000}
+    raw = (json.dumps(plan, sort_keys=True, separators=(",", ":")) + "\n").encode("ascii")
+    for name, data in (("plan", raw), ("malformed", raw+b"\n")):
+        (folder / name).write_bytes(data)
+        (folder / (name+".sha256")).write_bytes(hashlib.sha256(data).digest())
+        message = folder / "approval-message"
+        message.write_bytes(b"PowerWatch TLS fixture approval P256 v1\x00"+data)
+        run(["openssl", "dgst", "-sha256", "-sign", folder / "p256.pem",
+             "-out", folder / (name+".sig"), message])
+    message.write_bytes(b"PowerWatch OTA manifest P256 v2\x00"+raw)
+    run(["openssl", "dgst", "-sha256", "-sign", folder / "p256.pem",
+         "-out", folder / "ota.sig", message])
+    exe = folder / "tls-approval"
+    run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+         "-UNDEBUG", f"-I{source / 'include'}",
+         *[f"-Icomponents/{name}/include" for name in
+           ("local_management", "network_policy", "ota_reliability")],
+         "components/local_management/fixture_tls_plan.cpp",
+         "components/local_management/fixture_tls_signature.cpp",
+         "components/ota_reliability/ota_p256.cpp",
+         "tests/fixture_tls_signature_native.cpp",
+         build / "library/libmbedcrypto.a", "-pthread", "-o", exe])
+    run([exe, folder], timeout=30)
 
 
 def profile_probe(source, build, folder):
