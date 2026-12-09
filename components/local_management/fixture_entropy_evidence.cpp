@@ -7,14 +7,14 @@
 
 namespace powerwatch::management {
 namespace {
-FixtureSourceSnapshot snapshot() {
+FixtureSourceSnapshot snapshot(bool peripheral) {
     FixtureSourceSnapshot s{};
     s.clock=REG_GET_BIT(SYSTEM_PERIP_CLK_EN0_REG,SYSTEM_APB_SARADC_CLK_EN)!=0;
     s.reset=REG_GET_BIT(SYSTEM_PERIP_RST_EN0_REG,SYSTEM_APB_SARADC_RST)!=0;
     s.digital=REG_GET_BIT(SENS_SAR_MEAS1_MUX_REG,SENS_SAR1_DIG_FORCE)!=0;
     s.clock8m=REG_GET_BIT(RTC_CNTL_CLK_CONF_REG,RTC_CNTL_DIG_CLK8M_EN)!=0;
     s.power=REG_GET_FIELD(SENS_SAR_POWER_XPD_SAR_REG,SENS_FORCE_XPD_SAR);
-    if (s.clock && !s.reset) {
+    if (peripheral && s.clock && !s.reset) {
         s.adc_read=true;
         s.timer=REG_GET_BIT(APB_SARADC_CTRL2_REG,APB_SARADC_TIMER_EN)!=0;
         s.gated=REG_GET_BIT(APB_SARADC_CTRL_REG,APB_SARADC_SAR_CLK_GATED)!=0;
@@ -36,9 +36,15 @@ FixtureSourceState classify_fixture_source(const FixtureSourceSnapshot& a,
     return State::unknown;
 }
 FixtureSourceState read_fixture_source_state() {
-    const auto first=snapshot();
-    const auto second=snapshot();
+    const auto first=snapshot(true);
+    const auto second=snapshot(true);
     return classify_fixture_source(first,second);
+}
+FixtureSourceState read_fixture_source_passive() {
+    const auto first=snapshot(false);
+    const auto second=snapshot(false);
+    const auto state=classify_fixture_source(first,second);
+    return state==FixtureSourceState::inactive?state:FixtureSourceState::unknown;
 }
 FixtureEntropyEvidence FixtureEntropyObserver::check(void* context) {
     if (!context) return {};

@@ -797,3 +797,16 @@ The current disarmed firmware has no automatic register observer.
 A separately reviewed read-only diagnostic and verified recovery
 path are required before physical observations can be obtained.
 No flash, ADC/RF activation, NVS write or TLS session is authorized.
+
+The separate POWERWATCH_TLS_READ_ONLY_QA compile profile selects only
+tls_read_only_qa.cpp. On app_main it observes the system/SENS/RTC fields
+twice, never reads ADC peripheral registers, and emits exactly one
+fixed inactive or unknown marker. It does not expose board identifiers,
+read entropy, create trust records, start RF or TLS, or authorize any
+operation. The passive state is not independent evidence of isolation.
+The build metadata verifier distinguishes both exclusive QA profiles;
+ordinary profiles exclude the new flag and passive symbol. Historical
+Cardless artifacts require their matching verifier revision. The new
+profile is compile-only, with no published firmware artifact and no
+flash authorization. Actual ROM/bootloader startup and electrical
+behavior remain outside the application symbol gate.

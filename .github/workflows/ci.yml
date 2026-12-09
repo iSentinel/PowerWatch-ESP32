@@ -36,12 +36,13 @@ jobs:
           grep -qx 'CONFIG_MBEDTLS_ECDSA_C=y' sdkconfig
           grep -qx 'CONFIG_MBEDTLS_ECP_DP_SECP256R1_ENABLED=y' sdkconfig
           xtensa-esp32s3-elf-nm build/powerwatch.elf > "build/pw-default-symbols.txt"
-          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext|FixtureTlsBio|FixtureTlsSocket|FixtureTlsLoopback|pw_tls_fixture_qa_compile_anchor|parse_fixture_tls_plan|authenticate_fixture_tls_plan|FixtureTlsTrust|encode_fixture_boot|decode_fixture_boot|FixtureBootTransaction|FixtureBootStore|FixtureBootNvs|read_fixture_board_id|FixtureBootEntropy|FixtureEntropySource|FixtureBootIdentity|FixtureEntropyObserver|read_fixture_source_state|classify_fixture_source' "build/pw-default-symbols.txt"; then
+          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext|FixtureTlsBio|FixtureTlsSocket|FixtureTlsLoopback|pw_tls_fixture_qa_compile_anchor|parse_fixture_tls_plan|authenticate_fixture_tls_plan|FixtureTlsTrust|encode_fixture_boot|decode_fixture_boot|FixtureBootTransaction|FixtureBootStore|FixtureBootNvs|read_fixture_board_id|FixtureBootEntropy|FixtureEntropySource|FixtureBootIdentity|FixtureEntropyObserver|read_fixture_source_state|classify_fixture_source|read_fixture_source_passive' "build/pw-default-symbols.txt"; then
             echo "Unexpected QA fixture TLS code linked into default firmware"
             exit 1
           fi
           echo "QA fixture TLS linked-symbol exclusion: PASS"
           grep -qx '# CONFIG_POWERWATCH_TLS_FIXTURE_QA is not set' sdkconfig
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' sdkconfig
           if grep -Eq ' (pw_management_qa|pw_ha_qa|pw_espnow_qa|pw_history_qa|pw_history_live_step)$' "build/pw-default-symbols.txt"; then exit 1; fi
           if grep -Eq ' [TtWw] esp_mqtt_client_' "build/pw-default-symbols.txt"; then
             echo "Unexpected MQTT client in default firmware"
@@ -105,12 +106,15 @@ jobs:
           grep -qx 'CONFIG_MQTT_TRANSPORT_SSL=y' "$work/sdkconfig"
           test -s "$work/build/powerwatch.bin"
           xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
-          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext|FixtureTlsBio|FixtureTlsSocket|FixtureTlsLoopback|pw_tls_fixture_qa_compile_anchor|parse_fixture_tls_plan|authenticate_fixture_tls_plan|FixtureTlsTrust|encode_fixture_boot|decode_fixture_boot|FixtureBootTransaction|FixtureBootStore|FixtureBootNvs|read_fixture_board_id|FixtureBootEntropy|FixtureEntropySource|FixtureBootIdentity|FixtureEntropyObserver|read_fixture_source_state|classify_fixture_source' "$work/symbols"; then
+          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext|FixtureTlsBio|FixtureTlsSocket|FixtureTlsLoopback|pw_tls_fixture_qa_compile_anchor|parse_fixture_tls_plan|authenticate_fixture_tls_plan|FixtureTlsTrust|encode_fixture_boot|decode_fixture_boot|FixtureBootTransaction|FixtureBootStore|FixtureBootNvs|read_fixture_board_id|FixtureBootEntropy|FixtureEntropySource|FixtureBootIdentity|FixtureEntropyObserver|read_fixture_source_state|classify_fixture_source|read_fixture_source_passive' "$work/symbols"; then
             echo "Unexpected QA fixture TLS code linked into firmware"
             exit 1
           fi
           echo "QA fixture TLS linked-symbol exclusion: PASS"
           grep -qx '# CONFIG_POWERWATCH_TLS_FIXTURE_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
           grep ' pw_management_qa$' "$work/symbols"
           grep ' pw_ha_qa$' "$work/symbols"
           grep 'powerwatch::ha::offline_ha_smoke(' "$work/symbols"
@@ -194,12 +198,15 @@ jobs:
           done
           test -s "$work/build/powerwatch.bin"
           xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
-          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext|FixtureTlsBio|FixtureTlsSocket|FixtureTlsLoopback|pw_tls_fixture_qa_compile_anchor|parse_fixture_tls_plan|authenticate_fixture_tls_plan|FixtureTlsTrust|encode_fixture_boot|decode_fixture_boot|FixtureBootTransaction|FixtureBootStore|FixtureBootNvs|read_fixture_board_id|FixtureBootEntropy|FixtureEntropySource|FixtureBootIdentity|FixtureEntropyObserver|read_fixture_source_state|classify_fixture_source' "$work/symbols"; then
+          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext|FixtureTlsBio|FixtureTlsSocket|FixtureTlsLoopback|pw_tls_fixture_qa_compile_anchor|parse_fixture_tls_plan|authenticate_fixture_tls_plan|FixtureTlsTrust|encode_fixture_boot|decode_fixture_boot|FixtureBootTransaction|FixtureBootStore|FixtureBootNvs|read_fixture_board_id|FixtureBootEntropy|FixtureEntropySource|FixtureBootIdentity|FixtureEntropyObserver|read_fixture_source_state|classify_fixture_source|read_fixture_source_passive' "$work/symbols"; then
             echo "Unexpected QA fixture TLS code linked into firmware"
             exit 1
           fi
           echo "QA fixture TLS linked-symbol exclusion: PASS"
           grep -qx '# CONFIG_POWERWATCH_TLS_FIXTURE_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
           for symbol in load_hybrid_profile start_paired_ping_worker start_shelly_worker step_local_hybrid; do
             grep -F "powerwatch::$symbol(" "$work/symbols"
           done
@@ -256,12 +263,15 @@ jobs:
             grep -Fx "CONFIG_$option=y" "$work/sdkconfig"
           done
           xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
-          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext|FixtureTlsBio|FixtureTlsSocket|FixtureTlsLoopback|pw_tls_fixture_qa_compile_anchor|parse_fixture_tls_plan|authenticate_fixture_tls_plan|FixtureTlsTrust|encode_fixture_boot|decode_fixture_boot|FixtureBootTransaction|FixtureBootStore|FixtureBootNvs|read_fixture_board_id|FixtureBootEntropy|FixtureEntropySource|FixtureBootIdentity|FixtureEntropyObserver|read_fixture_source_state|classify_fixture_source' "$work/symbols"; then
+          if grep -Eq 'FixtureTlsPin|FixtureTlsHandshake|FixtureTlsContext|FixtureTlsBio|FixtureTlsSocket|FixtureTlsLoopback|pw_tls_fixture_qa_compile_anchor|parse_fixture_tls_plan|authenticate_fixture_tls_plan|FixtureTlsTrust|encode_fixture_boot|decode_fixture_boot|FixtureBootTransaction|FixtureBootStore|FixtureBootNvs|read_fixture_board_id|FixtureBootEntropy|FixtureEntropySource|FixtureBootIdentity|FixtureEntropyObserver|read_fixture_source_state|classify_fixture_source|read_fixture_source_passive' "$work/symbols"; then
             echo "Unexpected QA fixture TLS code linked into firmware"
             exit 1
           fi
           echo "QA fixture TLS linked-symbol exclusion: PASS"
           grep -qx '# CONFIG_POWERWATCH_TLS_FIXTURE_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
+          grep -qx '# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set' "$work/sdkconfig"
           if grep -Eq ' (pw_management_qa|pw_espnow_qa|pw_history_qa|pw_history_live_step)$' "$work/symbols"; then
             echo "Unexpected local management QA entry point"
             exit 1
@@ -322,6 +332,28 @@ jobs:
           fi
           echo "Disarmed TLS QA profile linked isolation: PASS"
           python3 tools/verify_tls_qa_profile.py "$work/sdkconfig" "$work/build/compile_commands.json" "$work/symbols" --source-root "$PWD"
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
+
+  tls-read-only-qa-compile:
+    runs-on: ubuntu-24.04
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile passive TLS hardware diagnostic (no artifact publication)
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /opt/esp/idf/export.sh
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          cp sdkconfig.defaults "$work/defaults"
+          printf '\nCONFIG_POWERWATCH_TLS_READ_ONLY_QA=y\n' >> "$work/defaults"
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
+          python3 tools/verify_sdk_log_policy.py "$work/build/compile_commands.json" "$work/sdkconfig" --idf-path "$IDF_PATH"
+          test -s "$work/build/powerwatch.bin"
+          xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
+          python3 tools/verify_tls_qa_profile.py "$work/sdkconfig" "$work/build/compile_commands.json" "$work/symbols" --source-root "$PWD" --profile read-only
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
 
   native-mbedtls:

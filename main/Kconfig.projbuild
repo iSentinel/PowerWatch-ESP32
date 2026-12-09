@@ -1,5 +1,13 @@
 menu "PowerWatch development options"
 
+config POWERWATCH_TLS_READ_ONLY_QA
+    bool "Build isolated passive TLS hardware diagnostic"
+    default n
+    help
+        Separate diagnostic image. One passive SAR source observation
+        at startup, no ADC peripheral access, RF, entropy activation,
+        storage transaction or TLS. Do not flash without reviewed plan.
+
 config POWERWATCH_TLS_FIXTURE_QA
     bool "Build isolated disarmed TLS fixture QA profile"
     default n

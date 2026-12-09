@@ -19,6 +19,9 @@ FixtureSourceState classify_fixture_source(const FixtureSourceSnapshot& a,
 // Read-only SDK register evidence, requiring external whole-boot isolation.
 // Never access ADC registers while its clock is off or reset asserted.
 FixtureSourceState read_fixture_source_state();
+// No ADC peripheral reads, even if clock/reset indicate active hardware.
+// Without independently verified isolation, never classify active.
+FixtureSourceState read_fixture_source_passive();
 // External evidence is independently established; source flags from the
 // external callback are ignored and replaced by register observations.
 class FixtureEntropyObserver {

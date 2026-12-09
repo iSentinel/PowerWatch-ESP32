@@ -941,6 +941,17 @@ def main():
                 "tests/fixture_entropy_evidence_test.cpp", "-o", str(fixture_evidence),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_evidence)], check=True)
+            passive = pathlib.Path(directory) / "fixture_passive_startup_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_identity", "-Itests/mock_resources",
+                "-Icomponents/local_management/include",
+                "components/local_management/fixture_entropy_evidence.cpp",
+                "main/tls_read_only_qa.cpp", "tests/fixture_passive_startup_test.cpp",
+                "-o", str(passive),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(passive)], check=True)
+            print("TLS passive startup: PASS (3 states, no ADC peripheral reads)")
             observed_source = pathlib.Path(directory) / "fixture_entropy_observed_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",

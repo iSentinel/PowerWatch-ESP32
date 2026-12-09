@@ -8,6 +8,7 @@ TOOL = runpy.run_path(str(ROOT / "tools/verify_tls_qa_profile.py"))
 SOURCE = pathlib.Path("/fixture/repo")
 CONFIG = '''CONFIG_IDF_TARGET="esp32s3"
 CONFIG_POWERWATCH_TLS_FIXTURE_QA=y
+# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set
 # CONFIG_POWERWATCH_LOCAL_HYBRID is not set
 # CONFIG_POWERWATCH_SCHEDULE_PREVIEW is not set
 # CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA is not set
@@ -43,6 +44,31 @@ class ProfileTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 TOOL["verify_config"](bad)
+
+    def test_read_only_profile(self):
+        config = CONFIG.replace("CONFIG_POWERWATCH_TLS_FIXTURE_QA=y",
+                                "# CONFIG_POWERWATCH_TLS_FIXTURE_QA is not set").replace(
+            "# CONFIG_POWERWATCH_TLS_READ_ONLY_QA is not set",
+            "CONFIG_POWERWATCH_TLS_READ_ONLY_QA=y")
+        TOOL["verify_config"](config, "read-only")
+        with self.assertRaises(ValueError):
+            TOOL["verify_config"](config)
+        with self.assertRaises(ValueError):
+            TOOL["verify_config"](config.replace("# CONFIG_POWERWATCH_TLS_FIXTURE_QA is not set",
+                                                "CONFIG_POWERWATCH_TLS_FIXTURE_QA=y"), "read-only")
+        commands = [{"directory": str(SOURCE), "file": "main/tls_read_only_qa.cpp"}]
+        TOOL["verify_sources"](commands, SOURCE, "read-only")
+        with self.assertRaises(ValueError):
+            TOOL["verify_sources"](commands, SOURCE)
+        passive = ("40370000 00000010 T app_main\n"
+                   "40370010 00000010 T powerwatch::management::read_fixture_source_passive()\n")
+        TOOL["verify_symbols"](passive, "read-only")
+        for name in ("pw_tls_fixture_qa_compile_anchor", "lwip_socket",
+                     "nvs_set_blob", "bootloader_random_enable",
+                     "powerwatch::management::FixtureTlsLoopback::start(int)",
+                     "powerwatch::management::read_fixture_source_state()"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                TOOL["verify_symbols"](passive + f"40370020 00000010 T {name}\n", "read-only")
 
     def test_only_dedicated_source(self):
         entry = {"directory": "/fixture/repo/build",
