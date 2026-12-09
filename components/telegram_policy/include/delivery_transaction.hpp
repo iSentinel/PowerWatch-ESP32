@@ -135,6 +135,13 @@ constexpr bool can_consume_deferred(const DeliveryState& s,
            next.event.observed_ms<=now;
 }
 
+constexpr bool same_observed_event(const MessageContext& a,const MessageContext& b) {
+    return a.event_sequence==b.event_sequence && a.current==b.current &&
+        a.event.change==b.event.change && a.event.previous==b.event.previous &&
+        a.event.current==b.event.current && a.event.observed_ms==b.event.observed_ms &&
+        a.event.continuity_lost==b.event.continuity_lost;
+}
+
 // Explicitly witnessed measurement loss followed by a fresh, confirmed
 // baseline. The unknown event is consumed, not represented as delivery.
 // This pure proposal does not authorize a transport or NVS write.

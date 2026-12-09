@@ -148,9 +148,57 @@ void diagnostic_edit() {
     }
 }
 
+void rebaseline_retry() {
+    using A=DeliveryAction;
+    for (unsigned fault=0;fault<5;++fault) {
+        auto store=initial();
+        DeliveryOwner<Store> owner(store);
+        assert(owner.load(0));
+        auto c=measured_event(1,MainsState::unknown,MainsState::present,0);
+        auto plan=owner.prepare(c,9,-123,0);
+        assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
+        MessageContext gap{};
+        gap.admitted=true; gap.event_sequence=2;
+        gap.event={SupplyChange::unknown,MainsState::present,MainsState::unknown,10000,true};
+        auto baseline=measured_event(3,MainsState::unknown,MainsState::present,30000);
+        baseline.event.change=SupplyChange::baseline; baseline.event.continuity_lost=true;
+        assert(owner.prepare_rebaseline(gap,baseline,9,-123,59999).action==A::none);
+        assert(store.writes==2);
+        if (fault==1) store.writable=false;
+        plan=owner.prepare_rebaseline(gap,baseline,9,-123,60000);
+        if (fault==1) { assert(plan.action==A::reconcile && owner.locked()); continue; }
+        assert(plan.action==A::persist_then_send && plan.next.acknowledged==2);
+        auto reboot=store; DeliveryOwner<Store> recovery(reboot);
+        assert(!recovery.load(0));
+        if (fault==2) {
+            assert(!owner.accept(plan.next.attempt,{RetryResult::accepted,-123,11,0},60000));
+            assert(owner.locked());
+            continue;
+        }
+        assert(owner.accept(plan.next.attempt,{RetryResult::rate_limited,0,0,120},60000));
+        assert(owner.prepare_diagnostic(9,-123,180000).action==A::none);
+        if (fault==3) ++baseline.event.observed_ms;
+        if (fault==4) {
+            auto restarted=store; DeliveryOwner<Store> new_owner(restarted);
+            assert(new_owner.load(0));
+            assert(new_owner.prepare_rebaseline(gap,baseline,9,-123,180000).action==A::reconcile);
+            continue;
+        }
+        plan=owner.prepare_rebaseline(gap,baseline,9,-123,180000);
+        if (fault==3) { assert(plan.action==A::reconcile && owner.locked()); continue; }
+        assert(plan.action==A::persist_then_send && plan.next.pending_sequence==3);
+        assert(plan.next.attempt==3 && plan.next.message_id==10);
+        assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},180000));
+        DeliveryState saved{};
+        assert(decode_delivery(store.bytes,saved) && saved.acknowledged==3 &&
+               saved.message_id==10 && saved.pending==MessageIntent::none);
+    }
+}
+
 int main() {
     test_preflight_limit();
     diagnostic_edit();
+    rebaseline_retry();
     short_outage(false); short_outage(true); short_outage_rejections();
     using A=DeliveryAction;
     MessageContext c{};

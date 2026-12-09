@@ -47,7 +47,7 @@ public:
 
     DeliveryPlan prepare(MessageContext context,std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
         if (!loaded_ || locked_ || active_ || !advance(now)) return {DeliveryAction::reconcile,state_};
-        if (conflicting_deferred(context)) {
+        if (rebaseline_.admitted || conflicting_deferred(context)) {
             fail();
             return {DeliveryAction::reconcile,state_};
         }
@@ -74,6 +74,31 @@ public:
         return plan;
     }
 
+    DeliveryPlan prepare_rebaseline(const MessageContext& gap,
+                                    const MessageContext& baseline,
+                                    std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
+        if (!loaded_ || locked_ || active_ || !advance(now) || deferred_.admitted)
+            return reject_plan();
+        auto prior=state_;
+        if (rebaseline_.admitted) {
+            // Only an authenticated 429 leaves the exact in-memory proposal
+            // eligible for another attempt. Never persist a sequence rewind.
+            if (!state_.rate_failures || state_.acknowledged!=gap.event_sequence ||
+                !same_observed_event(rebaseline_,baseline) ||
+                !same_observed_event(rebaseline_gap_,gap) || gap.event_sequence<=1)
+                return reject_plan();
+            prior.acknowledged=gap.event_sequence-1;
+        }
+        const auto plan=plan_observed_rebaseline(prior,gap,baseline,boot,chat,now);
+        if (plan.action!=DeliveryAction::persist_then_send) return reject_plan();
+        if (now<due_) return {DeliveryAction::none,state_};
+        if (!persist(plan.next)) return {DeliveryAction::reconcile,state_};
+        rebaseline_=baseline;
+        rebaseline_gap_=gap;
+        active_=true;
+        return plan;
+    }
+
     DeliveryPlan prepare_diagnostic(std::uint64_t boot,std::int64_t chat,
                                     std::uint64_t now) {
         if (!loaded_ || locked_ || active_ || !advance(now)) {
@@ -86,7 +111,7 @@ public:
             return plan;
         }
         // Do not displace an already observed, deferred power transition.
-        if (plan.action==DeliveryAction::none || now<due_ || deferred_.admitted)
+        if (plan.action==DeliveryAction::none || now<due_ || deferred_.admitted || rebaseline_.admitted)
             return {DeliveryAction::none,state_};
         if (!persist(plan.next)) return {DeliveryAction::reconcile,state_};
         active_=true;
@@ -113,12 +138,18 @@ public:
         } else return fail();
         if (!delay(now,next.cooldown_seconds) || !persist(next)) return false;
         active_=false;
+        if (reply.outcome==RetryResult::accepted) {
+            rebaseline_={}; rebaseline_gap_={};
+        }
         if (next.rate_failures>=3) locked_=true;
         return true;
     }
     bool locked() const { return locked_; }
 
 private:
+    DeliveryPlan reject_plan() {
+        fail(); return {DeliveryAction::reconcile,state_};
+    }
     bool conflicting_deferred(const MessageContext& c) const {
         return deferred_.admitted && c.admitted &&
             deferred_.event_sequence==c.event_sequence &&
@@ -159,7 +190,7 @@ private:
     }
     Store& store_;
     DeliveryState state_{};
-    MessageContext deferred_{};
+    MessageContext deferred_{},rebaseline_{},rebaseline_gap_{};
     std::uint64_t last_=0, due_=0;
     bool loaded_=false, locked_=false, active_=false;
 };

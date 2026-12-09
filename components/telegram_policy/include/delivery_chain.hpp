@@ -48,6 +48,8 @@ public:
         if (!configured_) return ChainResult::idle;
         if (now<last_) return lock();
         last_=now;
+        if (admitted && sample.target==meter_ && !sample.snapshot.locked &&
+            !observe_gap(sample.snapshot,now)) return lock();
         const auto projection=voltage_projection(meter_,sample,now,admitted,true);
         if (!projection.context.admitted) {
             if (!admitted || sample.target!=meter_ || sample.snapshot.locked ||
@@ -58,19 +60,40 @@ public:
         if (projection.size && projection.context.event_sequence==sent_sequence_ &&
             projection.view()==std::string_view(sent_.data(),sent_size_))
             return ChainResult::idle;
-        const auto plan=owner_.prepare(projection.context,boot_,chat_,now);
+        const auto plan=gap_.admitted
+            ? owner_.prepare_rebaseline(gap_,projection.context,boot_,chat_,now)
+            : owner_.prepare(projection.context,boot_,chat_,now);
         switch (plan.action) {
         case DeliveryAction::none: return ChainResult::idle;
         case DeliveryAction::persist_ack: return ChainResult::acknowledged;
         case DeliveryAction::reconcile: return lock();
-        case DeliveryAction::persist_then_send:
-            return transmit(driver,plan.next,projection);
+        case DeliveryAction::persist_then_send: {
+            const auto result=transmit(driver,plan.next,projection);
+            if (result==ChainResult::delivered) gap_={};
+            return result;
+        }
         }
         return lock();
     }
 
 private:
     ChainResult lock() { locked_=true; return ChainResult::locked; }
+
+    bool observe_gap(const MeasurementSnapshot& s,std::uint64_t now) {
+        const auto& e=s.last_event;
+        if (s.state!=MainsState::unknown || !e.sequence ||
+            e.event.change!=SupplyChange::unknown ||
+            e.event.current!=MainsState::unknown || !e.event.continuity_lost ||
+            now<s.published_ms || now-s.published_ms>4000 ||
+            e.event.observed_ms>s.published_ms) return true;
+        MessageContext observed{};
+        observed.admitted=true;
+        observed.event_sequence=e.sequence;
+        observed.event=e.event;
+        if (gap_.admitted && !same_observed_event(gap_,observed)) return false;
+        gap_=observed;
+        return true;
+    }
 
     template<class Driver>
     ChainResult diagnostic(Driver& driver,MeterNotice notice,std::uint64_t now) {
@@ -108,6 +131,7 @@ private:
     IPv4 meter_{};
     std::uint64_t boot_=0,last_=0,sent_sequence_=0;
     std::int64_t chat_=0;
+    MessageContext gap_{};
     std::array<char,160> sent_{};
     std::size_t sent_size_=0;
     bool configured_=false,locked_=false;
