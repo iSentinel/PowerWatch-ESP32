@@ -514,3 +514,17 @@ and the linked symbol list independently. Only main/tls_fixture_qa.cpp may
 be compiled from the main component. Missing or mixed options, duplicate
 startup units or symbols, and ordinary integration symbols fail the gate.
 This does not establish device startup behavior or authorize flashing.
+
+### Boot-local fixture admission policy (offline)
+FixtureTlsAdmission checks an immutable expected approval against a
+proposed approval: plan SHA256, exact Git commit bytes, board identity,
+boot nonce, CA and leaf SHA256, loopback port, and monotonic window.
+The first attempt is consumed on success or denial. Revocation, a
+changed identity, missing external verification, loss of isolation,
+invalid time or expiry deny further use. The maximum window is 60 s;
+the separate observed TLS lifecycle budget remains 10 s.
+This is a policy over supplied evidence, not authentication: a future
+exclusive owner must verify approval, board/boot identity and time,
+bind the actual transport to the same plan, and prevent creation of a
+second admission instance for that boot. No persistent replay protection,
+device caller, network startup or actual owner authorization is provided.

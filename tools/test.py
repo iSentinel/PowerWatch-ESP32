@@ -873,6 +873,13 @@ def main():
                 "tests/fixture_tls_socket_test.cpp", "-o", str(fixture_socket),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_socket)], check=True, timeout=15)
+            fixture_admission = pathlib.Path(directory) / "fixture_tls_admission_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Icomponents/network_policy/include", "-Icomponents/local_management/include",
+                "tests/fixture_tls_admission_test.cpp", "-o", str(fixture_admission),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_admission)], check=True)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
