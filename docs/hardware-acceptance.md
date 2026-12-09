@@ -486,3 +486,12 @@ The callback can use that helper on an admitted device fixture; native
 tests use synthetic counters only. Observations are not a memory admission
 gate, exact peak allocation measurement, or physical acceptance result.
 The caller must not reenter the owner from a callback.
+
+Native loopback evidence now also contains one structured session record
+per expected scenario. Run python3 tools/review_tls_sessions.py capture.log
+to require the exact five cases, outcomes, budget status, timing sums,
+and resource coverage. Bits 0–4 correspond to the five observation
+slots in order. The native reviewer explicitly requires source=synthetic
+and does not accept device records. Missing, duplicate or contradictory
+records fail. The native CI runs both this and the aggregate timing
+reviewer; neither proves physical memory or timing acceptance.

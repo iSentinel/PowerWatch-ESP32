@@ -99,5 +99,23 @@ int main(int argc,char** argv) {
         static_cast<unsigned long long>(timing.handshake_ms),
         static_cast<unsigned long long>(timing.cleanup_ms),
         static_cast<unsigned long long>(timing.total_ms));
+    unsigned attempted=0,available=0;
+    for (std::size_t i=0;i<observations.size();++i) {
+        if (observations[i].attempted) attempted|=1U<<i;
+        if (observations[i].sample.available) available|=1U<<i;
+    }
+    std::printf("TLS fixture session: case=%s outcome=%s timing=%s budget=%u "
+                "attempted=%u available=%u source=synthetic",
+        mode.c_str(),state==FixtureHandshakeState::admitted?"admitted":"denied",
+        timing.valid?"valid":"invalid",static_cast<unsigned>(timing.within_budget),
+        attempted,available);
+    if (timing.valid)
+        std::printf(" setup=%llu connect=%llu handshake=%llu cleanup=%llu total=%llu",
+            static_cast<unsigned long long>(timing.setup_ms),
+            static_cast<unsigned long long>(timing.connect_ms),
+            static_cast<unsigned long long>(timing.handshake_ms),
+            static_cast<unsigned long long>(timing.cleanup_ms),
+            static_cast<unsigned long long>(timing.total_ms));
+    std::puts("");
     std::puts("Native QA TLS loopback session: PASS");
 }
