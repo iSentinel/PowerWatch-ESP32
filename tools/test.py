@@ -887,6 +887,14 @@ def main():
                 "tests/fixture_boot_epoch_test.cpp", "-o", str(fixture_epoch),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_epoch)], check=True)
+            fixture_identity = pathlib.Path(directory) / "fixture_board_identity_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_identity", "-Itests/mock_sdk", "-Icomponents/local_management/include",
+                "components/local_management/fixture_board_identity.cpp",
+                "tests/fixture_board_identity_test.cpp", "-l:libcrypto.so.3", "-o", str(fixture_identity),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_identity)], check=True)
             fixture_codec = pathlib.Path(directory) / "fixture_boot_codec_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",

@@ -689,3 +689,16 @@ Every result requires manual reconciliation. No record is written,
 no retry or boot ID is authorized, and physical durability is not
 established. The operator must acquire reviewed hashes independently,
 not derive them from the potentially modified observed record.
+
+### Factory board identity (QA-only adapter)
+ESP-IDF v5.5.6 esp_chip_info and esp_efuse_mac_get_default supply
+the chip model and six-byte factory MAC on ESP32-S3. The identifier
+is the first 16 bytes of SHA256(ASCII PowerWatch TLS fixture ESP32-S3
+board v1, one NUL, six raw MAC bytes). The adapter rejects other chip
+models, SDK failure, zero, multicast or locally administered MACs.
+No base/interface MAC fallback, logging, eFuse write, Wi-Fi startup
+or automatic invocation is provided. This public-derived identifier
+is not secret, proof of ownership, secure attestation or an
+independent trusted identity source. The owner must verify it against
+a separately established board identity. Host mocks are not a
+measurement of any physical device.
