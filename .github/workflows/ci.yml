@@ -136,6 +136,49 @@ jobs:
           grep 'workspace$' "$work/symbols" | grep '(anonymous namespace)' || true
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
 
+  cardless-local-compile:
+    runs-on: ubuntu-24.04
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile local monitor without either history mode or SD
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /opt/esp/idf/export.sh
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          cp sdkconfig.defaults "$work/defaults"
+          printf '\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\n' >> "$work/defaults"
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
+          grep -Fx 'CONFIG_POWERWATCH_LOCAL_HYBRID=y' "$work/sdkconfig"
+          for option in HISTORY_LIVE HISTORY_QA SD_PROBE SCHEDULE_PREVIEW LOCAL_MANAGEMENT_QA HA_QA ESPNOW_QA; do
+            grep -Fx "# CONFIG_POWERWATCH_$option is not set" "$work/sdkconfig"
+          done
+          test -s "$work/build/powerwatch.bin"
+          xtensa-esp32s3-elf-nm -S -C "$work/build/powerwatch.elf" > "$work/symbols"
+          for symbol in load_hybrid_profile start_paired_ping_worker start_shelly_worker step_local_hybrid; do
+            grep -F "powerwatch::$symbol(" "$work/symbols"
+          done
+          if grep -Eq 'pw_history_(qa|live_step)$|HistoryCollector::|SdHistoryMount|HistoryFileStore|probe_sd' "$work/symbols"; then
+            echo "Unexpected history or SD path in cardless local firmware"
+            exit 1
+          fi
+          if grep -Eq ' (pw_management_qa|pw_ha_qa|pw_espnow_qa)$| [TtWw] esp_mqtt_client_' "$work/symbols"; then
+            echo "Unexpected optional diagnostic in cardless local firmware"
+            exit 1
+          fi
+          mkdir "$work/verified"
+          (cd "$work/build" && cp --parents powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin "$work/verified/")
+          cp "$work/build/flasher_args.json" "$work/verified/"
+          printf '%s\n' "$GITHUB_SHA" > "$work/verified/SOURCE_COMMIT"
+          (cd "$work/verified" && sha256sum powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin flasher_args.json SOURCE_COMMIT > SHA256SUMS)
+          python3 tools/verify_qa_firmware.py "$work/verified" --commit "$GITHUB_SHA"
+          cat "$work/verified/SHA256SUMS"
+          sha256sum "$work/sdkconfig"
+          idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
+
   ha-only-compile:
     runs-on: ubuntu-24.04
     container: espressif/idf:v5.5.6

@@ -84,6 +84,16 @@ qualified target TLS and explicit external caller remain open.
 Record actual timestamps, evidence source (measured/inferred), artifact
 SHA and sanitized logs. Never include the check UUID or credentials.
 
+### Dedicated cardless local target configuration
+The cardless-local-compile CI job enables only POWERWATCH_LOCAL_HYBRID
+and requires both history modes, SD and optional diagnostics disabled in
+the effective SDK configuration. It verifies linked local monitor entry
+points, absence of the specified history/SD symbols and unsigned image
+layout. It is compile-only and does not publish an additional artifact,
+activate external services, or prove physical operation. The existing
+all-options diagnostic build is not a cardless acceptance substitute.
+The first exact-head result remains pending.
+
 ### Cardless measurement continuity: clock fault
 A regressing monotonic clock during measurement begin/finish now locks
 the measurement owner, clears its observation, publishes loss of
