@@ -59,7 +59,7 @@
 - [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
 - [x] Dispatch-to-HTTPS bridge and Healthchecks response integration tested with mocked SDK.
 - [x] Disposable loopback TLS fixture with real host certificate verification (7 tests).
-- [x] Extend isolated loopback TLS 1.2 fixture with nine exact wire vectors, host chunked/truncation checks and non-reflected synthetic query. Host QA only; malformed wire emission does not qualify ESP-IDF parser behavior. Hardware fixture trust/admission and timing remain open.
+- [x] Extend isolated loopback TLS 1.2 fixture with nine exact wire vectors, host chunked/truncation checks and non-reflected synthetic query. Host QA and exact bf78b63 CI 6/6 PASS (48361875581); malformed wire emission does not qualify ESP-IDF parser behavior. Hardware fixture trust/admission and timing remain open.
 - [x] Single-owner transport mailbox host QA; FreeRTOS worker target CI and independent artifact verified (9499721).
 - [x] Runtime supervisor with worker bridge and host regression tests; target CI PASS (f9972a1).
 - [x] Ping reachability policy with confirmation, freshness and unknown-state handling (host QA).
@@ -71,6 +71,7 @@
 - [x] Fresh STA readiness publication and host freshness policy; target CI PASS (f942e08).
 - [x] Isolated host TLS 1.2 header/body stall fixture with explicit arrival/release events, bounded waits, client timeout and independent subsequent request. Host qualification only; no ESP32 deadline or cancellation guarantee.
 - [x] Offline private TLS fixture identity gate: exact independent DER SHA256 for CA and leaf, single bounded PEM, explicit CA/server role and sole powerwatch.invalid SAN, strict direct-chain host-time verification without system trust. Host fixtures only; no device trust configuration or network admission.
+- [x] Private fixture host TLS 1.2 handshake identity regression: selected root only, exact verified leaf digest before application write, alternate valid same-CA/same-SAN leaf denied, wrong trust and hostname rejected. MemoryBIO host fixture only; not ESP-IDF runtime pinning.
 - [ ] Periodic configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 

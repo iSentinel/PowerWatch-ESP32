@@ -9,6 +9,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 VERIFY = runpy.run_path(str(ROOT / "tools/verify_tls_fixture_identity.py"))["verify"]
+HANDSHAKE = runpy.run_path(str(ROOT / "tests/mtls_memory_test.py"))["handshake"]
 
 
 def openssl(*args):
@@ -54,12 +55,54 @@ class FixtureIdentityTests(unittest.TestCase):
         cls.ca = make_ca(cls.folder, "fixture-root")
         cls.other = make_ca(cls.folder, "other-root")
         cls.leaf = make_leaf(cls.folder, "valid", cls.ca, "DNS:powerwatch.invalid")
+        cls.alternate = make_leaf(cls.folder, "alternate", cls.ca,
+                                  "DNS:powerwatch.invalid")
         cls.wrong = make_leaf(cls.folder, "wrong", cls.ca, "DNS:other.invalid")
         cls.wild = make_leaf(cls.folder, "wild", cls.ca, "DNS:*.invalid")
         cls.extra = make_leaf(cls.folder, "extra", cls.ca,
                               "DNS:powerwatch.invalid,DNS:other.invalid")
         cls.role = make_leaf(cls.folder, "role", cls.ca,
                              "DNS:powerwatch.invalid", "clientAuth")
+
+    def connect(self, leaf, trust=None, host="powerwatch.invalid"):
+        """Use only the selected private root, with no system trust fallback."""
+        server = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        client = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        for context in (client, server):
+            context.minimum_version = ssl.TLSVersion.TLSv1_2
+            context.maximum_version = ssl.TLSVersion.TLSv1_2
+        server.load_cert_chain(leaf, leaf.with_suffix(".key"))
+        client.load_verify_locations(cafile=str(trust or self.ca[0]))
+        self.assertEqual(client.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(client.check_hostname)
+        self.assertEqual(client.cert_store_stats()["x509_ca"], 1)
+        return HANDSHAKE(server, client, host)
+
+    def test_real_handshake_exact_leaf(self):
+        evidence = VERIFY(self.ca[0], self.leaf, digest(self.ca[0]), digest(self.leaf))
+        for leaf, expected in ((self.leaf, True), (self.alternate, False)):
+            with self.subTest(expected=expected):
+                server, client, server_in, client_out = self.connect(leaf)
+                self.assertEqual(client.version(), "TLSv1.2")
+                self.assertFalse(client.session_reused)
+                observed = hashlib.sha256(client.getpeercert(binary_form=True)).hexdigest()
+                admitted = observed == evidence["leaf_der_sha256"]
+                self.assertEqual(admitted, expected)
+                if admitted:
+                    client.write(b"QA")
+                    server_in.write(client_out.read())
+                    self.assertEqual(server.read(2), b"QA")
+                else:
+                    # No application data is sent for a different valid leaf.
+                    self.assertEqual(client_out.pending, 0)
+                    with self.assertRaises(ssl.SSLWantReadError):
+                        server.read(2)
+
+    def test_real_handshake_no_trust_or_name_fallback(self):
+        for trust, hostname in ((self.other[0], "powerwatch.invalid"),
+                                (self.ca[0], "other.invalid")):
+            with self.subTest(hostname=hostname), self.assertRaises(ssl.SSLCertVerificationError):
+                self.connect(self.leaf, trust, hostname)
 
     def test_exact_chain(self):
         report = VERIFY(self.ca[0], self.leaf, digest(self.ca[0]), digest(self.leaf))

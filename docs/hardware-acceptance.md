@@ -393,3 +393,10 @@ host time, and no system trust sources. Do not supply private keys. It is
 an offline prerequisite, not a device admission token or trust-store update.
 The firmware still uses the existing public bundle; an explicitly
 isolated QA-only trust path, device time and network admission are open.
+
+The host MemoryBIO regression additionally checks a real TLS 1.2 handshake
+with only the selected private root, then compares the exact peer leaf
+digest before application writes. An alternate valid leaf under the
+same root and DNS SAN is deliberately denied. The firmware does not
+implement this fixture pinning path yet. No host result can authorize
+device-side connections or replace independent time qualification.
