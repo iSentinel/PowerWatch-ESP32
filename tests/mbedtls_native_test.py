@@ -34,7 +34,10 @@ def fixtures(folder):
     """Generate ephemeral certificates and an independent reader fingerprint."""
     trusted = ca(folder, "fixture-ca")
     other = ca(folder, "other-ca")
-    leaf(folder, "server", trusted, "serverAuth", "server")
+    server = leaf(folder, "server", trusted, "serverAuth", "server")
+    leaf(folder, "alternate-server", trusted, "serverAuth", "server")
+    (folder / "fixture-ca.sha256").write_bytes(fingerprint(trusted[0]))
+    (folder / "server.sha256").write_bytes(fingerprint(server[0]))
     reader = leaf(folder, "reader", trusted, "clientAuth", "reader")
     leaf(folder, "unlisted", trusted, "clientAuth", "reader")
     leaf(folder, "untrusted", other, "clientAuth", "reader")
@@ -147,6 +150,7 @@ def build_and_test(source, work):
            ("network_policy", "power_core", "shelly_rpc", "energy_schedule",
             "local_management")],
          "components/local_management/mbedtls_reader.cpp",
+         "components/local_management/fixture_tls_pin.cpp",
          "tests/mbedtls_native_fixture.cpp",
          *[build / "library" / f"lib{name}.a"
            for name in ("mbedtls", "mbedx509", "mbedcrypto")],

@@ -1,3 +1,3 @@
-idf_component_register(SRCS "device_status.cpp" "status_json.cpp" "status_csv.cpp" "configuration_view.cpp" "status_html.cpp" "read_route.cpp" "status_snapshot.cpp" "read_response.cpp" "read_session.cpp" "read_request.cpp" "request_frame.cpp" "mbedtls_reader.cpp" INCLUDE_DIRS "include"
+idf_component_register(SRCS "device_status.cpp" "status_json.cpp" "status_csv.cpp" "configuration_view.cpp" "status_html.cpp" "read_route.cpp" "status_snapshot.cpp" "read_response.cpp" "read_session.cpp" "read_request.cpp" "request_frame.cpp" "mbedtls_reader.cpp" "fixture_tls_pin.cpp" INCLUDE_DIRS "include"
     REQUIRES shelly_rpc energy_schedule mbedtls)
 target_compile_features(${COMPONENT_LIB} PUBLIC cxx_std_17)

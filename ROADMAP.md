@@ -72,6 +72,7 @@
 - [x] Isolated host TLS 1.2 header/body stall fixture with explicit arrival/release events, bounded waits, client timeout and independent subsequent request. Host qualification only; no ESP32 deadline or cancellation guarantee.
 - [x] Offline private TLS fixture identity gate: exact independent DER SHA256 for CA and leaf, single bounded PEM, explicit CA/server role and sole powerwatch.invalid SAN, strict direct-chain host-time verification without system trust. Host fixtures only; no device trust configuration or network admission.
 - [x] Private fixture host TLS 1.2 handshake identity regression: selected root only, exact verified leaf digest before application write, alternate valid same-CA/same-SAN leaf denied, wrong trust and hostname rejected. MemoryBIO host fixture only; not ESP-IDF runtime pinning.
+- [x] QA-only mbedTLS fixture pin callback: exact root/leaf DER digests at depths 1/0, never clear verification flags, fail on missing/duplicate evidence and one-shot post-handshake qualified-time admission with peer leaf recheck. SDK mock PASS; native pinned mbedTLS and target CI pending. No configured device trust path, sockets, startup or production caller.
 - [ ] Periodic configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 

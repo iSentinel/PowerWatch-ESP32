@@ -1,4 +1,5 @@
 #include "mbedtls_reader.hpp"
+#include "fixture_tls_pin.hpp"
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/entropy.h"
 #include "mbedtls/pk.h"
@@ -62,7 +63,7 @@ struct Endpoint {
         mbedtls_ctr_drbg_free(&random); mbedtls_entropy_free(&entropy);
     }
     void configure(int role,const std::string& ca,const std::string& credential,
-                   Wire& wire,const char* hostname) {
+                   Wire& wire,const char* hostname,FixtureTlsPin* pin=nullptr) {
         assert(mbedtls_ctr_drbg_seed(&random,mbedtls_entropy_func,&entropy,
             nullptr,0)==0);
         assert(mbedtls_x509_crt_parse_file(&trust,ca.c_str())==0);
@@ -83,6 +84,7 @@ struct Endpoint {
                 mbedtls_ctr_drbg_random,&random)==0);
             assert(mbedtls_ssl_conf_own_cert(&config,&cert,&key)==0);
         }
+        if (pin) mbedtls_ssl_conf_verify(&config,FixtureTlsPin::verify,pin);
         assert(mbedtls_ssl_setup(&ssl,&config)==0);
         if(hostname) assert(mbedtls_ssl_set_hostname(&ssl,hostname)==0);
         mbedtls_ssl_set_bio(&ssl,&wire,send,receive,nullptr);
@@ -102,6 +104,43 @@ bool handshake(Endpoint& client,Endpoint& server) {
     }
     assert(false && "memory handshake did not converge");
     return false;
+}
+FixtureTlsPin::Digest fixture_digest(const std::string& file) {
+    FixtureTlsPin::Digest digest{};
+    std::ifstream f(file,std::ios::binary);
+    f.read(reinterpret_cast<char*>(digest.data()),digest.size());
+    assert(f.gcount()==static_cast<std::streamsize>(digest.size()));
+    assert(f.peek()==std::char_traits<char>::eof());
+    return digest;
+}
+void fixture_pin_scenario(const std::string& folder,const char* server_name,
+                          const char* hostname,bool wrong_root,bool expect) {
+    Pipe a,b;
+    Wire cw{a,b},sw{b,a};
+    Endpoint client,server;
+    auto root=fixture_digest(folder+"/fixture-ca.sha256");
+    const auto leaf=fixture_digest(folder+"/server.sha256");
+    if (wrong_root) root[0]^=1;
+    FixtureTlsPin pin(root,leaf);
+    server.configure(MBEDTLS_SSL_IS_SERVER,folder+"/fixture-ca.pem",
+                     folder+"/"+server_name,sw,nullptr);
+    client.configure(MBEDTLS_SSL_IS_CLIENT,folder+"/fixture-ca.pem",
+                     folder+"/reader",cw,hostname,&pin);
+    const bool complete=handshake(client,server);
+    assert(complete==expect);
+    constexpr TimeAuthority authority{1,1};
+    TimeCheck now{authority,{static_cast<std::int64_t>(std::time(nullptr)),1000},true};
+    QualifiedTime clock(authority);
+    assert(clock.observe({authority,1,now.local,100,true},now));
+    assert(pin.admitted(&client.ssl,complete,clock,now)==expect);
+    assert(!pin.admitted(&client.ssl,complete,clock,now));
+    if (expect) {
+        constexpr unsigned char payload[]{'Q','A'};
+        unsigned char received[2]{};
+        assert(mbedtls_ssl_write(&client.ssl,payload,2)==2);
+        assert(mbedtls_ssl_read(&server.ssl,received,2)==2);
+        assert(std::memcmp(payload,received,2)==0);
+    }
 }
 ReaderPin pin_from(const std::string& folder) {
     ReaderPin pin{};
@@ -162,6 +201,11 @@ int main(int argc,char** argv) {
     scenario(folder,"wrong","powerwatch.invalid",false,false,false);
     scenario(folder,"reader","wrong.invalid",false,false,false);
     scenario(folder,"reader","powerwatch.invalid",true,false,false);
+    fixture_pin_scenario(folder,"server","powerwatch.invalid",false,true);
+    fixture_pin_scenario(folder,"alternate-server","powerwatch.invalid",false,false);
+    fixture_pin_scenario(folder,"server","wrong.invalid",false,false);
+    fixture_pin_scenario(folder,"server","powerwatch.invalid",true,false);
+    std::puts("Native QA fixture TLS pin: PASS (4 handshakes, exact root/leaf, no fallback)");
     std::printf("Native mbedTLS %s: PASS (7 memory handshake cases, reader pin and expiry)\n",
                 MBEDTLS_VERSION_STRING);
 }

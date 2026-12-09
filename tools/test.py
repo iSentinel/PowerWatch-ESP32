@@ -828,6 +828,15 @@ def main():
                 "tests/mbedtls_reader_test.cpp", "-l:libcrypto.so.3", "-o", str(reader),
             ], cwd=ROOT, check=True)
             subprocess.run([str(reader)], check=True)
+            fixture_pin = pathlib.Path(directory) / "fixture_tls_pin_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/local_management/include",
+                "components/local_management/fixture_tls_pin.cpp",
+                "tests/fixture_tls_pin_test.cpp", "-l:libcrypto.so.3", "-o", str(fixture_pin),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_pin)], check=True)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"

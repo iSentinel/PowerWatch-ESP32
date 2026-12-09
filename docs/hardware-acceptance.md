@@ -400,3 +400,12 @@ digest before application writes. An alternate valid leaf under the
 same root and DNS SAN is deliberately denied. The firmware does not
 implement this fixture pinning path yet. No host result can authorize
 device-side connections or replace independent time qualification.
+
+A separate C++ FixtureTlsPin callback is available for offline QA. It
+requires exact direct-chain root and leaf digests, preserves SDK
+verification flags and admits only once after successful full handshake
+a fresh QualifiedTime check and a repeated exact peer-leaf check. The exclusive future fixture owner
+must install the private root, required verification and hostname before
+setup, prohibit resumption, and recheck time/network throughout.
+No device caller, socket transport, trust installation or automatic
+startup is implemented by this callback. Physical acceptance is open.
