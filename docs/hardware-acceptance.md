@@ -702,3 +702,19 @@ is not secret, proof of ownership, secure attestation or an
 independent trusted identity source. The owner must verify it against
 a separately established board identity. Host mocks are not a
 measurement of any physical device.
+
+### Conditional hardware RNG adapter (QA only)
+Pinned ESP-IDF v5.5.6 esp_random.h and bootloader_random.h state that
+esp_fill_random does not alone ensure true randomness with RF off.
+The internal SAR ADC source requires exclusive access and must be
+disabled before RF/ADC initialization. FixtureBootEntropy never
+enables or disables the source, starts RF, or touches ADC registers.
+It requires an externally established, verified, exclusive ADC source
+lease in the isolated disarmed profile, with RF disabled. Checks
+surround two eight-byte reads and the same nonzero lease must persist.
+Constant blocks, repeated samples and reuse of the prior epoch entropy
+are rejected, with no retry or released output on failure. These
+sanity checks cannot measure entropy or establish cryptographic
+randomness; a future owner must qualify and control the actual
+source, ensure exclusive access and disable it afterwards.
+No random values are logged. SDK mocks only; no device caller.

@@ -895,6 +895,14 @@ def main():
                 "tests/fixture_board_identity_test.cpp", "-l:libcrypto.so.3", "-o", str(fixture_identity),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_identity)], check=True)
+            fixture_entropy = pathlib.Path(directory) / "fixture_boot_entropy_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_identity", "-Icomponents/local_management/include",
+                "components/local_management/fixture_boot_entropy.cpp",
+                "tests/fixture_boot_entropy_test.cpp", "-o", str(fixture_entropy),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_entropy)], check=True)
             fixture_codec = pathlib.Path(directory) / "fixture_boot_codec_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
