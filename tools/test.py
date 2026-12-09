@@ -920,6 +920,7 @@ def main():
 
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
+            subprocess.run(["python3", "tests/sdk_log_policy_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/ota_manifest_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/ota_signature_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/ota_p256_test.py"], cwd=ROOT, check=True)

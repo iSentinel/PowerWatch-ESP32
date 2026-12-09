@@ -24,6 +24,7 @@ jobs:
           python3 tools/test_shelly.py --cjson-dir "$IDF_PATH/components/json/cJSON"
           idf.py set-target esp32s3
           idf.py build
+          python3 tools/verify_sdk_log_policy.py build/compile_commands.json sdkconfig --idf-path "$IDF_PATH"
           grep -qx '# CONFIG_POWERWATCH_LOCAL_HYBRID is not set' sdkconfig
           grep -qx '# CONFIG_POWERWATCH_SCHEDULE_PREVIEW is not set' sdkconfig
           grep -qx '# CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA is not set' sdkconfig
@@ -81,6 +82,7 @@ jobs:
           printf '\nCONFIG_POWERWATCH_SD_PROBE=y\nCONFIG_MBEDTLS_CMAC_C=y\nCONFIG_POWERWATCH_HISTORY_QA=y\nCONFIG_POWERWATCH_ESPNOW_QA=y\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\nCONFIG_POWERWATCH_HISTORY_LIVE=y\nCONFIG_POWERWATCH_SCHEDULE_PREVIEW=y\nCONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
+          python3 tools/verify_sdk_log_policy.py "$work/build/compile_commands.json" "$work/sdkconfig" --idf-path "$IDF_PATH"
           grep -qx 'CONFIG_POWERWATCH_LOCAL_HYBRID=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_SCHEDULE_PREVIEW=y' "$work/sdkconfig"
           grep -qx 'CONFIG_POWERWATCH_LOCAL_MANAGEMENT_QA=y' "$work/sdkconfig"
@@ -153,6 +155,7 @@ jobs:
           printf '\nCONFIG_POWERWATCH_LOCAL_HYBRID=y\n' >> "$work/defaults"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
+          python3 tools/verify_sdk_log_policy.py "$work/build/compile_commands.json" "$work/sdkconfig" --idf-path "$IDF_PATH"
           grep -Fx 'CONFIG_POWERWATCH_LOCAL_HYBRID=y' "$work/sdkconfig"
           for option in HISTORY_LIVE HISTORY_QA SD_PROBE SCHEDULE_PREVIEW LOCAL_MANAGEMENT_QA HA_QA ESPNOW_QA; do
             grep -Fx "# CONFIG_POWERWATCH_$option is not set" "$work/sdkconfig"
@@ -207,6 +210,7 @@ jobs:
           printf '\nCONFIG_POWERWATCH_HA_QA=y\nCONFIG_MQTT_MSG_ID_INCREMENTAL=y\nCONFIG_MQTT_REPORT_DELETED_MESSAGES=y\nCONFIG_MQTT_SKIP_PUBLISH_IF_DISCONNECTED=y\n' >> "$work/defaults"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" set-target esp32s3
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" -D "SDKCONFIG_DEFAULTS=$work/defaults" build
+          python3 tools/verify_sdk_log_policy.py "$work/build/compile_commands.json" "$work/sdkconfig" --idf-path "$IDF_PATH"
           for option in POWERWATCH_SD_PROBE POWERWATCH_LOCAL_HYBRID POWERWATCH_SCHEDULE_PREVIEW POWERWATCH_LOCAL_MANAGEMENT_QA POWERWATCH_ESPNOW_QA; do
             grep -Fx "# CONFIG_$option is not set" "$work/sdkconfig"
           done

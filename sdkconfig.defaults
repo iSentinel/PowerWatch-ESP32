@@ -7,3 +7,6 @@ CONFIG_SPIRAM_SPEED_40M=y
 CONFIG_SPIRAM_USE_MALLOC=y
 
 CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+
+# Do not compile mbedTLS debug output into network QA builds.
+# CONFIG_MBEDTLS_DEBUG is not set

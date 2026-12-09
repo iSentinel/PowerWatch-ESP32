@@ -324,3 +324,16 @@ A zero main-task stack watermark is retained as a valid numeric
 observation, counted explicitly, and makes the offline reviewer exit
 nonzero, like a zero worker watermark. This is an investigation gate,
 not a diagnosis of overflow or a physical acceptance threshold.
+
+### SDK network log qualification (pending physical evidence)
+The selected ESP-IDF HTTP client, TCP transport and ESP-TLS components
+use compile-time LOG_LOCAL_LEVEL=0; mbedTLS debug is disabled. Target CI
+checks compile metadata for every selected component translation unit.
+This suppresses the ordinary level-checked SDK macros, not all possible
+output channels. PowerWatch numeric diagnostics remain enabled.
+Use only synthetic canaries in a separately admitted TLS fixture.
+Check success, malformed headers, DNS/TLS failures, cancellation,
+timeout and cleanup captures for raw or encoded canaries. Keep captures
+private; record only counts and sanitized evidence. Do not enable verbose
+SDK logging, export crash dumps or use production credentials for this
+test. Physical redaction and transport qualification remain open.
