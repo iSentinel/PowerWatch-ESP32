@@ -55,6 +55,25 @@ class ProfileTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 TOOL["verify_sources"](bad, SOURCE)
 
+    def test_disarmed_rf_adc_isolation(self):
+        for name in (
+            "esp_wifi_init", "esp_wifi_start", "esp_now_init",
+            "esp_bt_controller_enable", "esp_bluedroid_init",
+            "esp_phy_enable", "esp_ieee802154_enable",
+            "adc_oneshot_new_unit", "adc_continuous_start",
+            "adc1_get_raw", "bootloader_random_enable",
+            "bootloader_random_disable", "esp_wifi_start.constprop.0",
+            "powerwatch::management::FixtureEntropySource::sample(int)",
+            "powerwatch::management::FixtureBootIdentity::establish(int)",
+            "powerwatch::management::FixtureEntropyObserver::check(void*)",
+            "powerwatch::management::FixtureBootNvs::write(int)",
+            "powerwatch::management::FixtureTlsAdmissionOwner::start(int)",
+        ):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                TOOL["verify_symbols"](SYMBOLS + f"40370080 00000010 T {name}\n")
+        # Generic RNG is used by TLS and is not itself an RF/ADC startup API.
+        TOOL["verify_symbols"](SYMBOLS + "40370080 00000010 T esp_fill_random\n")
+
     def test_required_linked_symbols(self):
         TOOL["verify_symbols"](SYMBOLS)
         for bad in (

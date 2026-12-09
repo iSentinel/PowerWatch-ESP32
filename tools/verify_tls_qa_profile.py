@@ -16,6 +16,24 @@ FORBIDDEN = re.compile(
     r"pw_management_qa|pw_ha_qa|pw_espnow_qa|pw_history_|probe_sd|"
     r"HistoryCollector::|SdHistoryMount|HistoryFileStore|esp_mqtt_client_start"
 )
+# The current profile is compile-only, not an entropy diagnostic image.
+# Reject actual linked entry points, not SDK component/archive names.
+ISOLATION = re.compile(
+    r"^(?:esp_wifi_(?:init|start|connect)|esp_now_init|"
+    r"esp_bt_controller_(?:init|enable)|esp_bluedroid_(?:init|enable)|"
+    r"esp_phy_enable|esp_ieee802154_enable|"
+    r"adc_oneshot_(?:new_unit|config_channel|read)|"
+    r"adc_continuous_(?:new_handle|config|start|read)|"
+    r"adc[12]_(?:config_width|config_channel_atten|get_raw)|"
+    r"bootloader_random_enable|bootloader_random_disable)"
+    r"(?:$|[. (])"
+)
+ACTIVE_QA = ("FixtureEntropySource::", "FixtureBootEntropy::",
+             "FixtureEntropyObserver::", "FixtureBootIdentity::",
+             "FixtureBootTransaction::", "FixtureBootNvs::",
+             "FixtureTlsAdmissionOwner::", "read_fixture_source_state(",
+             "read_fixture_board_id(", "authenticate_fixture_tls_plan(")
+
 TEXT_SYMBOL = re.compile(r"^[0-9a-fA-F]+\s+(?:[0-9a-fA-F]+\s+)?[TtWw]\s+(.+)$")
 
 
@@ -61,6 +79,11 @@ def verify_symbols(symbols):
             raise ValueError("TLS QA linked method missing")
     if FORBIDDEN.search(symbols):
         raise ValueError("Unexpected ordinary startup or integration symbol")
+    for name in names:
+        if ISOLATION.match(name) or any(
+                name.startswith("powerwatch::management::" + token)
+                for token in ACTIVE_QA):
+            raise ValueError("Unexpected linked RF/ADC or active QA entry point")
 
 
 def main():

@@ -772,3 +772,13 @@ no ADC peripheral register read and no RNG read. A failed final
 observation is cleanup_uncertain. The mock normal enable explicitly
 deasserts reset; this is not evidence that the pinned SDK does so
 on physical ESP32-S3. No actual invocation is installed.
+
+The existing disarmed TLS QA image is compile-only. Its metadata verifier
+rejects selected linked Wi-Fi, ESP-NOW, Bluetooth, PHY, IEEE 802.15.4,
+ADC and bootloader entropy control entry points and active fixture
+owners. SDK archives may still be compiled; only linked application
+ELF text symbols are checked. This is a conservative selected-symbol
+gate, not proof of all indirect calls, ROM/bootloader activity, peripheral
+ownership or physical isolation. Generic esp_fill_random is allowed.
+A future diagnostic image needs a separately reviewed profile and
+explicitly different admission rules; do not weaken this baseline.
