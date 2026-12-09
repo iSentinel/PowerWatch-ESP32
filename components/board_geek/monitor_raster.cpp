@@ -14,6 +14,7 @@ std::u32string_view status_text(MonitorStatus status) {
     case MonitorStatus::absent:return U"НЕМАЄ";
     case MonitorStatus::pending:return U"ОЧІКУЄ";
     case MonitorStatus::suspected_outage:return U"ЙМОВІРНО";
+    case MonitorStatus::meter_unreachable:return U"ЛІЧИЛЬНИК";
     default:return U"НЕВІДОМО";
     }
 }
@@ -22,6 +23,7 @@ std::uint16_t status_color(MonitorStatus status) {
     case MonitorStatus::present:return green;
     case MonitorStatus::partial:
     case MonitorStatus::suspected_outage:
+    case MonitorStatus::meter_unreachable:
     case MonitorStatus::pending:return amber;
     case MonitorStatus::absent:return red;
     default:return muted;
@@ -40,6 +42,8 @@ bool render_monitor_band(const MonitorModel& m,int y,int rows,
     b.text(8,30,status_text(m.status),2,status_color(m.status));
     if (m.status==MonitorStatus::suspected_outage)
         b.text(8,46,std::u32string_view(U"НЕМАЄ СВІТЛА"),1,amber);
+    else if (m.status==MonitorStatus::meter_unreachable)
+        b.text(8,46,std::u32string_view(U"НЕДОСТУПНИЙ"),1,amber);
     for(unsigned i=0;i<3;++i) {
         const int top=56+static_cast<int>(i)*48;
         const char label[]={'L',static_cast<char>('1'+i)};

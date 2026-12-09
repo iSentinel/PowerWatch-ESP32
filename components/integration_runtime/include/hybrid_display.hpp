@@ -14,6 +14,11 @@ inline MonitorModel hybrid_display_model(const HybridConfig& config,
         meter.target!=config.meter || pair.meter!=config.meter ||
         pair.reference!=config.reference || pair.locked || meter.snapshot.locked)
         return blank;
+    if (availability_reason(config,meter,pair,now,network)==
+        AvailabilityReason::meter_unreachable) {
+        blank.status=MonitorStatus::meter_unreachable;
+        return blank;
+    }
     const auto health=hybrid_health(config,meter,pair,now,network);
     if (health==ShellyHealth::suspected_outage) {
         blank.status=MonitorStatus::suspected_outage;

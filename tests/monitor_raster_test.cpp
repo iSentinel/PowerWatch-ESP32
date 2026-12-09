@@ -66,7 +66,8 @@ int main() {
                       std::pair{MonitorStatus::absent,U"НЕМАЄ"},
                       std::pair{MonitorStatus::pending,U"ОЧІКУЄ"},
                       std::pair{MonitorStatus::unknown,U"НЕВІДОМО"},
-                      std::pair{MonitorStatus::suspected_outage,U"ЙМОВІРНО"}}) {
+                      std::pair{MonitorStatus::suspected_outage,U"ЙМОВІРНО"},
+                      std::pair{MonitorStatus::meter_unreachable,U"ЛІЧИЛЬНИК"}}) {
         model.status=item.first;
         const std::u32string_view label(item.second);
         for (std::size_t k=0;k<label.size();++k) {
@@ -91,9 +92,20 @@ int main() {
                 visible=visible || data[1+r*monitor_width+x]!=0x0841;
         assert(visible);
     }
+    model.status=MonitorStatus::meter_unreachable;
+    assert(render_monitor_band(model,46,8,data.data()+1,count));
+    const std::u32string_view unreachable=U"НЕДОСТУПНИЙ";
+    for (std::size_t k=0;k<unreachable.size();++k) {
+        bool visible=false;
+        for(int r=0;r<7;++r)
+            for(int x=8+6*static_cast<int>(k);x<13+6*static_cast<int>(k);++x)
+                visible=visible || data[1+r*monitor_width+x]!=0x0841;
+        assert(visible);
+    }
     for (auto status : {MonitorStatus::present,MonitorStatus::partial,
                         MonitorStatus::absent,MonitorStatus::pending,
-                        MonitorStatus::unknown,MonitorStatus::suspected_outage}) {
+                        MonitorStatus::unknown,MonitorStatus::suspected_outage,
+                        MonitorStatus::meter_unreachable}) {
         for (bool network : {false,true}) {
             auto view=network?model:stale;
             view.status=status;
@@ -101,5 +113,5 @@ int main() {
             compare_band_partitions(view);
         }
     }
-    std::puts("Monitor raster: PASS (bounds, 6 statuses, 12 frames, 8 band heights)");
+    std::puts("Monitor raster: PASS (bounds, 7 statuses, 14 frames, 8 band heights)");
 }

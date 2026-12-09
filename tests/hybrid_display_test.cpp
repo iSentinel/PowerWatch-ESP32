@@ -13,6 +13,13 @@ int main() {
     for (const auto& v:model.voltage) assert(std::string_view(v.data())=="--.- V");
     assert(hybrid_display_model(c,m,p,3101,true).status==MonitorStatus::unknown);
     assert(hybrid_display_model(c,m,p,100,false).status==MonitorStatus::unknown);
+    c.direct_mains_verified=false;
+    model=hybrid_display_model(c,m,p,100,true);
+    assert(model.status==MonitorStatus::meter_unreachable);
+    for (const auto& v:model.voltage) assert(std::string_view(v.data())=="--.- V");
+    assert(hybrid_display_model(c,m,p,3101,true).status==MonitorStatus::unknown);
+    assert(hybrid_display_model(c,m,p,100,false).status==MonitorStatus::unknown);
+    c.direct_mains_verified=true;
     p.meter_state=PingState::unknown;
     assert(hybrid_display_model(c,m,p,100,true).status==MonitorStatus::unknown);
     m.snapshot.observation={{{{0,true},{0,true},{0,true}}},100,true};
