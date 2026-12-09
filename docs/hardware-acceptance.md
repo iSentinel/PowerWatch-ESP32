@@ -610,3 +610,16 @@ automatic initialization, rotation or recovery. The verification flags
 are supplied evidence, not cryptographic proof of storage integrity.
 Real trust-anchor installation, anti-rollback protection and the
 actual ESP32 identity source remain unimplemented.
+
+FixtureBootEpoch proposes the next persistent sequence from an externally
+reviewed watermark and an independently verified exclusive read. A boot
+ID is released only after exact verified durable receipt of the proposed
+record. The provisional 16-byte ID is a big-endian 64-bit sequence and
+eight bytes of qualified fresh entropy. Sequence zero with zero entropy
+is a pre-provisioned initial record, never an implicit missing-record
+default. A wrong or uncertain receipt locks the object; no retry or
+automatic creation is available. The policy cannot establish actual
+durability, entropy quality or an anti-rollback floor. A future owner
+must supply those independently, retain exactly one epoch and latch per
+boot, and bind the resulting ID to the signed plan. No NVS access,
+hardware provisioning or physical test is implemented by this stage.

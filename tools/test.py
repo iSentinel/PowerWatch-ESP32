@@ -880,6 +880,13 @@ def main():
                 "tests/fixture_tls_admission_test.cpp", "-o", str(fixture_admission),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_admission)], check=True)
+            fixture_epoch = pathlib.Path(directory) / "fixture_boot_epoch_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Icomponents/network_policy/include", "-Icomponents/local_management/include",
+                "tests/fixture_boot_epoch_test.cpp", "-o", str(fixture_epoch),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_epoch)], check=True)
             fixture_plan = pathlib.Path(directory) / "fixture_tls_plan_native"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
