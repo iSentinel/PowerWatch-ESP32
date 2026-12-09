@@ -26,6 +26,7 @@ struct Reply { std::string_view method,body; int status=200; bool complete=true;
 std::array<Reply,6> script{};
 unsigned count=0,calls=0,writes=0,commits=0;
 bool worker_notice_mode=false, worker_meter_missing=false;
+bool rebaseline_mode=false;
 unsigned pair_reads=0;
 constexpr IPv4 reference{192,168,1,1};
 std::size_t offset=0;
@@ -45,7 +46,7 @@ DeliveryState state() {
 }
 void reset(std::uint32_t cooldown=0,bool pending=false) {
     count=calls=writes=commits=0; offset=0; clock_us=0;
-    gate=true; fail_commit=fail_cleanup=false;
+    gate=true; fail_commit=fail_cleanup=false; rebaseline_mode=false;
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1;
     s.cooldown_seconds=cooldown;
@@ -117,7 +118,13 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
         assert(state().pending==MessageIntent::none);
     } else if(method=="editMessageText") {
         assert(state().pending==MessageIntent::edit && state().message_id==10);
-        if(worker_notice_mode) {
+        if(rebaseline_mode) {
+            assert(calls>=3 && calls<=5 && commits==2*calls-3);
+            assert(state().acknowledged==2 && state().pending_sequence==3);
+            assert(body.find("Є світло")!=body.npos);
+            assert(body.find("L1: 230.0")!=body.npos);
+            assert(body.find("Світла немає")==body.npos);
+        } else if(worker_notice_mode) {
             assert(calls==3 && commits==3 && body.find("Лічильник недоступний")!=body.npos);
             assert(body.find("0.0 В")==body.npos);
         } else if(calls==4) {
@@ -212,6 +219,75 @@ void cardless_cycle(const TelegramProfile& profile) {
     assert(calls==6 && commits==8 && state().message_id==11);
     assert(state().pending==MessageIntent::none);
     assert(runtime.step(restored,live,nullptr,cancel)==ChainResult::idle && calls==6);
+}
+BoundMeasurement gap_sample() {
+    BoundMeasurement m{ip,{}};
+    m.snapshot.published_ms=10000;
+    m.snapshot.last_event={{SupplyChange::unknown,MainsState::present,
+                            MainsState::unknown,10000,true},2};
+    return m;
+}
+BoundMeasurement baseline_sample() {
+    auto m=sample();
+    m.snapshot.last_event={{SupplyChange::baseline,MainsState::unknown,
+                            MainsState::present,30000,true},3};
+    return m;
+}
+void rebaseline_prepare(TelegramRuntime& runtime,const TelegramProfile& profile) {
+    assert(runtime.prepare_profile(profile,1,true,0));
+    assert(tick(runtime)==ChainResult::idle && calls==2);
+    assert(tick(runtime)==ChainResult::delivered && calls==3 && commits==2);
+    clock_us=10000000;
+    assert(runtime.step(gap_sample(),live,nullptr,cancel)==ChainResult::idle);
+    clock_us=30000000;
+    assert(runtime.step(baseline_sample(),live,nullptr,cancel)==ChainResult::idle);
+    assert(calls==3 && commits==2 && state().acknowledged==1);
+}
+void rebaseline_runtime(const TelegramProfile& profile) {
+    for (unsigned terminal=0;terminal<2;++terminal) {
+        reset(); rebaseline_mode=true;
+        setup_script();
+        script[3]={"editMessageText",limited,429};
+        script[4]={"editMessageText",limited,429};
+        script[5]=terminal?Reply{"editMessageText",limited,429}:
+                           Reply{"editMessageText",accepted};
+        count=6;
+        TelegramRuntime runtime(true);
+        rebaseline_prepare(runtime,profile);
+        for (unsigned attempt=0;attempt<3;++attempt) {
+            clock_us=(60000LL+120000LL*attempt)*1000-1000;
+            assert(runtime.step(baseline_sample(),live,nullptr,cancel)==ChainResult::idle);
+            assert(calls==3+attempt);
+            clock_us+=1000;
+            const auto expected=attempt<2?ChainResult::cooldown:
+                terminal?ChainResult::locked:ChainResult::delivered;
+            assert(runtime.step(baseline_sample(),live,nullptr,cancel)==expected);
+            assert(calls==4+attempt && commits==4+2*attempt);
+            assert(state().pending==MessageIntent::none && state().message_id==10);
+            assert(state().acknowledged==(attempt==2 && !terminal?3U:2U));
+            assert(state().rate_failures==(attempt==2 && !terminal?0U:attempt+1));
+        }
+        assert(runtime.step(baseline_sample(),live,nullptr,cancel)==
+               (terminal?ChainResult::locked:ChainResult::idle));
+        assert(calls==6 && commits==8);
+    }
+}
+void rebaseline_faults(const TelegramProfile& profile) {
+    for(unsigned fault=0;fault<3;++fault) {
+        reset(); rebaseline_mode=true; setup_script();
+        script[3]=fault==1?Reply{"editMessageText",accepted,200,false}:
+            Reply{"editMessageText",R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123}}})"};
+        count=4;
+        TelegramRuntime runtime(true);
+        rebaseline_prepare(runtime,profile);
+        clock_us=60000000; fail_commit=fault==0;
+        assert(runtime.step(baseline_sample(),live,nullptr,cancel)==ChainResult::locked);
+        assert(calls==(fault==0?3U:4U));
+        assert(state().acknowledged==(fault==0?1U:2U) && state().message_id==10);
+        assert(state().pending==(fault==0?MessageIntent::none:MessageIntent::edit));
+        assert(runtime.step(baseline_sample(),live,nullptr,cancel)==ChainResult::locked);
+        assert(calls==(fault==0?3U:4U));
+    }
 }
 void startup_faults(const TelegramProfile& profile) {
     for(unsigned fault=0;fault<4;++fault) {
@@ -398,6 +474,8 @@ int main(int argc,char** argv) {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
     normal(p); startup_faults(p); delivery_faults(p); cardless_cycle(p);
+    rebaseline_runtime(p); rebaseline_faults(p);
+    std::puts("Observed-gap SDK delivery: PASS (NVS, repeated 429, terminal faults)");
     std::puts("Cardless current-voltage cycle: PASS (create, edit, outage, restore, dedup)");
     std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, failures)");
 }
