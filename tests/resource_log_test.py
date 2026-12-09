@@ -424,6 +424,50 @@ class ResourceLogTests(unittest.TestCase):
                                     capture_output=True)
             self.assertEqual(result.returncode, 2)
 
+    def test_explicit_memory_floors(self):
+        report = summarize(f"I (1) pw_resources: {SAMPLE}\n"
+                           "I (2) pw_stack: worker=https stack_min=512 configured=8192")
+        gates = TOOL["resource_floors"](report, {"internal_min": 40000,
+                                                "internal_largest": 30001},
+                                         {"https": 512, "telegram": 1})
+        self.assertTrue(gates["internal_min"]["sufficient"])
+        self.assertFalse(gates["internal_largest"]["sufficient"])
+        self.assertTrue(gates["worker_https"]["sufficient"])
+        self.assertIsNone(gates["worker_telegram"]["observed_bytes"])
+        self.assertFalse(gates["worker_telegram"]["sufficient"])
+        self.assertFalse(report["physical_acceptance"])
+
+    def test_memory_floors_cli(self):
+        import json
+        import subprocess
+        import sys
+        import tempfile
+
+        tool = pathlib.Path(__file__).resolve().parents[1] / "tools/review_resource_log.py"
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.log"
+            path.write_text(f"I (1) pw_resources: {SAMPLE}\n"
+                            "I (2) pw_stack: worker=https stack_min=512 configured=8192")
+            cmd = [sys.executable, str(tool), str(path), "--require-worker", "https",
+                   "--minimum-worker-samples", "1"]
+            for flags, expected in (
+                (["--minimum-memory", "internal_min", "40000",
+                  "--minimum-worker-stack", "https", "512"], 0),
+                (["--minimum-memory", "internal_min", "40001"], 1),
+                (["--minimum-worker-stack", "https", "513"], 1),
+                (["--minimum-worker-stack", "telegram", "1"], 2),
+                (["--minimum-worker-stack", "https", "8193"], 2),
+                (["--minimum-memory", "capture_us", "1"], 2),
+                (["--minimum-memory", "internal_min", "0"], 2),
+                (["--minimum-memory", "internal_min", "4294967296"], 2),
+                (["--minimum-memory", "internal_min", "1",
+                  "--minimum-memory", "internal_min", "2"], 2),
+            ):
+                result = subprocess.run(cmd + flags, capture_output=True, text=True)
+                self.assertEqual(result.returncode, expected)
+                if expected != 2:
+                    self.assertFalse(json.loads(result.stdout)["physical_acceptance"])
+
     def test_empty(self):
         result = summarize("")
         self.assertEqual(result["valid_samples"], 0)

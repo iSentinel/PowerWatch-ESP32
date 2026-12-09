@@ -346,3 +346,16 @@ representation was observed, not proof of complete redaction.
 It cannot identify fragmented, transformed, unknown or omitted
 credentials, nor qualify an unexercised scenario.
 Physical redaction and transport qualification remain open.
+
+### Explicit resource floors for TLS qualification
+For each separately reviewed workload, supply --minimum-memory FIELD BYTES
+for selected main resource fields (internal_free, internal_min,
+internal_largest, psram_free, psram_largest, main_stack_min), and
+--minimum-worker-stack WORKER BYTES for each required worker whose stack
+reserve has been reviewed. These flags are repeatable for distinct fields
+or workers. A worker floor requires --require-worker for that worker.
+Missing observations or minima below the specified floors fail the review.
+The tool supplies no default byte thresholds; choose and record them
+before the run, based on the exact firmware and workload. Keep duration,
+sample coverage and maximum-gap gates enabled separately. Periodic heap
+samples and stack watermarks are not a guarantee of peak allocation safety.

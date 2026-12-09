@@ -207,6 +207,42 @@ def forbidden_worker_observations(report, forbidden):
     return result
 
 
+def minimum_gate(observed, required):
+    """Compare an observed minimum against an explicitly reviewed floor."""
+    return {"required_bytes": required, "observed_bytes": observed,
+            "sufficient": observed is not None and observed >= required}
+
+
+def resource_floors(report, floors, worker_floors):
+    """Do not substitute missing observations with zero or invented limits."""
+    result = {name: minimum_gate(report["minimum_observed"].get(name), limit)
+              for name, limit in floors.items()}
+    for name, limit in worker_floors.items():
+        observed = report["worker_stack"]["workers"][name]["min_free_bytes"]
+        result[f"worker_{name}"] = minimum_gate(observed, limit)
+    return result
+
+
+def parse_floors(parser, args):
+    """Require unique reviewed fields and positive bounded byte counts."""
+    def collect(entries, allowed):
+        result = {}
+        for name, raw in entries:
+            if (name not in allowed or name in result or
+                    not re.fullmatch(r"[0-9]{1,10}", raw)):
+                parser.error("invalid or duplicate memory floor")
+            value = int(raw)
+            if not 1 <= value <= allowed[name]:
+                parser.error("memory floor outside valid byte range")
+            result[name] = value
+        return result
+    floors = collect(args.minimum_memory, dict.fromkeys(FIELDS[:-1], 0xffffffff))
+    workers = collect(args.minimum_worker_stack, WORKER_SIZES)
+    if not set(workers).issubset(args.require_worker):
+        parser.error("worker stack floor requires --require-worker")
+    return floors, workers
+
+
 def resource_window(report, minimum_span, maximum_gap):
     """Evaluate optional observed coverage, not physical acceptance."""
     span = report["valid_span_ms"]
@@ -274,7 +310,14 @@ def main():
     parser.add_argument("--minimum-shared-span-ms", type=int,
                         help="Minimum overlap of main and required worker windows")
 
+    parser.add_argument("--minimum-memory", action="append", nargs=2,
+                        metavar=("FIELD", "BYTES"), default=[],
+                        help="Explicit minimum observed resource field in bytes")
+    parser.add_argument("--minimum-worker-stack", action="append", nargs=2,
+                        metavar=("WORKER", "BYTES"), default=[],
+                        help="Explicit stack watermark floor for a required worker")
     args = parser.parse_args()
+    floors, worker_floors = parse_floors(parser, args)
     if set(args.require_worker) & set(args.forbid_worker):
         parser.error("required and forbidden workers must be disjoint")
     if args.minimum_shared_span_ms is not None:
@@ -333,12 +376,15 @@ def main():
     if args.minimum_shared_span_ms is not None:
         shared = shared_window(report, args.require_worker, args.minimum_shared_span_ms)
     report["required_shared_window"] = shared
+    memory = resource_floors(report, floors, worker_floors)
+    report["required_memory_floors"] = memory
     print(json.dumps(report, sort_keys=True))
     return 0 if report["required_resource_coverage"]["sufficient"] and not (
         not report["required_resource_window"]["sufficient"]
         or report["malformed_samples"] or report["timestamp_regressions"]
         or report["zero_main_stack_samples"]
         or stack_errors(report["worker_stack"])
+        or any(not item["sufficient"] for item in memory.values())
         or any(not item["sufficient"] for item in coverage.values())
         or any(not item["sufficient"] for item in forbidden.values())
         or any(not item["sufficient"] for item in worker_windows.values())
