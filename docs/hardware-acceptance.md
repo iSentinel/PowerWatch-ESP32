@@ -336,4 +336,13 @@ Check success, malformed headers, DNS/TLS failures, cancellation,
 timeout and cleanup captures for raw or encoded canaries. Keep captures
 private; record only counts and sanitized evidence. Do not enable verbose
 SDK logging, export crash dumps or use production credentials for this
-test. Physical redaction and transport qualification remain open.
+test. For offline screening use:
+    python3 tools/review_log_canaries.py capture.log --canaries-file private-canaries.txt
+Provide only synthetic values (one unique 12–128 printable non-space
+ASCII value per line, maximum 32); keep both inputs private. The tool
+checks raw, selected percent/JSON escapes and base64 forms. Exit 1
+means a match, 2 means invalid input; exit 0 means no matching
+representation was observed, not proof of complete redaction.
+It cannot identify fragmented, transformed, unknown or omitted
+credentials, nor qualify an unexercised scenario.
+Physical redaction and transport qualification remain open.
