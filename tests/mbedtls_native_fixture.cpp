@@ -1,5 +1,6 @@
 #include "mbedtls_reader.hpp"
 #include "fixture_tls_pin.hpp"
+#include "fixture_tls_handshake.hpp"
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/entropy.h"
 #include "mbedtls/pk.h"
@@ -117,23 +118,36 @@ void fixture_pin_scenario(const std::string& folder,const char* server_name,
                           const char* hostname,bool wrong_root,bool expect) {
     Pipe a,b;
     Wire cw{a,b},sw{b,a};
-    Endpoint client,server;
     auto root=fixture_digest(folder+"/fixture-ca.sha256");
     const auto leaf=fixture_digest(folder+"/server.sha256");
     if (wrong_root) root[0]^=1;
     FixtureTlsPin pin(root,leaf);
+    Endpoint client,server;
     server.configure(MBEDTLS_SSL_IS_SERVER,folder+"/fixture-ca.pem",
                      folder+"/"+server_name,sw,nullptr);
     client.configure(MBEDTLS_SSL_IS_CLIENT,folder+"/fixture-ca.pem",
                      folder+"/reader",cw,hostname,&pin);
-    const bool complete=handshake(client,server);
-    assert(complete==expect);
     constexpr TimeAuthority authority{1,1};
     TimeCheck now{authority,{static_cast<std::int64_t>(std::time(nullptr)),1000},true};
     QualifiedTime clock(authority);
     assert(clock.observe({authority,1,now.local,100,true},now));
-    assert(pin.admitted(&client.ssl,complete,clock,now)==expect);
-    assert(!pin.admitted(&client.ssl,complete,clock,now));
+    FixtureTlsHandshake driver(client.ssl,pin,clock,
+        [](void*){return true;},[](void* p){return *static_cast<TimeCheck*>(p);},&now);
+    auto state=FixtureHandshakeState::pending;
+    bool server_done=false;
+    for (unsigned i=0;i<128;++i) {
+        if (state==FixtureHandshakeState::pending) state=driver.step();
+        if (state==FixtureHandshakeState::denied) break;
+        if (!server_done) {
+            const int rc=mbedtls_ssl_handshake(&server.ssl);
+            if (!rc) server_done=true;
+            else assert(rc==MBEDTLS_ERR_SSL_WANT_READ || rc==MBEDTLS_ERR_SSL_WANT_WRITE);
+        }
+        if (server_done && state==FixtureHandshakeState::admitted) break;
+    }
+    assert(state==(expect?FixtureHandshakeState::admitted:FixtureHandshakeState::denied));
+    if (expect) assert(server_done);
+    assert(driver.step()==FixtureHandshakeState::denied);
     if (expect) {
         constexpr unsigned char payload[]{'Q','A'};
         unsigned char received[2]{};
@@ -205,7 +219,7 @@ int main(int argc,char** argv) {
     fixture_pin_scenario(folder,"alternate-server","powerwatch.invalid",false,false);
     fixture_pin_scenario(folder,"server","wrong.invalid",false,false);
     fixture_pin_scenario(folder,"server","powerwatch.invalid",true,false);
-    std::puts("Native QA fixture TLS pin: PASS (4 handshakes, exact root/leaf, no fallback)");
+    std::puts("Native QA fixture TLS owner: PASS (4 handshakes, exact root/leaf, no fallback)");
     std::printf("Native mbedTLS %s: PASS (7 memory handshake cases, reader pin and expiry)\n",
                 MBEDTLS_VERSION_STRING);
 }

@@ -409,3 +409,12 @@ must install the private root, required verification and hostname before
 setup, prohibit resumption, and recheck time/network throughout.
 No device caller, socket transport, trust installation or automatic
 startup is implemented by this callback. Physical acceptance is open.
+
+FixtureTlsHandshake provides a single-use cooperative handshake driver
+for an exclusively owned preconfigured context. It checks the supplied
+live gate and QualifiedTime before and after each call, requires
+admission via FixtureTlsPin, and denies at the 10 s observed boundary
+or 128 pending calls. The caller must supply nonblocking BIO and fresh
+time evidence. A blocking SDK call can exceed the observed budget;
+this is not a preemptive deadline. No application I/O, socket ownership,
+context setup or device startup is provided by this driver.

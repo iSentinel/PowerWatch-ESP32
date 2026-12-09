@@ -837,6 +837,17 @@ def main():
                 "tests/fixture_tls_pin_test.cpp", "-l:libcrypto.so.3", "-o", str(fixture_pin),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_pin)], check=True)
+            fixture_handshake = pathlib.Path(directory) / "fixture_tls_handshake_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/local_management/include",
+                "components/local_management/fixture_tls_pin.cpp",
+                "components/local_management/fixture_tls_handshake.cpp",
+                "tests/fixture_tls_handshake_test.cpp", "-l:libcrypto.so.3",
+                "-o", str(fixture_handshake),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_handshake)], check=True)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
