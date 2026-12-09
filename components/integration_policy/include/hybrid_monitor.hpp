@@ -32,6 +32,43 @@ inline ShellyHealth hybrid_health(const HybridConfig& c, BoundMeasurement meter,
         network,measured,pair.meter_state,pair.reference_state});
 }
 
+// Diagnostic reason only: no publication, delivery acknowledgement or
+// change to the existing power-check policy is implied.
+enum class AvailabilityReason {
+    unavailable, network_lost, awaiting_measurement, invalid_measurement,
+    pending_confirmation, meter_unreachable, suspected_outage,
+    measured_present, measured_partial, measured_absent
+};
+
+inline AvailabilityReason availability_reason(const HybridConfig& c,
+    BoundMeasurement meter,PairedPingSnapshot pair,std::uint64_t now,bool network) {
+    using R=AvailabilityReason;
+    if (!c.enabled || !pair_valid(c.meter,c.reference) ||
+        meter.target!=c.meter || pair.meter!=c.meter ||
+        pair.reference!=c.reference || meter.snapshot.locked || pair.locked)
+        return R::unavailable;
+    if (!network) return R::network_lost;
+    const auto health=hybrid_health(c,meter,pair,now,true);
+    switch (health) {
+    case ShellyHealth::measured_present: return R::measured_present;
+    case ShellyHealth::measured_partial: return R::measured_partial;
+    case ShellyHealth::measured_absent: return R::measured_absent;
+    case ShellyHealth::suspected_outage: return R::suspected_outage;
+    default: break;
+    }
+    const auto snapshot=fresh_measurement(meter.snapshot,now,true);
+    if (snapshot.observation.received) {
+        const auto measured=classify(snapshot.observation,now,
+                                     OutagePolicy::freshness_ms,30.0F);
+        return measured==MainsState::unknown?R::invalid_measurement:
+                                             R::pending_confirmation;
+    }
+    const auto fresh=fresh_pair(pair,now,true);
+    if (fresh.meter_state==PingState::unreachable &&
+        fresh.reference_state==PingState::reachable) return R::meter_unreachable;
+    return R::awaiting_measurement;
+}
+
 // Dedicated power check only. No token/URL from the observed devices.
 inline DispatchSettings power_check_settings(const HybridConfig& c,
                                                ShellyHealth health) {

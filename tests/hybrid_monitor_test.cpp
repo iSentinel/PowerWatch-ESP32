@@ -3,7 +3,46 @@
 #include <cstdio>
 
 using namespace powerwatch;
+void availability_reasons() {
+    using R=AvailabilityReason;
+    constexpr IPv4 ip{192,168,1,10}, router{192,168,1,1};
+    HybridConfig c{true,true,true,ip,router,{}};
+    BoundMeasurement m{ip,{}};
+    PairedPingSnapshot p{ip,router,PingState::unreachable,PingState::reachable,100,false};
+    assert(availability_reason(c,m,p,100,true)==R::suspected_outage);
+    assert(availability_reason(c,m,p,100,false)==R::network_lost);
+    c.direct_mains_verified=false;
+    assert(availability_reason(c,m,p,100,true)==R::meter_unreachable);
+    assert(availability_reason(c,m,p,3100,true)==R::meter_unreachable);
+    assert(availability_reason(c,m,p,3101,true)==R::awaiting_measurement);
+    assert(availability_reason(c,m,p,99,true)==R::awaiting_measurement);
+    c.direct_mains_verified=true;
+    m.snapshot.observation={{{{230,true},{230,true},{230,true}}},100,true};
+    m.snapshot.published_ms=100;
+    assert(availability_reason(c,m,p,100,true)==R::pending_confirmation);
+    m.snapshot.state=MainsState::present;
+    assert(availability_reason(c,m,p,100,true)==R::measured_present);
+    m.snapshot.observation.phases[0]={0,true};
+    m.snapshot.state=MainsState::partial;
+    assert(availability_reason(c,m,p,100,true)==R::measured_partial);
+    m.snapshot.observation.phases[1]={0,true};
+    m.snapshot.observation.phases[2]={0,true};
+    m.snapshot.state=MainsState::absent;
+    assert(availability_reason(c,m,p,100,true)==R::measured_absent);
+    m.snapshot.observation.phases[0].valid=false;
+    assert(availability_reason(c,m,p,100,true)==R::invalid_measurement);
+    m.snapshot.locked=true;
+    assert(availability_reason(c,m,p,100,true)==R::unavailable);
+    m.snapshot.locked=false; p.locked=true;
+    assert(availability_reason(c,m,p,100,true)==R::unavailable);
+    p.locked=false; m.target=router;
+    assert(availability_reason(c,m,p,100,true)==R::unavailable);
+    m.target=ip; c.enabled=false;
+    assert(availability_reason(c,m,p,100,true)==R::unavailable);
+}
+
 int main() {
+    availability_reasons();
     using H=ShellyHealth;
     constexpr IPv4 ip{192,168,1,10}, router{192,168,1,1};
     HybridConfig c{true,true,true,ip,router,"01234567-89ab-cdef-0123-456789abcdef"};
