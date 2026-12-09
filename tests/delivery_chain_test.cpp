@@ -30,6 +30,7 @@ struct Driver {
     Store& store;
     unsigned calls=0;
     std::uint64_t now=0;
+    std::string_view expected_text{};
     bool complete=true, fail_ack=false;
     int status=200;
     std::string_view body=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
@@ -39,6 +40,9 @@ struct Driver {
         assert(s.pending!=MessageIntent::none);
         assert(request.method==(s.pending==MessageIntent::create?"sendMessage":"editMessageText"));
         assert(request.size && request.json[request.size]==0);
+        if (!expected_text.empty())
+            assert(std::string_view(request.json.data(),request.size).find(
+                expected_text)!=std::string_view::npos);
         if (fail_ack) store.fail=true;
         return {body,status,complete};
     }
@@ -102,6 +106,35 @@ void short_outage() {
     assert(store.state().acknowledged==3 && store.state().pending==MessageIntent::none);
     assert(chain.step(driver,restored,60000,true)==ChainResult::idle);
 }
+void meter_notice() {
+    Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
+    assert(chain.configure(ip,1,-123,1,true,0));
+    const BoundMeasurement missing{ip,{}};
+    const auto notice=MeterNotice::unreachable;
+    assert(chain.step(driver,missing,0,true,notice)==ChainResult::idle);
+    assert(driver.calls==0 && store.writes==0);
+    assert(chain.step(driver,sample(0),0,true,notice)==ChainResult::delivered);
+    assert(driver.calls==1 && store.state().acknowledged==1);
+    assert(chain.step(driver,missing,59999,true,notice)==ChainResult::idle);
+    assert(chain.step(driver,missing,60000,false,notice)==ChainResult::idle);
+    driver.now=60000;
+    driver.expected_text="Лічильник недоступний";
+    assert(chain.step(driver,missing,60000,true,notice)==ChainResult::delivered);
+    assert(driver.calls==2 && store.state().acknowledged==1 &&
+           store.state().message_id==10 && store.state().pending==MessageIntent::none);
+    assert(chain.step(driver,missing,120000,true,notice)==ChainResult::idle);
+    assert(driver.calls==2);
+    driver.now=120000;
+    driver.expected_text="Ймовірно, світла немає";
+    assert(chain.step(driver,missing,120000,true,MeterNotice::suspected_outage)
+           ==ChainResult::delivered);
+    assert(driver.calls==3 && store.state().acknowledged==1);
+    // A truly unobserved power-event gap is not consumed by a notice.
+    const auto restored=sample(180000,3,MainsState::present,MainsState::absent);
+    assert(chain.step(driver,restored,180000,true)==ChainResult::locked);
+    assert(driver.calls==3 && store.state().acknowledged==1);
+}
+
 void faults() {
     for (unsigned fault=0;fault<3;++fault) {
         Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
@@ -152,6 +185,6 @@ int main() {
         assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
         assert(!store.writes && !driver.calls);
     }
-    normal(); short_outage(); faults(); rate_limit();
+    normal(); short_outage(); meter_notice(); faults(); rate_limit();
     std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, rotation, failure, 429)");
 }
