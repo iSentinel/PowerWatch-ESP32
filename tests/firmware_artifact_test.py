@@ -129,6 +129,41 @@ class ArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Symlink"):
             TOOL["verify"](self.root, COMMIT, "cardless-local")
 
+    def test_independent_manifest_binding(self):
+        for profile in ("foundation", "cardless-local"):
+            with self.subTest(profile=profile):
+                names = TOOL["NAMES"]
+                if profile == "cardless-local":
+                    self.cardless_fixture()
+                    names = TOOL["CARDLESS_NAMES"]
+                manifest = self.root / "SHA256SUMS"
+                trusted = hashlib.sha256(manifest.read_bytes()).hexdigest()
+                TOOL["verify"](self.root, COMMIT, profile, trusted)
+                (self.root / "powerwatch.bin").write_bytes(
+                    profile.encode() + b"-modified")
+                self.write_manifest(names)
+                TOOL["verify"](self.root, COMMIT, profile)
+                with self.assertRaisesRegex(ValueError, "Independent manifest"):
+                    TOOL["verify"](self.root, COMMIT, profile, trusted)
+                for invalid in ("", "a" * 63, "A" * 64, "g" * 64):
+                    with self.assertRaisesRegex(ValueError, "64 lowercase hex"):
+                        TOOL["verify"](self.root, COMMIT, profile, invalid)
+
+    def test_independent_manifest_cli(self):
+        import subprocess
+        import sys
+
+        self.cardless_fixture()
+        digest = hashlib.sha256((self.root / "SHA256SUMS").read_bytes()).hexdigest()
+        command = [sys.executable, str(ROOT / "tools/verify_qa_firmware.py"),
+                   str(self.root), "--commit", COMMIT, "--profile", "cardless-local",
+                   "--expected-manifest-sha256"]
+        for value, expected in ((digest, 0), ("0" * 64, 1), ("bad", 1)):
+            result = subprocess.run(command + [value], capture_output=True, text=True)
+            self.assertEqual(result.returncode, expected)
+            self.assertEqual("Independent manifest SHA256: MATCH" in result.stdout,
+                             expected == 0)
+
     def test_valid(self):
         TOOL["verify"](self.root, COMMIT)
 

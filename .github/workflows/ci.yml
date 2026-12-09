@@ -51,6 +51,7 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > qa-firmware/SOURCE_COMMIT
           (cd qa-firmware && sha256sum powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin flasher_args.json SOURCE_COMMIT > SHA256SUMS)
           cat qa-firmware/SHA256SUMS
+          sha256sum qa-firmware/SHA256SUMS
           python3 tools/verify_qa_firmware.py qa-firmware --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
@@ -179,6 +180,7 @@ jobs:
           (cd "$bundle" && sha256sum powerwatch.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin flasher_args.json SOURCE_COMMIT BUILD_PROFILE sdkconfig > SHA256SUMS)
           python3 tools/verify_qa_firmware.py "$bundle" --commit "$GITHUB_SHA" --profile cardless-local
           cat "$bundle/SHA256SUMS"
+          sha256sum "$bundle/SHA256SUMS"
           sha256sum "$work/sdkconfig"
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
       - uses: actions/upload-artifact@v4

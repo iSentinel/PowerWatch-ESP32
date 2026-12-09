@@ -25,6 +25,9 @@ Wi-Fi credentials, serial numbers or private network addresses.
 | Existing firmware/recovery method | NOT RUN |
 | Private original flash backup verified | NOT RUN |
 | Exact tested commit/artifact/hash | NOT RUN |
+| Intended profile (foundation or cardless-local) | NOT RUN |
+| Trusted CI job and independent SHA256SUMS digest | NOT RUN |
+| Offline verifier with --expected-manifest-sha256 | NOT RUN |
 | Owner device/flash approval | NOT RUN |
 | Boot capture identifier (sanitized) | NOT RUN |
 

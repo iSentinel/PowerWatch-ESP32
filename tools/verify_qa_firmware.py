@@ -47,10 +47,16 @@ def file_bytes(root, name):
     return target.read_bytes()
 
 
-def verify_checksums(root, names=NAMES):
+def verify_checksums(root, names=NAMES, expected_manifest_sha256=None):
     """Require exactly the expected checksum entries and match all bytes."""
+    manifest = file_bytes(root, "SHA256SUMS")
+    if expected_manifest_sha256 is not None:
+        if not re.fullmatch(r"[0-9a-f]{64}", expected_manifest_sha256):
+            raise ValueError("Expected manifest SHA256 must be 64 lowercase hex digits")
+        if hashlib.sha256(manifest).hexdigest() != expected_manifest_sha256:
+            raise ValueError("Independent manifest SHA256 mismatch")
     checksums = {}
-    for line in file_bytes(root, "SHA256SUMS").decode().splitlines():
+    for line in manifest.decode().splitlines():
         match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9_./-]+)", line)
         if not match:
             raise ValueError("Malformed checksum entry")
@@ -143,7 +149,7 @@ def verify_cardless_config(root):
         raise ValueError("Cardless target mismatch")
 
 
-def verify(root, commit, profile="foundation"):
+def verify(root, commit, profile="foundation", expected_manifest_sha256=None):
     """Verify provenance label, checksums and layout; not a signature check."""
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("Expected full Git commit SHA")
@@ -151,7 +157,8 @@ def verify(root, commit, profile="foundation"):
         raise ValueError("Invalid artifact directory")
     if profile not in ("foundation", CARDLESS_PROFILE):
         raise ValueError("Unknown build profile")
-    verify_checksums(root, CARDLESS_NAMES if profile == CARDLESS_PROFILE else NAMES)
+    names = CARDLESS_NAMES if profile == CARDLESS_PROFILE else NAMES
+    verify_checksums(root, names, expected_manifest_sha256)
     if profile == CARDLESS_PROFILE:
         verify_cardless_config(root)
     if file_bytes(root, "SOURCE_COMMIT").decode().strip() != commit:
@@ -168,11 +175,16 @@ def main():
     parser.add_argument("--commit", required=True)
     parser.add_argument("--profile", choices=("foundation", CARDLESS_PROFILE),
                         default="foundation")
+    parser.add_argument("--expected-manifest-sha256",
+                        help="Independent SHA256 of SHA256SUMS from trusted CI")
     args = parser.parse_args()
     try:
-        verify(args.directory.absolute(), args.commit, args.profile)
+        verify(args.directory.absolute(), args.commit, args.profile,
+               args.expected_manifest_sha256)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         parser.exit(1, f"QA artifact: FAIL: {exc}\n")
+    if args.expected_manifest_sha256 is not None:
+        print("Independent manifest SHA256: MATCH")
     print("QA artifact: PASS (integrity/layout only; not signed or flashed)")
 
 

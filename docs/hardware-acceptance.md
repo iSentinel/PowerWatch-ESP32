@@ -118,6 +118,13 @@ unsigned manifest, not cryptographic attestation of the binary or proof
 of runtime behavior. Compare the downloaded bundle with the trusted CI
 run. The first retained artifact awaits exact-head CI and independent QA.
 
+For hardware review, obtain the SHA256 of SHA256SUMS from the trusted
+exact-profile CI job log (not from the downloaded archive) and additionally
+pass --expected-manifest-sha256 <64-lowercase-hex-digits>. A mismatch
+fails even if the bundle has been modified and its internal manifest
+recomputed. Use the same option for Foundation. A match is an independent
+digest comparison, not a signature or authorization to flash.
+
 ### Cardless measurement continuity: clock fault
 A regressing monotonic clock during measurement begin/finish now locks
 the measurement owner, clears its observation, publishes loss of
