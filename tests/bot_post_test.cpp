@@ -16,6 +16,8 @@ bool partial=false,chunked=false,complete=true,cleanup=true,late=false;
 std::string_view response=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
 std::size_t offset=0;
 bool explicit_chunk=false, both=false, duplicate=false, missing_header=false;
+const char* length_override=nullptr;
+bool null_length=false;
 esp_http_client_config_t config{};
 std::string_view expected_method="sendMessage";
 enum class Fault { none, init, open, write, headers, read, cleanup, rollback, negative };
@@ -27,7 +29,7 @@ void stage(Fault current) {
 bool live(void*) { return !revoked; }
 void reset() {
     opens=writes=cleanups=inits=0; expected_method="sendMessage";
-    fault=Fault::none; revoked=false;
+    fault=Fault::none; revoked=false; length_override=nullptr; null_length=false;
     clock_us=0; length=static_cast<std::int64_t>(response.size());
     status=200; explicit_chunk=both=duplicate=missing_header=false; partial=chunked=late=false; complete=cleanup=true; offset=0;
 }
@@ -70,8 +72,10 @@ std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
         assert(config.event_handler(&event)==ESP_OK);
     };
     if (explicit_chunk) header("Transfer-Encoding","chunked");
-    if ((!chunked && !missing_header) || both) header("Content-Length","fixture");
-    if (duplicate) header("Content-Length","fixture");
+    const auto decimal=std::to_string(length);
+    const auto raw=null_length?nullptr:length_override?length_override:decimal.c_str();
+    if ((!chunked && !missing_header) || both) header("Content-Length",raw);
+    if (duplicate) header("Content-Length",raw);
     return length;
 }
 int esp_http_client_get_status_code(esp_http_client_handle_t) { return status; }
@@ -105,6 +109,30 @@ static void live_stage_faults(const BotRequest& r,const std::atomic_bool& cancel
     }
     std::puts("Telegram POST live stage gate: PASS (8 faults, no replay)");
 }
+static void content_length_faults(const BotRequest& r,const std::atomic_bool& cancel) {
+    for (const char* invalid:{"", "0", "-1", "+54", " 54", "54 ", "54x",
+                              "54,54", "16385", "18446744073709551616",
+                              "000000000000000000001", "1"}) {
+        reset(); length_override=invalid;
+        char body[512];
+        std::memset(body,1,sizeof(body));
+        const auto out=bot_post(r,"1:fixture",body,sizeof(body),true,true,cancel);
+        assert(!out.authenticated_complete && !out.size && out.cleanup_ok);
+        assert(out.error==ESP_ERR_INVALID_RESPONSE && writes==1 && cleanups==1);
+        assert(offset==0);
+        for (char c:body) assert(c==0);
+    }
+    reset(); null_length=true;
+    char body[512]{};
+    auto out=bot_post(r,"1:fixture",body,sizeof(body),true,true,cancel);
+    assert(!out.authenticated_complete && !out.size && offset==0);
+    reset();
+    const auto padded="0"+std::to_string(length);
+    length_override=padded.c_str();
+    out=bot_post(r,"1:fixture",body,sizeof(body),true,true,cancel);
+    assert(out.authenticated_complete && out.size==response.size());
+    std::puts("Telegram Content-Length: PASS (13 malformed/mismatched headers, bounded decimal)");
+}
 int main() {
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1; s.attempt=1;
@@ -114,6 +142,7 @@ int main() {
     char body[512]{};
     const std::atomic_bool cancel{false};
     live_stage_faults(r,cancel);
+    content_length_faults(r,cancel);
     reset();
     assert(!bot_post(r,"1:fixture",body,sizeof(body),false,true,cancel).authenticated_complete);
     assert(!bot_post(r,"1:bad/path",body,sizeof(body),true,true,cancel).authenticated_complete);

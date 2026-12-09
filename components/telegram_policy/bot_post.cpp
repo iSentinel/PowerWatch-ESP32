@@ -31,8 +31,24 @@ struct Deadline {
         return true;
     }
 };
+// Accept one bounded decimal Content-Length, independent of SDK parsing.
+bool content_length(const char* value,std::size_t& length) {
+    if (!value) return false;
+    const auto size=strnlen(value,21);
+    if (!size || size>20) return false;
+    length=0;
+    for (std::size_t i=0;i<size;++i) {
+        const auto c=value[i];
+        if (c<'0' || c>'9') return false;
+        const auto digit=static_cast<std::size_t>(c-'0');
+        if (length>(bot_body_limit-digit)/10) return false;
+        length=length*10+digit;
+    }
+    return length>0;
+}
 struct Framing {
     bool transfer_seen=false, chunked=false, length_seen=false, invalid=false;
+    std::size_t declared_length=0;
 };
 esp_err_t capture_header(esp_http_client_event_t* e) {
     auto& f=*static_cast<Framing*>(e->user_data);
@@ -43,7 +59,8 @@ esp_err_t capture_header(esp_http_client_event_t* e) {
         f.chunked=e->header_value && strcasecmp(e->header_value,"chunked")==0;
         if (!f.chunked) f.invalid=true;
     } else if (strcasecmp(e->header_key,"Content-Length")==0) {
-        if (f.length_seen || !e->header_value) f.invalid=true;
+        if (f.length_seen || !content_length(e->header_value,f.declared_length))
+            f.invalid=true;
         f.length_seen=true;
     }
     if (f.transfer_seen && f.length_seen) f.invalid=true;
@@ -91,7 +108,8 @@ esp_err_t transfer(esp_http_client_handle_t client,const BotRequest& r,
         return read_chunked(client,body,cap,out,deadline,framing);
     }
     if (framing.transfer_seen || !framing.length_seen ||
-        length<=0 || length>static_cast<std::int64_t>(cap))
+        length<=0 || length>static_cast<std::int64_t>(cap) ||
+        framing.declared_length!=static_cast<std::size_t>(length))
         return ESP_ERR_INVALID_RESPONSE;
     const auto total=static_cast<std::size_t>(length);
     while (out.size<total) {
