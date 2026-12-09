@@ -3,7 +3,45 @@
 #include <cstdio>
 
 using namespace powerwatch;
+void measured_text_guards() {
+    using A=DeliveryAction;
+    using I=MessageIntent;
+    DeliveryState state{};
+    state.initialized=true; state.bot_id=1; state.chat_id=-123; state.boot_id=1;
+    MessageContext c{};
+    c.admitted=true; c.observation_fresh=true; c.publish_nonpresent=true;
+    c.current=MainsState::absent; c.event_sequence=1;
+    c.event={SupplyChange::baseline,MainsState::unknown,MainsState::absent,100,false};
+    auto plan=plan_delivery(state,c,1,-123);
+    assert(plan.action==A::persist_then_send && plan.next.pending==I::create);
+    auto pending=plan.next;
+    assert(plan_delivery(pending,c,1,-123).action==A::reconcile);
+    assert(settle_delivery(pending,1,DeliveryOutcome::accepted,-123,10));
+    state=pending;
+    c.current=MainsState::partial; c.event_sequence=2;
+    c.event={SupplyChange::transition,MainsState::absent,MainsState::partial,200,false};
+    plan=plan_delivery(state,c,1,-123);
+    assert(plan.action==A::persist_then_send && plan.next.pending==I::edit);
+    assert(plan.next.message_id==10 && plan.next.pending_sequence==2);
+    assert(!settle_delivery(plan.next,2,DeliveryOutcome::accepted,-123,11));
+    auto media=state; media.kind=DeliveryKind::photo;
+    assert(plan_delivery(media,c,1,-123).action==A::reconcile);
+    auto missing=state; missing.message_id=0;
+    assert(plan_delivery(missing,c,1,-123).action==A::reconcile);
+    c.event.continuity_lost=true;
+    assert(plan_delivery(state,c,1,-123).action==A::reconcile);
+    c.event.continuity_lost=false; c.event_sequence=3;
+    assert(plan_delivery(state,c,1,-123).action==A::reconcile);
+    c.event_sequence=2; c.observation_fresh=false;
+    assert(plan_delivery(state,c,1,-123).action==A::none);
+    c.observation_fresh=true; c.current=MainsState::unknown;
+    assert(plan_delivery(state,c,1,-123).action==A::none);
+    c.current=MainsState::partial; c.publish_nonpresent=false;
+    assert(plan_delivery(media,c,1,-123).action==A::persist_ack);
+}
+
 int main() {
+    measured_text_guards();
     using A=DeliveryAction;
     DeliveryState state{};
     MessageContext c{};
@@ -54,5 +92,5 @@ int main() {
     c.observation_fresh=true;
     state.attempt=std::numeric_limits<std::uint64_t>::max();
     assert(plan_delivery(state,c,1,-123).action==A::reconcile);
-    std::puts("Telegram delivery transaction: PASS (25 assertions)");
+    std::puts("Telegram delivery transaction: PASS (legacy and measured text guards)");
 }
