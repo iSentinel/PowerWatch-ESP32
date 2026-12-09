@@ -3,6 +3,7 @@
 #include "telegram_worker.hpp"
 #include "outbound_lease.hpp"
 #include "shelly_worker.hpp"
+#include "ping_worker.hpp"
 #include "freertos/task.h"
 #include <memory>
 #include "esp_http_client.h"
@@ -24,6 +25,9 @@ constexpr std::string_view limited=R"({"ok":false,"error_code":429,"description"
 struct Reply { std::string_view method,body; int status=200; bool complete=true; };
 std::array<Reply,6> script{};
 unsigned count=0,calls=0,writes=0,commits=0;
+bool worker_notice_mode=false, worker_meter_missing=false;
+unsigned pair_reads=0;
+constexpr IPv4 reference{192,168,1,1};
 std::size_t offset=0;
 std::int64_t clock_us=0;
 bool gate=true,fail_commit=false,fail_cleanup=false;
@@ -113,7 +117,10 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
         assert(state().pending==MessageIntent::none);
     } else if(method=="editMessageText") {
         assert(state().pending==MessageIntent::edit && state().message_id==10);
-        if(calls==4) {
+        if(worker_notice_mode) {
+            assert(calls==3 && commits==3 && body.find("Лічильник недоступний")!=body.npos);
+            assert(body.find("0.0 В")==body.npos);
+        } else if(calls==4) {
             assert(commits==5 && body.find("Світла немає")!=body.npos);
             assert(body.find("L1: 0.0")!=body.npos);
         } else {
@@ -275,6 +282,14 @@ void worker_run_tick(unsigned tick) {
     } else if (tick==9) {
         assert(!worker_cleanup_fault && calls==3 && commits==2);
         assert(state().message_id==10 && state().pending==MessageIntent::none);
+        if (worker_notice_mode) {
+            worker_meter_missing=true;
+            clock_us+=60000000;
+        } else request_telegram_stop();
+    } else if (tick==10 && worker_notice_mode) {
+        assert(calls==4 && commits==4 && state().message_id==10);
+        assert(state().acknowledged==1 && state().pending==MessageIntent::none);
+        assert(pair_reads>0);
         request_telegram_stop();
     } else {
         assert(false);
@@ -284,6 +299,8 @@ void worker_run_tick(unsigned tick) {
 void worker_fixture(std::string_view mode) {
     reset();
     setup_script();
+    worker_notice_mode=mode=="--worker-notice";
+    if(worker_notice_mode) { script[3]={"editMessageText",accepted}; count=4; }
     assert(telegram_worker_phase()==TelegramPhase::disabled);
     assert(start_telegram_worker(ip,1,false,qualified_gate)==ESP_ERR_INVALID_STATE);
     assert(start_telegram_worker(ip,0,true,qualified_gate)==ESP_ERR_INVALID_ARG);
@@ -293,7 +310,16 @@ void worker_fixture(std::string_view mode) {
     worker_create=mode!="--worker-start-failure";
     worker_cleanup_fault=mode=="--worker-cleanup-fault";
     profile_available=mode!="--worker-profile-fault";
-    const auto result=start_telegram_worker(ip,1,true,qualified_gate);
+    HybridProfile diagnostic{};
+    diagnostic.enabled=true; diagnostic.meter=ip; diagnostic.reference=reference;
+    constexpr std::string_view uuid="01234567-89ab-cdef-0123-456789abcdef";
+    for (std::size_t i=0;i<uuid.size();++i) diagnostic.uuid[i]=uuid[i];
+    auto wrong=diagnostic; wrong.meter={192,168,1,20};
+    assert(start_telegram_worker(ip,1,true,qualified_gate,&wrong)==ESP_ERR_INVALID_ARG);
+    assert(!worker_starts);
+    const auto result=start_telegram_worker(ip,1,true,qualified_gate,
+                                            worker_notice_mode?&diagnostic:nullptr);
+    diagnostic={}; // The worker must own a copy.
     assert(worker_starts==1);
     assert(start_telegram_worker(ip,1,true,qualified_gate)==ESP_ERR_INVALID_STATE);
     if (!worker_create) {
@@ -311,7 +337,9 @@ void worker_fixture(std::string_view mode) {
             assert(state().pending==MessageIntent::create && outbound_https.locked());
             assert(telegram_worker_phase()==TelegramPhase::locked);
         } else {
-            assert(worker_ticks==9 && calls==3 && commits==2);
+            assert(worker_ticks==(worker_notice_mode?10U:9U) &&
+                   calls==(worker_notice_mode?4U:3U) && commits==(worker_notice_mode?4U:2U));
+            if (!worker_notice_mode) assert(pair_reads==0);
             assert(telegram_worker_phase()==TelegramPhase::stopped);
             assert(!outbound_https.locked());
         }
@@ -331,7 +359,7 @@ int xTaskCreate(void (*fn)(void*),const char* name,unsigned stack,void* arg,
     return pdPASS;
 }
 void vTaskDelay(unsigned ticks) {
-    assert(ticks==250 && ++worker_ticks<=9);
+    assert(ticks==250 && ++worker_ticks<=10);
     if (worker_ticks<=4) worker_wait(worker_ticks);
     else worker_run_tick(worker_ticks);
     clock_us+=250000;
@@ -342,19 +370,27 @@ void vTaskDelete(TaskHandle_t handle) {
 }
 namespace powerwatch {
 bool station_ready() { return worker_network; }
-bool station_local_target(const IPv4& target) { return worker_network && target==ip; }
+bool station_local_target(const IPv4& target) {
+    return worker_network && (target==ip || (worker_notice_mode && target==reference));
+}
 bool clock_plausible() { return worker_clock; }
 BoundMeasurement bound_shelly_snapshot() {
-    auto value=sample();
+    auto value=worker_meter_missing?BoundMeasurement{ip,{}}:sample();
     if (!worker_bound) value.target={};
     return value;
+}
+PairedPingSnapshot paired_ping_snapshot() {
+    ++pair_reads;
+    return {ip,reference,PingState::unreachable,PingState::reachable,
+            static_cast<std::uint64_t>(clock_us/1000),false};
 }
 }
 int main(int argc,char** argv) {
     if (argc==2) {
         const std::string_view mode=argv[1];
         assert(mode=="--worker-normal" || mode=="--worker-start-failure" ||
-               mode=="--worker-cleanup-fault" || mode=="--worker-profile-fault");
+               mode=="--worker-cleanup-fault" || mode=="--worker-profile-fault" ||
+               mode=="--worker-notice");
         worker_fixture(mode);
         return 0;
     }

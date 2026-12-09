@@ -16,6 +16,7 @@ def test_telegram_runtime(source, obj, tmp):
         "-Itests/mock_shelly_worker", "-Itests/mock_transport_worker",
         "-Itests/mock_sdk", "-I" + str(source),
         "-Icomponents/integration_runtime/include",
+        "-Icomponents/integration_policy/include", "-Icomponents/icmp_probe/include",
         "-Icomponents/power_core/include", "-Icomponents/network_policy/include",
         "-Icomponents/shelly_rpc/include", "-Icomponents/telegram_policy/include",
         "components/power_core/power_state.cpp",
@@ -28,7 +29,8 @@ def test_telegram_runtime(source, obj, tmp):
     ], cwd=ROOT, check=True)
     subprocess.run([str(exe)], check=True, timeout=10)
     for mode in ("--worker-normal", "--worker-start-failure",
-                 "--worker-cleanup-fault", "--worker-profile-fault"):
+                 "--worker-cleanup-fault", "--worker-profile-fault",
+                 "--worker-notice"):
         subprocess.run([str(exe), mode], check=True, timeout=10)
 
 
