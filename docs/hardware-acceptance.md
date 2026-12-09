@@ -552,3 +552,10 @@ use synthetic identity/approval evidence; neither the owner nor the latch
 is installed in app_main. The caller must retain exactly one latch for
 the boot, independently verify evidence and prevent concurrent access.
 This does not prevent recreation of a latch or replay after reboot.
+
+Every exclusive-owner time callback now revalidates the full evidence
+snapshot, including commit, boot, approval and isolation. A transient
+mismatch cannot disappear on the next successful read. Raw monotonic
+values are retained for cleanup telemetry, but time authorization is
+removed when the admission is denied. The test injects a one-read
+fault and verifies denial before the setup resource observation.

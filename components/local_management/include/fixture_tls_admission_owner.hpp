@@ -64,19 +64,26 @@ public:
         return session_?&session_->resources():nullptr;
     }
 private:
-    static bool gate(void* p) {
-        auto& self=*static_cast<FixtureTlsAdmissionOwner*>(p);
-        if (self.closed_ || !self.check_) return false;
-        const auto evidence=self.check_(self.context_);
-        if (evidence.running_commit!=self.expected_.commit) {
-            self.admission_.close();
+    bool validate(const FixtureOwnerCheck& evidence) {
+        if (closed_ || evidence.running_commit!=expected_.commit) {
+            admission_.close();
             return false;
         }
-        return self.admission_.live(evidence.admission);
+        return admission_.live(evidence.admission);
+    }
+    static bool gate(void* p) {
+        auto& self=*static_cast<FixtureTlsAdmissionOwner*>(p);
+        return !self.closed_ && self.check_ &&
+            self.validate(self.check_(self.context_));
     }
     static TimeCheck now(void* p) {
         auto& self=*static_cast<FixtureTlsAdmissionOwner*>(p);
-        return self.check_(self.context_).admission.time;
+        if (!self.check_) return {};
+        auto evidence=self.check_(self.context_);
+        // Preserve the raw time observation for cleanup telemetry, but
+        // never authorize time from a revoked or mismatched snapshot.
+        if (!self.validate(evidence)) evidence.admission.time.authorized=false;
+        return evidence.admission.time;
     }
     FixtureHandshakeState deny() {
         close();
