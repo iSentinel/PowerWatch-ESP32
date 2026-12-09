@@ -381,3 +381,15 @@ bundle does not trust the disposable host certificate. Do not disable
 certificate or hostname verification or add a fixture CA to production.
 No LAN listener, firmware trust change or external caller is enabled
 by this host test. Device parser and timing qualification remain NOT RUN.
+
+### Private TLS fixture certificate admission (offline only)
+Use a distinct short-lived private fixture CA with CA:TRUE,pathlen:0 and
+certificate-sign/CRL-sign usage. The leaf must have CA:FALSE, digital
+signature, serverAuth and exactly DNS:powerwatch.invalid as its SAN.
+Use independent reviewed DER SHA256 values for both public certificates:
+    python3 tools/verify_tls_fixture_identity.py ca.pem leaf.pem --expected-ca-sha256 <sha> --expected-leaf-sha256 <sha>
+The verifier uses OpenSSL 3 strict direct-chain and hostname verification,
+host time, and no system trust sources. Do not supply private keys. It is
+an offline prerequisite, not a device admission token or trust-store update.
+The firmware still uses the existing public bundle; an explicitly
+isolated QA-only trust path, device time and network admission are open.

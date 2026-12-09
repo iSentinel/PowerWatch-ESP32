@@ -70,6 +70,7 @@
 - [ ] ICMP hardware QA, configuration and ping-to-Telegram.
 - [x] Fresh STA readiness publication and host freshness policy; target CI PASS (f942e08).
 - [x] Isolated host TLS 1.2 header/body stall fixture with explicit arrival/release events, bounded waits, client timeout and independent subsequent request. Host qualification only; no ESP32 deadline or cancellation guarantee.
+- [x] Offline private TLS fixture identity gate: exact independent DER SHA256 for CA and leaf, single bounded PEM, explicit CA/server role and sole powerwatch.invalid SAN, strict direct-chain host-time verification without system trust. Host fixtures only; no device trust configuration or network admission.
 - [ ] Periodic configuration source and real runtime activation; ESP32 TLS fixture qualification and Custom URL hardware QA.
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
