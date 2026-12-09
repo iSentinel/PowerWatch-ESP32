@@ -364,3 +364,20 @@ The tool supplies no default byte thresholds; choose and record them
 before the run, based on the exact firmware and workload. Keep duration,
 sample coverage and maximum-gap gates enabled separately. Periodic heap
 samples and stack watermarks are not a guarantee of peak allocation safety.
+
+### Isolated TLS wire fixture readiness
+Run python3 tests/tls_fixture_test.py on the host. The fixture listens
+only on loopback with a disposable certificate, forces TLS 1.2 and
+provides exact raw vectors for valid length/chunked framing, duplicate
+length, mixed length/transfer encoding, short/long body, missing or
+malformed length and unfinished chunking. Host tests verify the bytes,
+not the ESP-IDF parser. The fixture suppresses request-path logging and
+does not reflect synthetic query values in these responses.
+
+A separate hardware fixture needs an explicitly admitted isolated
+network endpoint, exact DNS identity, a reviewed certificate trust
+path and independently qualified device time. The current ESP-IDF
+bundle does not trust the disposable host certificate. Do not disable
+certificate or hostname verification or add a fixture CA to production.
+No LAN listener, firmware trust change or external caller is enabled
+by this host test. Device parser and timing qualification remain NOT RUN.

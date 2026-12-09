@@ -59,6 +59,7 @@
 - [x] Host dispatch controller with heartbeat throttle, opt-in, cancellation and cleanup ownership.
 - [x] Dispatch-to-HTTPS bridge and Healthchecks response integration tested with mocked SDK.
 - [x] Disposable loopback TLS fixture with real host certificate verification (7 tests).
+- [x] Extend isolated loopback TLS 1.2 fixture with nine exact wire vectors, host chunked/truncation checks and non-reflected synthetic query. Host QA only; malformed wire emission does not qualify ESP-IDF parser behavior. Hardware fixture trust/admission and timing remain open.
 - [x] Single-owner transport mailbox host QA; FreeRTOS worker target CI and independent artifact verified (9499721).
 - [x] Runtime supervisor with worker bridge and host regression tests; target CI PASS (f9972a1).
 - [x] Ping reachability policy with confirmation, freshness and unknown-state handling (host QA).

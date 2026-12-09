@@ -3,10 +3,27 @@ import http.client
 import http.server
 import pathlib
 import ssl
+import socket
 import subprocess
 import tempfile
 import threading
 import unittest
+
+
+# Raw wire vectors bypass HTTP server normalization. They are deliberately
+# invalid in some cases and must never be served by a production endpoint.
+WIRE = {
+    "/wire/length": b"Content-Length: 2\r\n\r\nOK",
+    "/wire/chunked": b"Transfer-Encoding: chunked\r\n\r\n1\r\nO\r\n1\r\nK\r\n0\r\n\r\n",
+    "/wire/duplicate": b"Content-Length: 2\r\nContent-Length: 2\r\n\r\nOK",
+    "/wire/conflict": b"Content-Length: 2\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nOK\r\n0\r\n\r\n",
+    "/wire/short": b"Content-Length: 3\r\n\r\nOK",
+    "/wire/long": b"Content-Length: 1\r\n\r\nOK",
+    "/wire/unterminated": b"Transfer-Encoding: chunked\r\n\r\n2\r\nOK\r\n",
+    "/wire/missing": b"\r\nOK",
+    "/wire/invalid": b"Content-Length: 2,2\r\n\r\nOK",
+}
+WIRE_PREFIX = b"HTTP/1.1 200 OK\r\nConnection: close\r\n"
 
 
 class Fixture(http.server.BaseHTTPRequestHandler):
@@ -17,6 +34,11 @@ class Fixture(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         """Return deterministic responses without external dependencies."""
+        path = self.path.split("?", 1)[0]
+        if path in WIRE:
+            self.wfile.write(WIRE_PREFIX + WIRE[path])
+            self.close_connection = True
+            return
         responses = {
             "/ok": (200, b"OK", {}),
             "/bad": (200, b"NO", {}),
@@ -24,7 +46,7 @@ class Fixture(http.server.BaseHTTPRequestHandler):
             "/rate": (429, b"retry", {"Retry-After": "120"}),
             "/redirect": (302, b"", {"Location": "https://example.invalid/"}),
         }
-        status, body, headers = responses.get(self.path, (404, b"", {}))
+        status, body, headers = responses.get(path, (404, b"", {}))
         self.send_response(status)
         self.send_header("Content-Length", str(len(body)))
         for key, value in headers.items():
@@ -58,6 +80,7 @@ class TlsFixtureTests(unittest.TestCase):
         cls.addClassCleanup(cls.server.server_close)
         server_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         server_context.minimum_version = ssl.TLSVersion.TLSv1_2
+        server_context.maximum_version = ssl.TLSVersion.TLSv1_2
         server_context.load_cert_chain(cert, key)
         cls.server.socket = server_context.wrap_socket(
             cls.server.socket, server_side=True
@@ -79,6 +102,56 @@ class TlsFixtureTests(unittest.TestCase):
             return response.status, response.read(8194), dict(response.getheaders())
         finally:
             conn.close()
+
+    def raw_fetch(self, path):
+        """Capture exact bounded wire bytes after verified loopback TLS."""
+        with socket.create_connection(("127.0.0.1", self.server.server_port),
+                                      timeout=3) as stream:
+            with self.context.wrap_socket(stream, server_hostname="localhost") as tls:
+                self.assertEqual(tls.version(), "TLSv1.2")
+                tls.sendall(b"GET " + path.encode("ascii") +
+                            b" HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+                data = bytearray()
+                while len(data) < 4096:
+                    part = tls.recv(4096 - len(data))
+                    if not part:
+                        return bytes(data)
+                    data.extend(part)
+        self.fail("Wire response exceeded fixture bound")
+
+    def test_exact_wire_vectors(self):
+        # Independent expected bytes for the significant malformed cases.
+        expected = {
+            "/wire/duplicate": b"Content-Length: 2\r\nContent-Length: 2\r\n\r\nOK",
+            "/wire/conflict": b"Content-Length: 2\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nOK\r\n0\r\n\r\n",
+            "/wire/short": b"Content-Length: 3\r\n\r\nOK",
+            "/wire/long": b"Content-Length: 1\r\n\r\nOK",
+            "/wire/unterminated": b"Transfer-Encoding: chunked\r\n\r\n2\r\nOK\r\n",
+            "/wire/missing": b"\r\nOK",
+            "/wire/invalid": b"Content-Length: 2,2\r\n\r\nOK",
+            "/wire/length": b"Content-Length: 2\r\n\r\nOK",
+            "/wire/chunked": b"Transfer-Encoding: chunked\r\n\r\n1\r\nO\r\n1\r\nK\r\n0\r\n\r\n",
+        }
+        self.assertEqual(set(expected), set(WIRE))
+        for path, response in expected.items():
+            with self.subTest(path=path):
+                self.assertEqual(self.raw_fetch(path),
+                                 b"HTTP/1.1 200 OK\r\nConnection: close\r\n" + response)
+
+    def test_host_chunked_decode_and_truncation(self):
+        self.assertEqual(self.fetch("/wire/chunked")[:2], (200, b"OK"))
+        # Bounded read(n) can return a short body without IncompleteRead.
+        status, body, headers = self.fetch("/wire/short")
+        self.assertEqual((status, body, headers["Content-Length"]), (200, b"OK", "3"))
+        self.assertLess(len(body), int(headers["Content-Length"]))
+        with self.assertRaises(http.client.IncompleteRead):
+            self.fetch("/wire/unterminated")
+
+    def test_synthetic_query_not_reflected(self):
+        value = "PWQA-synthetic-query-canary"
+        response = self.raw_fetch("/wire/length?" + value)
+        self.assertNotIn(value.encode(), response)
+        self.assertTrue(response.endswith(b"\r\n\r\nOK"))
 
     def test_success(self):
         self.assertEqual(self.fetch("/ok")[:2], (200, b"OK"))
