@@ -736,3 +736,14 @@ about cleanup after reset, hang or power loss. The process-local guard permanent
 the first SDK enable call; no later adapter instance can reactivate
 it even after uncertain cleanup. Other SDK users are not controlled.
 The caller must enforce independently qualified whole-boot isolation. No startup wiring.
+
+FixtureBootIdentity composes the factory ID, exclusive entropy source
+and persistent transaction. It checks the independently reviewed record
+and trust observation before sampling, releases no boot ID on entropy
+failure or uncertain cleanup, and re-reads the factory ID at every
+transaction evidence boundary. A mismatch after a write is uncertain.
+The caller supplies the exclusive entropy observer and durable storage
+backend. This does not provision trust, authenticate physical identity,
+prove entropy or durability, or authorize a TLS session. Tests use
+SDK mocks and a fake store in separate host processes. No app_main
+caller is installed and no physical device is modified.

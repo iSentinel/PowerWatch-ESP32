@@ -918,6 +918,21 @@ def main():
                     subprocess.run([str(fixture_source), "fault", str(at), str(fault)],
                                    check=True, timeout=10)
             print("TLS entropy source lifecycle: PASS (39 evidence faults, boot latch, cleanup)")
+            fixture_boot_identity = pathlib.Path(directory) / "fixture_boot_identity_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_identity", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/local_management/include",
+                *[f"components/local_management/{name}.cpp" for name in
+                  ("fixture_board_identity", "fixture_boot_entropy", "fixture_entropy_source",
+                   "fixture_boot_codec", "fixture_boot_store", "fixture_boot_identity")],
+                "tests/fixture_boot_identity_test.cpp", "-l:libcrypto.so.3", "-pthread",
+                "-o", str(fixture_boot_identity),
+            ], cwd=ROOT, check=True)
+            for mode in ("valid", "board", "trust", "rng", "cleanup", "after-entropy",
+                         "write", "readback", "after-write"):
+                subprocess.run([str(fixture_boot_identity), mode], check=True, timeout=10)
+            print("TLS boot identity orchestration: PASS (9 isolated scenarios)")
             fixture_codec = pathlib.Path(directory) / "fixture_boot_codec_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
