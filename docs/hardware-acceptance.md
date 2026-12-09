@@ -559,3 +559,11 @@ mismatch cannot disappear on the next successful read. Raw monotonic
 values are retained for cleanup telemetry, but time authorization is
 removed when the admission is denied. The test injects a one-read
 fault and verifies denial before the setup resource observation.
+
+The C++ parse_fixture_tls_plan function consumes exact canonical bytes
+(up to 4096) and a separately reviewed binary SHA256, rejecting any
+alternate grammar, unknown field, overflow or invalid identity. It
+clears the output on failure and converts all approved fields into
+FixtureApproval on success. Synthetic differential tests compare every
+field with the Python verifier. The function is not an authentication
+mechanism and is not invoked by the dedicated QA startup.

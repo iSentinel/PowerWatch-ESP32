@@ -244,6 +244,14 @@ def build_and_test(source, work):
     run([exe, certs], timeout=30)
     loopback_probe(source, build, work, certs)
     disarmed_profile_probe(source, build, work)
+    plan = work / "plan-binding"
+    run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+         "-UNDEBUG", f"-I{source / 'include'}", "-Icomponents/network_policy/include",
+         "-Icomponents/local_management/include",
+         "components/local_management/fixture_tls_plan.cpp",
+         "tests/fixture_tls_plan_native.cpp", build / "library/libmbedcrypto.a",
+         "-pthread", "-o", plan])
+    run(["python3", "tests/tls_plan_binding_test.py", plan], timeout=30)
     signature_probe(source, build, work)
     ntp_cmac_probe(source, build, work)
 

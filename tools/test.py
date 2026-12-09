@@ -880,6 +880,16 @@ def main():
                 "tests/fixture_tls_admission_test.cpp", "-o", str(fixture_admission),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_admission)], check=True)
+            fixture_plan = pathlib.Path(directory) / "fixture_tls_plan_native"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_sdk", "-Icomponents/network_policy/include",
+                "-Icomponents/local_management/include",
+                "components/local_management/fixture_tls_plan.cpp",
+                "tests/fixture_tls_plan_native.cpp", "-l:libcrypto.so.3", "-o", str(fixture_plan),
+            ], cwd=ROOT, check=True)
+            subprocess.run(["python3", "tests/tls_plan_binding_test.py", str(fixture_plan)],
+                           cwd=ROOT, check=True, timeout=30)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"
