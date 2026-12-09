@@ -1,5 +1,6 @@
 #pragma once
 #include "fixture_tls_handshake.hpp"
+#include "fixture_tls_bio.hpp"
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/entropy.h"
 #include "mbedtls/x509_crt.h"
@@ -33,6 +34,7 @@ private:
     mbedtls_x509_crt trust_;
     mbedtls_ssl_config config_;
     mbedtls_ssl_context ssl_;
+    FixtureTlsBio bio_;
     FixtureTlsPin pin_;
     FixtureTlsHandshake handshake_;
     bool attempted_=false,ready_=false,closed_=false;

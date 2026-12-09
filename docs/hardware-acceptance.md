@@ -433,3 +433,11 @@ nonblocking BIO and independently qualified time. The owner exposes no
 application I/O or SSL pointer and releases its resources on denial or
 successful handshake; no network close-notify is attempted. Setup and
 cleanup duration still require measurement. Pinned native mbedTLS Make build and 16 real memory handshake cases PASS; exact target CI pending.
+
+FixtureTlsBio wraps the supplied callbacks with live/time checks before
+and after each delegated operation, a 1024-byte per-call transfer cap
+and terminal closure on revocation, EOF or invalid callback result.
+It preserves WANT_READ/WANT_WRITE. It cannot interrupt a blocked
+underlying callback or undo bytes already transferred. The caller
+must still own the nonblocking transport and close it independently.
+No device socket or application I/O is enabled.

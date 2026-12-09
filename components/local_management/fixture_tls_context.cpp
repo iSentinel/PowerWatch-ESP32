@@ -6,6 +6,7 @@ FixtureTlsContext::FixtureTlsContext(const Digest& root,const Digest& leaf,
     QualifiedTime& clock,FixtureTlsHandshake::Gate gate,
     FixtureTlsHandshake::Now now,void* context)
     :root_(root),clock_(clock),gate_(gate),now_(now),context_(context),
+     bio_([](void* p){return static_cast<FixtureTlsContext*>(p)->live();},this),
      pin_(root,leaf),handshake_(ssl_,pin_,clock,gate,now,context) {
     mbedtls_entropy_init(&entropy_);
     mbedtls_ctr_drbg_init(&random_);
@@ -18,6 +19,7 @@ void FixtureTlsContext::close() {
     if (closed_) return;
     closed_=true;
     ready_=false;
+    bio_.close();
     mbedtls_ssl_free(&ssl_);
     mbedtls_ssl_config_free(&config_);
     mbedtls_x509_crt_free(&trust_);
@@ -53,11 +55,11 @@ bool FixtureTlsContext::setup(const unsigned char* der,std::size_t size,void* bi
                               mbedtls_ssl_send_t* send,mbedtls_ssl_recv_t* receive) {
     if (attempted_ || closed_) return false;
     attempted_=true;
-    if (!bio || !send || !receive || !configure(der,size)) {
+    if (!bio_.bind(bio,send,receive) || !configure(der,size)) {
         close();
         return false;
     }
-    mbedtls_ssl_set_bio(&ssl_,bio,send,receive,nullptr);
+    mbedtls_ssl_set_bio(&ssl_,&bio_,FixtureTlsBio::send,FixtureTlsBio::receive,nullptr);
     ready_=true;
     return true;
 }

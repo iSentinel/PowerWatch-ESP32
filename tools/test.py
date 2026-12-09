@@ -848,6 +848,14 @@ def main():
                 "-o", str(fixture_handshake),
             ], cwd=ROOT, check=True)
             subprocess.run([str(fixture_handshake)], check=True)
+            fixture_bio = pathlib.Path(directory) / "fixture_tls_bio_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+                "-Itests/mock_sdk", "-Icomponents/local_management/include",
+                "components/local_management/fixture_tls_bio.cpp",
+                "tests/fixture_tls_bio_test.cpp", "-o", str(fixture_bio),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(fixture_bio)], check=True)
             subprocess.run(["python3","tests/mtls_memory_test.py"],
                             cwd=ROOT, check=True, timeout=60)
             schedule_display = pathlib.Path(directory) / "schedule_display_test"

@@ -155,6 +155,7 @@ def build_and_test(source, work):
          "components/local_management/fixture_tls_pin.cpp",
          "components/local_management/fixture_tls_handshake.cpp",
          "components/local_management/fixture_tls_context.cpp",
+         "components/local_management/fixture_tls_bio.cpp",
          "tests/mbedtls_native_fixture.cpp",
          *[build / "library" / f"lib{name}.a"
            for name in ("mbedtls", "mbedx509", "mbedcrypto")],
