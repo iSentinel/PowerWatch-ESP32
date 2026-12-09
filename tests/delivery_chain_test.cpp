@@ -72,14 +72,35 @@ void normal() {
                       60002,true)==ChainResult::idle); // Existing cooldown.
     assert(driver.calls==2 && store.state().acknowledged==1);
     driver.now=120001;
-    assert(chain.step(driver,sample(120001,2,MainsState::absent,MainsState::present),
-                      120001,true)==ChainResult::delivered);
+    auto absent=sample(120001,2,MainsState::absent,MainsState::present);
+    absent.snapshot.last_event.event.observed_ms=60002;
+    assert(chain.step(driver,absent,120001,true)==ChainResult::delivered);
     assert(driver.calls==3 && store.state().acknowledged==2 && store.state().message_id==10);
     driver.now=180001;
     driver.body=R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123}}})";
     assert(chain.step(driver,sample(180001,3,MainsState::present,MainsState::absent),
                       180001,true)==ChainResult::delivered);
     assert(driver.calls==4 && store.state().message_id==11);
+}
+void short_outage() {
+    Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
+    assert(chain.configure(ip,1,-123,1,true,0));
+    assert(chain.step(driver,sample(0),0,true)==ChainResult::delivered);
+    auto absent=sample(15000,2,MainsState::absent,MainsState::present);
+    assert(chain.step(driver,absent,15000,true)==ChainResult::idle);
+    assert(driver.calls==1 && store.state().acknowledged==1);
+    auto restored=sample(30000,3,MainsState::present,MainsState::absent);
+    assert(chain.step(driver,restored,30000,true)==ChainResult::idle);
+    assert(driver.calls==1 && store.state().acknowledged==2);
+    assert(store.state().message_id==10 && store.state().pending==MessageIntent::none);
+    restored.snapshot.observation.observed_ms=60000;
+    restored.snapshot.published_ms=60000;
+    driver.now=60000;
+    driver.body=R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123}}})";
+    assert(chain.step(driver,restored,60000,true)==ChainResult::delivered);
+    assert(driver.calls==2 && store.state().message_id==11);
+    assert(store.state().acknowledged==3 && store.state().pending==MessageIntent::none);
+    assert(chain.step(driver,restored,60000,true)==ChainResult::idle);
 }
 void faults() {
     for (unsigned fault=0;fault<3;++fault) {
@@ -131,6 +152,6 @@ int main() {
         assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
         assert(!store.writes && !driver.calls);
     }
-    normal(); faults(); rate_limit();
+    normal(); short_outage(); faults(); rate_limit();
     std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, rotation, failure, 429)");
 }
