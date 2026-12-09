@@ -37,6 +37,7 @@
 - [x] Host-only HTTPS endpoint/status/response-budget policy.
 - [x] ESP HTTPS GET adapter target compile (54f64b6); not yet live.
 - [x] Actual HTTPS adapter source tested with mocked SDK (no network).
+- [x] HTTPS GET mock deadline/callback hardening: reject negative/regressing monotonic observations, exact 10 s boundary, cancellation or revoked live gate through cleanup, malformed/late/duplicate callback data; suppress unqualified exact token and retry metadata. SDK host regression pending exact target CI. No claim of a hard bound on blocking SDK calls.
 - [ ] Transport runtime TLS, real deadline, cancellation, SDK log redaction and memory qualification.
 - [x] Clock plausibility policy (host QA); explicit SNTP adapter and linked offline boot admission smoke target compile and artifact verified (672d4d0).
 - [x] Live HTTPS qualification, time expiry tests and corrected Host QA (target CI PASS, 6ba9ea2).
@@ -154,7 +155,7 @@
 - [x] Separate Local Hybrid cardless target CI: exact 9bd36a5, run 48353472603, 6/6 PASS. Effective local opt-in, both history modes and SD disabled, positive/negative linked ELF checks and unsigned layout verification passed. Cardless profile binary not retained or independently downloaded; standard Foundation artifact independently verified. No live external services or physical qualification.
 - [x] Offline resource reviewer explicit forbidden-worker evidence gate: observed valid/unavailable/malformed records fail, incompatible required/forbidden selection rejected. Diagnostic log silence is not proof of absence; physical acceptance remains open.
 - [x] Retained Cardless Local QA artifact: exact af5492c CI 48355186743 6/6 PASS; artifacts 16310736068 (Foundation) and 16310331367 (Cardless Local) independently downloaded, all 14 manifest entries and layout verified, byte-exact manifests reconstructed from corresponding trusted CI job logs, both cross-profile substitutions rejected. See docs/evidence/cardless-artifact-qa-20261209.md. No physical or authenticated transport acceptance.
-- [x] Independent manifest digest gate for offline QA verifier: optional trusted CI SHA256SUMS hash binds every manifest entry; Foundation and Cardless negative tests reject resealed bundles and malformed expected digests. CI emits manifest digest for both retained profiles. Host fixtures PASS; exact-head target CI pending. Not a signature or flash approval.
+- [x] Independent manifest digest gate for offline QA verifier: optional trusted CI SHA256SUMS hash binds every manifest entry; Foundation and Cardless negative tests reject resealed bundles and malformed expected digests. CI emits manifest digest for both retained profiles. Host fixtures and exact 196194f CI 6/6 PASS (48355843958). Not a signature or flash approval.
 - [ ] Physical core cardless runtime and live notification qualification, including history disabled.
 - [ ] Optional V5 report/media delivery with bounded RAM history; final design and memory acceptance.
 - [ ] Optional persistent history runtime, namespace, quotas, MicroSD power-loss and recovery qualification. Not a prerequisite for cardless release.

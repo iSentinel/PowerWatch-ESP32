@@ -10,7 +10,10 @@
 
 enum class Scenario { good, redirect, oversized, pending, timeout,
                       malformed, rate_limit, init_fail, cleanup_fail,
-                      cancel, incomplete };
+                      cancel, incomplete, negative_start, rollback,
+                      partial_rollback, deadline_boundary, cleanup_timeout,
+                      cleanup_cancel, negative_data, null_data, late_data,
+                      duplicate_finish };
 struct MockClient { esp_http_client_config_t config; };
 static MockClient client{};
 static Scenario scenario{};
@@ -21,7 +24,7 @@ static std::atomic_bool cancel{false};
 static void reset(Scenario value) {
     scenario = value;
     calls = inits = cleans = 0;
-    micros = 0;
+    micros = value==Scenario::negative_start?-1:0;
     cancel.store(false);
 }
 
@@ -55,6 +58,12 @@ esp_err_t esp_http_client_perform(esp_http_client_handle_t c) {
     ++calls;
     if (scenario == Scenario::pending && calls == 1)
         return ESP_ERR_HTTP_EAGAIN;
+    if (scenario == Scenario::partial_rollback) {
+        if (calls==1) { micros=100000; return ESP_ERR_HTTP_EAGAIN; }
+        micros=50000; // Still after request start, but before last observation.
+    }
+    if (scenario == Scenario::rollback) micros=-1;
+    if (scenario == Scenario::deadline_boundary) micros=10000000;
     if (scenario == Scenario::timeout) {
         micros += 10000001;
         return ESP_OK;
@@ -75,7 +84,11 @@ esp_err_t esp_http_client_perform(esp_http_client_handle_t c) {
     }
     if (scenario == Scenario::rate_limit)
         emit(HTTP_EVENT_ON_HEADER, nullptr, 0, "retry-after", "120");
+    if (scenario == Scenario::negative_data) emit(HTTP_EVENT_ON_DATA,"O",-1);
+    if (scenario == Scenario::null_data) emit(HTTP_EVENT_ON_DATA,nullptr,1);
     if (scenario != Scenario::incomplete) emit(HTTP_EVENT_ON_FINISH);
+    if (scenario == Scenario::late_data) emit(HTTP_EVENT_ON_DATA,"",0);
+    if (scenario == Scenario::duplicate_finish) emit(HTTP_EVENT_ON_FINISH);
     return ESP_OK;
 }
 int esp_http_client_get_status_code(esp_http_client_handle_t) {
@@ -86,6 +99,8 @@ int esp_http_client_get_status_code(esp_http_client_handle_t) {
 esp_err_t esp_http_client_cleanup(esp_http_client_handle_t c) {
     assert(c == &client);
     ++cleans;
+    if (scenario == Scenario::cleanup_timeout) micros=10000000;
+    if (scenario == Scenario::cleanup_cancel) cancel.store(true);
     return scenario == Scenario::cleanup_fail ? ESP_FAIL : ESP_OK;
 }
 
@@ -116,6 +131,10 @@ static void gate_tests() {
     reset(Scenario::good); gate_calls=0; gate_budget=2;
     r=https_get("https://example.invalid/fixture",true,true,cancel,live_gate);
     assert(r.error==ESP_ERR_TIMEOUT && r.cleanup_ok && calls==1 && cleans==1);
+    reset(Scenario::good); gate_calls=0; gate_budget=3;
+    r=https_get("https://example.invalid/fixture",true,true,cancel,live_gate);
+    assert(r.error==ESP_ERR_TIMEOUT && r.cleanup_ok && calls==1 && cleans==1);
+    assert(!r.body_exact_ok && !r.retry_after_ms);
     reset(Scenario::good); gate_calls=0; gate_budget=20;
     r=https_get("https://example.invalid/fixture",true,true,cancel,live_gate);
     assert(r.error==ESP_OK && r.cleanup_ok && r.body_exact_ok);
@@ -177,7 +196,28 @@ void qualified_time_dispatch() {
 }
 }
 
+static void deadline_and_callback_tests() {
+    auto r=run(Scenario::negative_start);
+    assert(r.error==ESP_ERR_INVALID_STATE && r.cleanup_ok && !inits && !calls);
+    for (auto fault:{Scenario::rollback,Scenario::partial_rollback,
+                     Scenario::deadline_boundary,Scenario::cleanup_timeout,
+                     Scenario::cleanup_cancel}) {
+        r=run(fault);
+        assert(r.error==ESP_ERR_TIMEOUT && r.cleanup_ok && cleans==1);
+        assert(!r.body_exact_ok && !r.retry_after_ms);
+        assert(calls==(fault==Scenario::partial_rollback?2:1));
+    }
+    for (auto fault:{Scenario::negative_data,Scenario::null_data,
+                     Scenario::late_data,Scenario::duplicate_finish}) {
+        r=run(fault);
+        assert(r.error==ESP_ERR_INVALID_RESPONSE && r.rejected && r.cleanup_ok);
+        assert(!r.body_exact_ok && !r.retry_after_ms && calls==1 && cleans==1);
+    }
+    std::puts("HTTPS deadline and callback faults: PASS (10 cases, cleanup gate)");
+}
+
 int main() {
+    deadline_and_callback_tests();
     gate_tests();
     qualified_time_dispatch();
     using powerwatch::https_get;
@@ -206,7 +246,7 @@ int main() {
     r = run(Scenario::init_fail);
     assert(r.error == ESP_ERR_NO_MEM && r.cleanup_ok && cleans == 0);
     r = run(Scenario::cleanup_fail);
-    assert(!r.cleanup_ok && cleans == 1);
+    assert(!r.cleanup_ok && cleans == 1 && !r.body_exact_ok);
     r = run(Scenario::incomplete);
     assert(r.error == ESP_ERR_INVALID_RESPONSE && !r.body_exact_ok);
     std::puts("HTTPS adapter with mocked SDK: PASS (13 scenario groups)");
