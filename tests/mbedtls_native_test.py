@@ -199,6 +199,22 @@ def loopback_probe(source, build, work, certs):
     print("Native TLS loopback lifecycle: PASS (5 real TCP/TLS cases)", flush=True)
 
 
+def disarmed_profile_probe(source, build, work):
+    """Test the dedicated startup and the permanently denied compile anchor."""
+    exe = work / "disarmed-profile"
+    run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+         "-UNDEBUG", f"-I{source / 'include'}", "-Itests/mock_resources",
+         "-Icomponents/network_policy/include", "-Icomponents/local_management/include",
+         *[f"components/local_management/fixture_tls_{name}.cpp"
+           for name in ("pin", "handshake", "context", "bio", "socket", "loopback")],
+         "main/tls_fixture_qa.cpp", "tests/tls_fixture_profile_native.cpp",
+         *[build / "library" / f"lib{name}.a"
+           for name in ("mbedtls", "mbedx509", "mbedcrypto")],
+         "-Wl,--wrap=socket,--wrap=connect,--wrap=mbedtls_ssl_init",
+         "-pthread", "-o", exe])
+    run([exe], timeout=10)
+
+
 def build_and_test(source, work):
     """Build native libraries and link the production reader extraction code."""
     build = work / "build"
@@ -227,6 +243,7 @@ def build_and_test(source, work):
     fixtures(certs)
     run([exe, certs], timeout=30)
     loopback_probe(source, build, work, certs)
+    disarmed_profile_probe(source, build, work)
     signature_probe(source, build, work)
     ntp_cmac_probe(source, build, work)
 

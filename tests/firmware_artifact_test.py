@@ -78,7 +78,7 @@ class ArtifactTests(unittest.TestCase):
         config = ['CONFIG_IDF_TARGET="esp32s3"',
                   "CONFIG_POWERWATCH_LOCAL_HYBRID=y"]
         for name in ("HISTORY_LIVE", "HISTORY_QA", "SD_PROBE", "SCHEDULE_PREVIEW",
-                     "LOCAL_MANAGEMENT_QA", "HA_QA", "ESPNOW_QA"):
+                     "LOCAL_MANAGEMENT_QA", "HA_QA", "ESPNOW_QA", "TLS_FIXTURE_QA"):
             config.append(f"# CONFIG_POWERWATCH_{name} is not set")
         path = self.root / "sdkconfig"
         path.write_text("\n".join(config) + "\n")
@@ -110,6 +110,8 @@ class ArtifactTests(unittest.TestCase):
                              "CONFIG_POWERWATCH_SD_PROBE=y"),
             original + "CONFIG_POWERWATCH_LOCAL_HYBRID=y\n",
             original + "CONFIG_POWERWATCH_OTHER=y\n",
+            original.replace("# CONFIG_POWERWATCH_TLS_FIXTURE_QA is not set",
+                             "CONFIG_POWERWATCH_TLS_FIXTURE_QA=y"),
             original.replace("CONFIG_POWERWATCH_LOCAL_HYBRID=y\n", ""),
         ):
             with self.subTest(changed=changed):

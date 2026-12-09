@@ -1,5 +1,14 @@
 menu "PowerWatch development options"
 
+config POWERWATCH_TLS_FIXTURE_QA
+    bool "Build isolated disarmed TLS fixture QA profile"
+    default n
+    help
+        Compile-only dedicated QA image with a separate offline startup.
+        No settings, Wi-Fi, services, certificate installation or automatic
+        fixture invocation. Mutually exclusive with other PowerWatch options.
+        Do not flash or distribute as ordinary firmware.
+
 config POWERWATCH_LOCAL_HYBRID
     bool "Enable explicitly provisioned local Hybrid Monitor"
     default n

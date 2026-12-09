@@ -495,3 +495,17 @@ slots in order. The native reviewer explicitly requires source=synthetic
 and does not accept device records. Missing, duplicate or contradictory
 records fail. The native CI runs both this and the aggregate timing
 reviewer; neither proves physical memory or timing acceptance.
+
+### Dedicated TLS fixture QA profile (compile-only)
+CONFIG_POWERWATCH_TLS_FIXTURE_QA selects a separate app_main that logs
+DISARMED and returns. The ordinary startup sources are excluded, not
+merely bypassed at runtime; all other PowerWatch options must be off.
+A retained compile anchor uses empty pins, no authority, no live/time
+callbacks, no certificate and port zero, so it is permanently denied
+even if called. Startup never calls the anchor. CI checks the selected
+profile, required TLS symbols and exclusion of normal startup paths.
+No binary is published for this profile and no physical flash, network,
+NVS or test invocation is authorized. The updated Cardless Local
+verifier requires the additional TLS option explicitly disabled; use
+the exact older verifier revision for older retained artifacts.
+The native test wraps SSL initialization, socket and connect: startup\ncreates no TLS context, and two explicit anchor calls create no socket.\n
