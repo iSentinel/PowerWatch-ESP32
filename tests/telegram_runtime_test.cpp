@@ -289,6 +289,50 @@ void rebaseline_faults(const TelegramProfile& profile) {
         assert(calls==(fault==0?3U:4U));
     }
 }
+// Destroy and reconstruct the actual runtime over the same mocked NVS blob.
+void rebaseline_restart(const TelegramProfile& profile) {
+    for (unsigned fault=0;fault<3;++fault) {
+        reset(); rebaseline_mode=true; setup_script();
+        script[3]=fault==0?Reply{"editMessageText",accepted,200,false}:
+                           Reply{"editMessageText",limited,429};
+        count=4;
+        {
+            TelegramRuntime runtime(true);
+            rebaseline_prepare(runtime,profile);
+            clock_us=60000000;
+            assert(runtime.step(baseline_sample(),live,nullptr,cancel)==
+                   (fault==0?ChainResult::locked:ChainResult::cooldown));
+        }
+        assert(calls==4 && state().message_id==10 && state().acknowledged==2);
+        assert(state().pending==(fault==0?MessageIntent::edit:MessageIntent::none));
+        const auto before=disk;
+        const auto before_writes=writes;
+        // New boot identity is never implicitly rebound. An uncertain pending
+        // edit cannot be reopened even with the original identity.
+        {
+            TelegramRuntime refused(true);
+            assert(!refused.prepare_profile(profile,fault==0?1:2,true,0));
+            assert(calls==4 && writes==before_writes && disk==before);
+        }
+        if (fault==0) continue;
+        clock_us=0; calls=0; setup_script(); count=2;
+        TelegramRuntime recovered(true);
+        assert(recovered.prepare_profile(profile,1,true,0));
+        clock_us=119999000;
+        assert(recovered.step(baseline_sample(),live,nullptr,cancel)==ChainResult::cooldown);
+        assert(!calls && writes==before_writes && disk==before);
+        clock_us=120000000;
+        assert(recovered.step(baseline_sample(),live,nullptr,cancel)==ChainResult::idle);
+        assert(calls==2 && writes==before_writes && disk==before);
+        if (fault==2) {
+            auto replay=gap_sample();
+            replay.snapshot.published_ms=120000;
+            assert(recovered.step(replay,live,nullptr,cancel)==ChainResult::idle);
+        }
+        assert(recovered.step(baseline_sample(),live,nullptr,cancel)==ChainResult::locked);
+        assert(calls==2 && writes==before_writes && disk==before);
+    }
+}
 void startup_faults(const TelegramProfile& profile) {
     for(unsigned fault=0;fault<4;++fault) {
         reset(0,fault==0); setup_script();
@@ -523,7 +567,8 @@ int main(int argc,char** argv) {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
     normal(p); startup_faults(p); delivery_faults(p); cardless_cycle(p);
-    rebaseline_runtime(p); rebaseline_faults(p);
+    rebaseline_runtime(p); rebaseline_faults(p); rebaseline_restart(p);
+    std::puts("Observed-gap runtime restart: PASS (pending, boot scope, persisted cooldown, replay denial)");
     std::puts("Observed-gap SDK delivery: PASS (NVS, repeated 429, terminal faults)");
     std::puts("Cardless current-voltage cycle: PASS (create, edit, outage, restore, dedup)");
     std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, failures)");
