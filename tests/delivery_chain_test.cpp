@@ -135,6 +135,48 @@ void meter_notice() {
     assert(driver.calls==3 && store.state().acknowledged==1);
 }
 
+void observed_gap_cycle() {
+    Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
+    assert(chain.configure(ip,1,-123,1,true,0));
+    assert(chain.step(driver,sample(0),0,true)==ChainResult::delivered);
+    BoundMeasurement gap{ip,{}};
+    gap.snapshot.published_ms=60000;
+    gap.snapshot.last_event={{SupplyChange::unknown,MainsState::present,
+                              MainsState::unknown,10000,true},2};
+    driver.now=60000;
+    driver.expected_text="Лічильник недоступний";
+    assert(chain.step(driver,gap,60000,true,MeterNotice::unreachable)
+           ==ChainResult::delivered);
+    assert(driver.calls==2 && store.state().acknowledged==1);
+    auto baseline=sample(80000,3,MainsState::present,MainsState::unknown);
+    baseline.snapshot.last_event.event.change=SupplyChange::baseline;
+    baseline.snapshot.last_event.event.continuity_lost=true;
+    assert(chain.step(driver,baseline,80000,true)==ChainResult::idle);
+    baseline.snapshot.observation.observed_ms=120000;
+    baseline.snapshot.published_ms=120000;
+    driver.now=120000;
+    driver.expected_text="Є світло";
+    driver.status=429;
+    driver.body=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
+    assert(chain.step(driver,baseline,120000,true)==ChainResult::cooldown);
+    assert(driver.calls==3 && store.state().acknowledged==2 &&
+           store.state().message_id==10 && store.state().pending==MessageIntent::none);
+    baseline.snapshot.observation.observed_ms=239999;
+    baseline.snapshot.published_ms=239999;
+    assert(chain.step(driver,baseline,239999,true)==ChainResult::idle);
+    assert(driver.calls==3);
+    baseline.snapshot.observation.observed_ms=240000;
+    baseline.snapshot.published_ms=240000;
+    driver.now=240000;
+    driver.status=200;
+    driver.body=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
+    assert(chain.step(driver,baseline,240000,true)==ChainResult::delivered);
+    assert(driver.calls==4 && store.state().acknowledged==3 &&
+           store.state().message_id==10 && store.state().pending==MessageIntent::none);
+    assert(chain.step(driver,baseline,240000,true)==ChainResult::idle);
+    assert(driver.calls==4);
+}
+
 void faults() {
     for (unsigned fault=0;fault<3;++fault) {
         Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
@@ -185,6 +227,6 @@ int main() {
         assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
         assert(!store.writes && !driver.calls);
     }
-    normal(); short_outage(); meter_notice(); faults(); rate_limit();
+    normal(); short_outage(); meter_notice(); observed_gap_cycle(); faults(); rate_limit();
     std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, rotation, failure, 429)");
 }
