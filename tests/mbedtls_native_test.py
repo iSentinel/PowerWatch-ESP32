@@ -169,6 +169,7 @@ def loopback_case(exe, certs, mode):
             output, error = process.communicate(timeout=5)
             assert process.returncode == 0, error.decode("utf-8", "replace")
             assert b"Native QA TLS loopback session: PASS" in output
+            print(output.decode("ascii").strip(), flush=True)
         finally:
             if process.poll() is None:
                 process.kill()
@@ -187,9 +188,9 @@ def loopback_probe(source, build, work, certs):
          *[build / "library" / f"lib{name}.a"
            for name in ("mbedtls", "mbedx509", "mbedcrypto")],
          "-pthread", "-o", exe])
-    for mode in ("valid", "alternate", "cancel"):
+    for mode in ("valid", "alternate", "cancel", "deadline", "rollback"):
         loopback_case(exe, certs, mode)
-    print("Native TLS loopback lifecycle: PASS (3 real TCP/TLS cases)", flush=True)
+    print("Native TLS loopback lifecycle: PASS (5 real TCP/TLS cases)", flush=True)
 
 
 def build_and_test(source, work):

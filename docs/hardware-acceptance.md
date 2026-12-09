@@ -457,3 +457,12 @@ scenarios (valid, alternate same-CA leaf and cancellation). Both owners
 close on terminal state. No server application data is expected.
 The socket deadline begins after context setup; SDK setup/cleanup and
 physical deadlines still need qualification. No LAN or device activation.
+
+The composed owner now enforces a shared observed 10 s budget before
+setup through terminal cleanup, in addition to the lower-level limits.
+Its numeric timing report includes setup, TCP connect, handshake
+(including TLS context release), outer cleanup and total milliseconds.
+A monotonic regression invalidates timing evidence; cancellation is
+sticky. An admitted result requires valid in-budget observations through
+cleanup and final authorization. No preemption of a blocked SDK call,
+physical timing or memory qualification is claimed.

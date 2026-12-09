@@ -18,13 +18,15 @@ constexpr TimeAuthority authority{1,1};
 struct Live {
     std::chrono::steady_clock::time_point start=std::chrono::steady_clock::now();
     bool enabled=true;
+    std::uint64_t offset_ms=0;
+    bool rollback=false;
     static bool gate(void* context) { return static_cast<Live*>(context)->enabled; }
     static TimeCheck now(void* context) {
         const auto& self=*static_cast<Live*>(context);
         const auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now()-self.start).count();
-        return {authority,{static_cast<std::int64_t>(std::time(nullptr)),
-                           1000+static_cast<std::uint64_t>(ms)},true};
+        return {authority,{static_cast<std::int64_t>(std::time(nullptr)+self.offset_ms/1000),
+                           self.rollback?0:1000+static_cast<std::uint64_t>(ms)+self.offset_ms},true};
     }
 };
 FixtureTlsPin::Digest digest(const std::string& path) {
@@ -44,7 +46,7 @@ int main(int argc,char** argv) {
     const std::string folder=argv[1], mode=argv[3];
     const auto port=std::stoul(argv[2]);
     assert(port>=1024 && port<=65535);
-    assert(mode=="valid" || mode=="alternate" || mode=="cancel");
+    assert(mode=="valid" || mode=="alternate" || mode=="cancel" || mode=="deadline" || mode=="rollback");
     std::ifstream file(folder+"/fixture-ca.der",std::ios::binary);
     std::vector<unsigned char> der((std::istreambuf_iterator<char>(file)),{});
     assert(!der.empty());
@@ -57,6 +59,8 @@ int main(int argc,char** argv) {
     auto state=owner.start(static_cast<std::uint16_t>(port),der.data(),der.size());
     assert(state==FixtureHandshakeState::pending);
     if(mode=="cancel") live.enabled=false;
+    if(mode=="deadline") live.offset_ms=10000;
+    if(mode=="rollback") live.rollback=true;
     for(unsigned i=0;i<512 && state==FixtureHandshakeState::pending;++i) {
         state=owner.step();
         if(state==FixtureHandshakeState::pending)
@@ -66,5 +70,18 @@ int main(int argc,char** argv) {
     assert(owner.step()==FixtureHandshakeState::denied);
     assert(owner.start(static_cast<std::uint16_t>(port),der.data(),der.size())==FixtureHandshakeState::denied);
     owner.close();
+    const auto timing=owner.timing();
+    assert(timing.finished);
+    assert(timing.valid==(mode!="rollback"));
+    if (timing.valid)
+        assert(timing.total_ms==timing.setup_ms+timing.connect_ms+
+               timing.handshake_ms+timing.cleanup_ms);
+    assert(timing.within_budget==(mode!="deadline" && mode!="rollback"));
+    if (timing.valid) std::printf("TLS timing ms: setup=%llu connect=%llu handshake_and_tls_release=%llu outer_cleanup=%llu total=%llu\n",
+        static_cast<unsigned long long>(timing.setup_ms),
+        static_cast<unsigned long long>(timing.connect_ms),
+        static_cast<unsigned long long>(timing.handshake_ms),
+        static_cast<unsigned long long>(timing.cleanup_ms),
+        static_cast<unsigned long long>(timing.total_ms));
     std::puts("Native QA TLS loopback session: PASS");
 }
