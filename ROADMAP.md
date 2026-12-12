@@ -74,6 +74,7 @@
 - [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 
 ## 0.4.0 — Telegram
+- [x] Offline cadence measurement scope compatibility, explicit meter/threshold/event binding and timestamp ordering; strict C++17/full Host QA PASS, target CI pending.
 - [x] Offline bound measurement to cadence adapter, explicit ordered thresholds, immutable decivolt snapshot, full Host QA PASS; target CI pending.
 - [x] Offline three-phase adaptive cadence advisory and existing 60-second floor, strict C++ and full Host QA PASS. Target CI pending.
 - [ ] Bind cadence to exact acknowledged measurement snapshots and durable retry/event policy before any runtime activation.

@@ -393,3 +393,17 @@ target mismatch, expired and future observations, invalid inputs and
 the existing 60-second delivery floor. This is not an acknowledged
 baseline store or a delivery worker. The previously denied ACK model
 write is not repeated. No device configuration, NVS or transport change.
+
+### Measurement context compatibility
+
+Cadence measurements now retain the source meter and explicit
+threshold tuple alongside the observation time and event sequence.
+The advisory compatibility predicate rejects different meters,
+thresholds, event sequences, invalid snapshots and backward observation
+time. The projection rejects publication timestamps preceding the
+underlying observation. A different scope requires independent policy
+handling, not ordinary periodic coalescing.
+
+This is not receipt validation, durable ACK storage, event delivery,
+or a send admission gate. It does not establish boot identity across
+restarts. The existing delivery floor and transport are unchanged.
