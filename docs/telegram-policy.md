@@ -377,3 +377,19 @@ runtime feature flag, worker or physical firmware is modified.
 A future runtime binding must use exact acknowledged snapshots,
 qualified measurement freshness, event ordering and the durable
 delivery transaction. No 10-second live ESP32 delivery claim.
+
+### Bound measurement projection (offline)
+
+The periodic_measurement.hpp adapter reuses voltage_projection to
+admit only fresh, target-bound, consistent present-supply observations.
+It copies the rounded decivolts, explicit threshold quality, observation
+time and event sequence into a value object. Thresholds are supplied
+explicitly and must be strictly ordered; there is no settings migration.
+Partial, absent, stale, unadmitted or invalid observations are excluded
+from periodic advice and remain the responsibility of event delivery.
+
+Host tests cover immutable copied values, exact threshold boundaries,
+target mismatch, expired and future observations, invalid inputs and
+the existing 60-second delivery floor. This is not an acknowledged
+baseline store or a delivery worker. The previously denied ACK model
+write is not repeated. No device configuration, NVS or transport change.

@@ -162,6 +162,16 @@ def main():
                 "tests/voltage_text_test.cpp", "-o", str(voltage_text),
             ], cwd=ROOT, check=True)
             subprocess.run([str(voltage_text)], check=True)
+            periodic_measurement = pathlib.Path(directory) / "periodic_measurement_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/telegram_policy/include",
+                "components/power_core/power_state.cpp",
+                "tests/periodic_measurement_test.cpp", "-o", str(periodic_measurement),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(periodic_measurement)], check=True)
             delivery_nvs = pathlib.Path(directory) / "delivery_nvs_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
