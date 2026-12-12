@@ -74,6 +74,8 @@
 - [ ] Durable event delivery, validated live observations, phase/power thresholds, persistence and local SD journal.
 
 ## 0.4.0 — Telegram
+- [x] Offline three-phase adaptive cadence advisory and existing 60-second floor, strict C++ and full Host QA PASS. Target CI pending.
+- [ ] Bind cadence to exact acknowledged measurement snapshots and durable retry/event policy before any runtime activation.
 - [x] Host-only message intent policy: confirmed return, edit/create, sequence gaps and uncertain delivery.
 - [x] Logical delivery transaction, scoped identity, pending attempt and reconciliation policy (host QA).
 - [x] Host-only 429 cooldown, conservative retry budget and ambiguous-response lock.

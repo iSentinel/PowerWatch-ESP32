@@ -358,3 +358,22 @@ the image contents. Delivery replies now also reject noncanonical numeric
 lexemes and contradictory success/error fields. The integer-only
 profile is deliberately conservative: future legitimate fractional
 metadata may cause reconciliation rather than acceptance.
+
+## Adaptive periodic cadence advisory
+
+The offline C++ policy in periodic_cadence.hpp compares three phase
+snapshots with the last caller-supplied acknowledged observation.
+It accepts decivolts and explicit quality/freshness flags. The desired
+interval is 10 seconds for a quality or validity transition or a
+change of at least 5 V, 15 seconds for a change of at least 2 V, and
+at least 60 seconds when stable. The fastest phase wins.
+
+This is only a scheduling advisory, disabled unless selected by the
+caller. The separate periodic_due helper cannot reduce the existing
+60-second minimum, configured minimum, durable retry deadline or
+admission/uncertain-result protections. Monotonic clock regression
+fails closed. No delivery owner, NVS state, Telegram transport,
+runtime feature flag, worker or physical firmware is modified.
+A future runtime binding must use exact acknowledged snapshots,
+qualified measurement freshness, event ordering and the durable
+delivery transaction. No 10-second live ESP32 delivery claim.

@@ -78,6 +78,13 @@ def main():
                 "tests/message_policy_test.cpp", "-o", str(messages),
             ], cwd=ROOT, check=True)
             subprocess.run([str(messages)], check=True)
+            cadence = pathlib.Path(directory) / "periodic_cadence_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/telegram_policy/include",
+                "tests/periodic_cadence_test.cpp", "-o", str(cadence),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(cadence)], check=True)
             delivery = pathlib.Path(directory) / "delivery_transaction_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
