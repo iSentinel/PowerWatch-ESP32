@@ -45,6 +45,8 @@
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
+- [x] Offline fixed-capacity RAM voltage history, per-phase validity, 120-record ring and strict host QA; target CI pending.
+- [ ] Optional SD history persistence, rotation, interrupted-write recovery and export; source binding and runtime qualification.
 - [x] EM.GetStatus response decoder, actual SDK cJSON host QA and target CI PASS; artifact verified at 2043cd5.
 - [x] Fixed read-only LAN HTTP GET transport, bounded response and mocked SDK QA; target CI PASS (a14d437).
 - [x] Strict SHA-256 Digest challenge/response policy and independent vector host QA.
