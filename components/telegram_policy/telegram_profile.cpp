@@ -1,12 +1,9 @@
 #include "telegram_profile.hpp"
 #include "nvs.h"
+#include "secure_wipe.hpp"
 
 namespace powerwatch {
 namespace {
-void wipe(void* data,std::size_t size) {
-    auto* p=static_cast<volatile unsigned char*>(data);
-    while (size--) *p++=0;
-}
 std::uint64_t get(const TelegramProfileRecord& b,unsigned offset,unsigned count) {
     std::uint64_t n=0;
     for (unsigned i=0;i<count;++i) n|=std::uint64_t{b[offset+i]}<<(i*8);
@@ -14,7 +11,7 @@ std::uint64_t get(const TelegramProfileRecord& b,unsigned offset,unsigned count)
 }
 }
 void TelegramProfile::clear() {
-    wipe(token_.data(),token_.size());
+    secure_wipe(token_.data(),token_.size());
     size_=0; meter_={}; chat_=0; bot_=0;
 }
 bool decode_telegram_profile(const TelegramProfileRecord& b,TelegramProfile& out) {
@@ -47,7 +44,7 @@ bool load_telegram_profile(bool admitted,const IPv4& meter,TelegramProfile& out)
     const bool ok=nvs_get_blob(h,"profile",b.data(),&size)==ESP_OK &&
         size==b.size() && decode_telegram_profile(b,out) && out.meter()==meter;
     nvs_close(h);
-    wipe(b.data(),b.size());
+    secure_wipe(b.data(),b.size());
     if (!ok) out.clear();
     return ok;
 }

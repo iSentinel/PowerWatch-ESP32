@@ -4,6 +4,8 @@
 #include "network_readiness.hpp"
 #include "local_subnet.hpp"
 #include "task_watchdog.hpp"
+#include "secure_wipe.hpp"
+#include "uptime.hpp"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -48,11 +50,6 @@ void publish_readiness(bool online, std::uint64_t now) {
     portEXIT_CRITICAL(&readiness_lock);
 }
 
-void clear_secret(void* memory, std::size_t bytes) {
-    auto* p = static_cast<volatile unsigned char*>(memory);
-    while (bytes--) *p++ = 0;
-}
-
 esp_err_t read_credentials(bool& enabled) {
     enabled = false;
     nvs_handle_t h{};
@@ -76,14 +73,22 @@ esp_err_t read_credentials(bool& enabled) {
             enabled = true;
         }
     }
-    clear_secret(record.data(), record.size());
+    secure_wipe(record.data(), record.size());
     return rc;
 }
 
-void lifecycle(void*, esp_event_base_t, int32_t id, void*) {
+void lifecycle(void*, esp_event_base_t, int32_t id, void* data) {
     // Registered after default netif handlers; no IP events are consumed.
     if (id == WIFI_EVENT_STA_START) xEventGroupSetBits(events, started);
     if (id == WIFI_EVENT_STA_STOP) xEventGroupSetBits(events, stopped);
+    if (id == WIFI_EVENT_STA_DISCONNECTED && data) {
+        // Only for diagnostics: the reason code tells a failed handshake
+        // or wrong password (15, 202, 204) from a missing access point (201).
+        // The connection policy itself still works by polling.
+        const auto* info = static_cast<wifi_event_sta_disconnected_t*>(data);
+        ESP_LOGW(tag, "STA disconnected: reason=%u rssi=%d",
+                 static_cast<unsigned>(info->reason), info->rssi);
+    }
 }
 
 bool await_event(EventBits_t bit) {
@@ -151,24 +156,20 @@ bool fresh_address() {
            esp_netif_get_ip_info(netif, &ip) == ESP_OK && ip.ip.addr != 0;
 }
 
-std::uint64_t now_ms() {
-    return static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
-}
-
 esp_err_t run_policy(const TaskWatchdog& watchdog) {
     WifiPolicy policy;
-    policy.configure(true, now_ms());
+    policy.configure(true, uptime_ms());
     bool dhcp_requested = false;
     for (;;) {
         watchdog.feed();
-        const auto action = policy.tick(now_ms());
+        const auto action = policy.tick(uptime_ms());
         if (action == WifiAction::connect) {
-            publish_readiness(false, now_ms());
+            publish_readiness(false, uptime_ms());
             dhcp_requested = false;
             const auto rc = begin_attempt();
             if (rc != ESP_OK) return rc;
         } else if (action == WifiAction::disconnect) {
-            publish_readiness(false, now_ms());
+            publish_readiness(false, uptime_ms());
             const auto rc = end_attempt();
             if (rc != ESP_OK) return rc;
         }
@@ -180,29 +181,29 @@ esp_err_t run_policy(const TaskWatchdog& watchdog) {
                 dhcp_requested = true;
             }
             if (fresh_address()) {
-                policy.got_ip(policy.attempt(), now_ms());
+                policy.got_ip(policy.attempt(), uptime_ms());
                 ESP_LOGI(tag, "STA online; external integrations disabled");
             }
         } else if (policy.state() == WifiState::online && !fresh_address()) {
-            publish_readiness(false, now_ms());
-            policy.disconnected(policy.attempt(), now_ms());
+            publish_readiness(false, uptime_ms());
+            policy.disconnected(policy.attempt(), uptime_ms());
             const auto rc = end_attempt();
             if (rc != ESP_OK) return rc;
             ESP_LOGW(tag, "STA lost; bounded reconnect pending");
         }
-        publish_readiness(policy.state() == WifiState::online && fresh_address(), now_ms());
+        publish_readiness(policy.state() == WifiState::online && fresh_address(), uptime_ms());
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 }
 
 void worker(void*) {
     auto rc = initialize();
-    clear_secret(&config, sizeof(config));
+    secure_wipe(&config, sizeof(config));
     {
         TaskWatchdog watchdog;
         if (rc == ESP_OK) rc = run_policy(watchdog);
     }
-    publish_readiness(false, now_ms());
+    publish_readiness(false, uptime_ms());
     ESP_LOGE(tag, "STA stopped: %s", esp_err_to_name(rc));
     // Fail closed: no retries after uncertain driver lifecycle.
     const auto stop_rc = esp_wifi_stop();
@@ -223,7 +224,7 @@ bool station_ready() {
     portENTER_CRITICAL(&readiness_lock);
     const auto snapshot = readiness;
     portEXIT_CRITICAL(&readiness_lock);
-    return network_ready(snapshot, now_ms());
+    return network_ready(snapshot, uptime_ms());
 }
 
 bool station_local_target(const std::array<std::uint8_t, 4>& target) {
@@ -232,7 +233,7 @@ bool station_local_target(const std::array<std::uint8_t, 4>& target) {
     const auto ip = local_ip;
     const auto mask = local_mask;
     portEXIT_CRITICAL(&readiness_lock);
-    return network_ready(snapshot, now_ms()) && local_unicast(target, ip, mask);
+    return network_ready(snapshot, uptime_ms()) && local_unicast(target, ip, mask);
 }
 
 esp_err_t start_station_if_configured(SettingsState state) {
@@ -241,12 +242,12 @@ esp_err_t start_station_if_configured(SettingsState state) {
     bool enabled = false;
     const auto rc = read_credentials(enabled);
     if (rc != ESP_OK || !enabled) {
-        clear_secret(&config, sizeof(config));
+        secure_wipe(&config, sizeof(config));
         return rc;
     }
     launched = true;
     if (xTaskCreate(worker, "pw_wifi", 6144, nullptr, 4, nullptr) != pdPASS) {
-        clear_secret(&config, sizeof(config));
+        secure_wipe(&config, sizeof(config));
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;

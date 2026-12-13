@@ -1,4 +1,5 @@
 #include "shelly_worker.hpp"
+#include "uptime.hpp"
 #include "shelly_digest.hpp"
 #include "wifi_station.hpp"
 #include "task_watchdog.hpp"
@@ -17,12 +18,8 @@ bool reserved = false;
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 MeasurementSnapshot published{};
 
-std::uint64_t now_ms() {
-    return static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
-}
-
 void publish(const MeasurementRuntime& runtime) {
-    const auto value = runtime.snapshot(now_ms());
+    const auto value = runtime.snapshot(uptime_ms());
     portENTER_CRITICAL(&lock);
     published = value;
     portEXIT_CRITICAL(&lock);
@@ -35,10 +32,10 @@ void poll_until_locked() {
     TaskWatchdog watchdog;
     for (;;) {
         watchdog.feed();
-        if (runtime.begin(now_ms(), station_local_target(target))) {
+        if (runtime.begin(uptime_ms(), station_local_target(target))) {
             const auto result = read_shelly(target, true, cancel, auth);
             runtime.finish(result.reading.observation, result.error == ESP_OK,
-                           result.cleanup_ok, now_ms(), station_local_target(target));
+                           result.cleanup_ok, uptime_ms(), station_local_target(target));
         }
         publish(runtime);
         if (runtime.locked()) return;
@@ -83,7 +80,7 @@ BoundMeasurement bound_shelly_snapshot() {
     const auto value = published;
     const auto address = target;
     portEXIT_CRITICAL(&lock);
-    return {address,fresh_measurement(value, now_ms(), station_local_target(address))};
+    return {address,fresh_measurement(value, uptime_ms(), station_local_target(address))};
 }
 
 MeasurementSnapshot shelly_worker_snapshot() {

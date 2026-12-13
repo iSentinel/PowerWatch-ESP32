@@ -1,4 +1,5 @@
 #include "ping_worker.hpp"
+#include "uptime.hpp"
 #include "icmp_probe.hpp"
 #include "ping_runtime.hpp"
 #include "wifi_station.hpp"
@@ -15,12 +16,8 @@ PingSnapshot snapshot{};
 PairedPingSnapshot pair_snapshot{};
 bool reserved=false;
 
-std::uint64_t now_ms() {
-    return static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
-}
-
 void publish(const PingRuntime& runtime) {
-    const auto now = now_ms();
+    const auto now = uptime_ms();
     portENTER_CRITICAL(&lock);
     snapshot = {runtime.state(), now, runtime.locked()};
     portEXIT_CRITICAL(&lock);
@@ -34,15 +31,15 @@ void run_pair(void*) {
     PairedPing runtime(target,reference);
     const std::atomic_bool cancelled{false};
     for (;;) {
-        if (runtime.begin(now_ms(),pair_admitted())) {
+        if (runtime.begin(uptime_ms(),pair_admitted())) {
             const auto first=probe_icmp(target,true,cancelled);
             ProbeResult second{};
             if (first.cleanup_ok && pair_admitted())
                 second=probe_icmp(reference,true,cancelled);
             runtime.finish(first.sample,second.sample,
-                first.cleanup_ok && second.cleanup_ok,now_ms(),pair_admitted());
+                first.cleanup_ok && second.cleanup_ok,uptime_ms(),pair_admitted());
         }
-        const auto value=runtime.snapshot(now_ms());
+        const auto value=runtime.snapshot(uptime_ms());
         portENTER_CRITICAL(&lock);
         pair_snapshot=value;
         portEXIT_CRITICAL(&lock);
@@ -56,13 +53,13 @@ void run(void*) {
     PingRuntime runtime;
     const std::atomic_bool cancelled{false};
     for (;;) {
-        const auto command = runtime.tick(now_ms(), station_local_target(target));
+        const auto command = runtime.tick(uptime_ms(), station_local_target(target));
         if (command.action == PingCommand::Action::start) {
             // Synchronous probe owns exactly one socket; it independently
             // checks live subnet admission while waiting for an echo.
             const auto result = probe_icmp(target, true, cancelled);
             runtime.finish(command.token, result.sample, result.cleanup_ok,
-                           now_ms(), station_local_target(target));
+                           uptime_ms(), station_local_target(target));
         }
         publish(runtime);
         if (runtime.locked()) break;
@@ -106,7 +103,7 @@ PairedPingSnapshot paired_ping_snapshot() {
     portENTER_CRITICAL(&lock);
     const auto value=pair_snapshot;
     portEXIT_CRITICAL(&lock);
-    return fresh_pair(value,now_ms(),station_local_target(value.meter) &&
+    return fresh_pair(value,uptime_ms(),station_local_target(value.meter) &&
                       station_local_target(value.reference));
 }
 
@@ -115,7 +112,7 @@ PingSnapshot ping_worker_snapshot() {
     auto result = snapshot;
     const auto address = target;
     portEXIT_CRITICAL(&lock);
-    result.state = current_ping(result, now_ms(), station_local_target(address));
+    result.state = current_ping(result, uptime_ms(), station_local_target(address));
     return result;
 }
 }

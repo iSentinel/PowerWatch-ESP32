@@ -136,6 +136,7 @@ def main():
             bot_post = pathlib.Path(directory) / "bot_post_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-Icomponents/pw_common/include",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/power_core/include",
                 "-Icomponents/telegram_policy/include",
                 "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
@@ -146,6 +147,7 @@ def main():
             telegram_profile = pathlib.Path(directory) / "telegram_profile_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-Icomponents/pw_common/include",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/power_core/include",
                 "-Icomponents/network_policy/include", "-Icomponents/telegram_policy/include",
                 "components/telegram_policy/telegram_profile.cpp",
@@ -377,6 +379,7 @@ def main():
             credentials = pathlib.Path(directory) / "shelly_profile_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-Icomponents/pw_common/include",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
                 "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
                 "components/shelly_rpc/shelly_profile.cpp",
@@ -387,6 +390,7 @@ def main():
             local = pathlib.Path(directory) / "local_hybrid_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-Icomponents/pw_common/include",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
                 "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
                 "-Icomponents/integration_policy/include",

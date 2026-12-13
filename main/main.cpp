@@ -14,12 +14,14 @@
 #include "reliability.hpp"
 #include "supervisor.hpp"
 #include "task_watchdog.hpp"
+#include "uptime.hpp"
 #include "sdkconfig.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "power_state.hpp"
 #include "shelly_worker.hpp"
+#include "esp_app_desc.h"
 #include "esp_chip_info.h"
 #include "esp_flash.h"
 #include "esp_heap_caps.h"
@@ -34,10 +36,6 @@ constexpr bool schedule_preview = true;
 #else
 constexpr bool schedule_preview = false;
 #endif
-
-std::uint64_t uptime_ms() {
-    return static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
-}
 
 void log_resources() {
     constexpr auto internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
@@ -86,7 +84,7 @@ esp_err_t draw_voltage(MonitorScreen& screen, powerwatch::LocalHybrid& local) {
     const auto bound = bound_shelly_snapshot();
     const auto pair = paired_ping_snapshot();
     const auto sample = bound.snapshot;
-    const auto time = uptime_ms();
+    const auto time = powerwatch::uptime_ms();
     const auto config = local.config();
     const auto model = config.enabled ?
         hybrid_display_model(config, bound, pair, time, station_ready()) :
@@ -113,7 +111,7 @@ esp_err_t monitor_step(MonitorScreen& screen, powerwatch::LocalHybrid& local,
     const auto after = powerwatch::step_local_hybrid(local);
     if (before != after)
         ESP_LOGI(tag, "local_hybrid_state=%d", static_cast<int>(after));
-    const auto action = controls.update(button_pressed(), uptime_ms());
+    const auto action = controls.update(button_pressed(), powerwatch::uptime_ms());
     auto rc = apply_action(screen, action);
     if (rc == ESP_OK && screen.lit && screen.page == MonitorPage::voltage)
         rc = draw_voltage(screen, local);
@@ -129,7 +127,7 @@ esp_err_t monitor_step(MonitorScreen& screen, powerwatch::LocalHybrid& local,
     MonitorScreen screen;
     for (;;) {
         watchdog.feed();
-        if (diagnostics.due(uptime_ms())) log_resources();
+        if (diagnostics.due(powerwatch::uptime_ms())) log_resources();
         const auto rc = monitor_step(screen, local, controls);
         if (rc != ESP_OK) {
             powerwatch::geek::backlight_set(false);
@@ -162,8 +160,10 @@ bool hardware_matches() {
     uint32_t flash = 0;
     const auto flash_result = esp_flash_get_size(nullptr, &flash);
     const auto psram = heap_caps_get_total_size(MALLOC_CAP_SPIRAM);
-    ESP_LOGI(tag, "0.1.0-dev board=%s cores=%d IDF=%s",
-             powerwatch::board::name, chip.cores, esp_get_idf_version());
+    // The version comes from PROJECT_VER in the top-level CMakeLists.txt.
+    ESP_LOGI(tag, "%s board=%s cores=%d IDF=%s",
+             esp_app_get_description()->version, powerwatch::board::name,
+             chip.cores, esp_get_idf_version());
     ESP_LOGI(tag, "flash=%lu psram_heap=%u internal_free=%u",
              static_cast<unsigned long>(flash), static_cast<unsigned>(psram),
              static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)));

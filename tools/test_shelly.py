@@ -13,6 +13,7 @@ def test_telegram_runtime(source, obj, tmp):
     exe = pathlib.Path(tmp) / "telegram_runtime_test"
     subprocess.run([
         "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+        "-Icomponents/pw_common/include",
         "-Itests/mock_sdk", "-I" + str(source),
         "-Icomponents/power_core/include", "-Icomponents/network_policy/include",
         "-Icomponents/shelly_rpc/include", "-Icomponents/telegram_policy/include",
@@ -67,6 +68,7 @@ def main():
         transport = pathlib.Path(tmp) / "shelly_transport_test"
         subprocess.run([
             "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Icomponents/pw_common/include",
             "-Itests/mock_sdk", "-I" + str(source),
             "-Icomponents/power_core/include", "-Icomponents/network_policy/include",
             "-Icomponents/shelly_rpc/include", "components/power_core/power_state.cpp",
@@ -78,6 +80,7 @@ def main():
         digest = pathlib.Path(tmp) / "shelly_digest_test"
         subprocess.run([
             "g++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
+            "-Icomponents/pw_common/include",
             "-Icomponents/shelly_rpc/include", "components/shelly_rpc/shelly_digest.cpp",
             "tests/shelly_digest_test.cpp", "-l:libcrypto.so.3", "-o", str(digest),
         ], cwd=ROOT, check=True)

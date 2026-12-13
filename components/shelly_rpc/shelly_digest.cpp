@@ -1,4 +1,5 @@
 #include "shelly_digest.hpp"
+#include "secure_wipe.hpp"
 #include <cstdio>
 #include <cstring>
 
@@ -48,8 +49,7 @@ bool hash_text(char (&buf)[N], int n, Sha256 hash, DigestHex& out) {
 }
 
 void wipe_digest(void* data, std::size_t size) {
-    auto* p = static_cast<volatile unsigned char*>(data);
-    while (size--) *p++ = 0;
+    secure_wipe(data, size);
 }
 
 bool parse_digest(std::string_view s, std::string_view realm, DigestChallenge& out) {

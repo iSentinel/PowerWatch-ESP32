@@ -1,0 +1,11 @@
+# C++ style for new and changed code. Existing files are not reformatted
+# in bulk; format a file when you change it anyway:
+#   clang-format -i path/to/file.cpp
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 100
+AccessModifierOffset: -4
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: WithoutElse
+IncludeBlocks: Preserve
+SortIncludes: Never

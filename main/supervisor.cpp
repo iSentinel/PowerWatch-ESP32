@@ -4,7 +4,7 @@
 #include "task_watchdog.hpp"
 #include "telegram_worker.hpp"
 #include "wifi_station.hpp"
-#include "esp_timer.h"
+#include "uptime.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -25,7 +25,7 @@ void run(void*) {
     TaskWatchdog watchdog;
     for (;;) {
         watchdog.feed();
-        const auto now = static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
+        const auto now = uptime_ms();
         RestartReason reason = RestartReason::none;
         const auto verdict = policy.step(read_health(), now, reason);
         if (verdict == SupervisorVerdict::healthy) mark_boot_healthy();
