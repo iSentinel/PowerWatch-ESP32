@@ -724,6 +724,16 @@ def main():
                 "tests/history_export_snapshot_test.cpp", "-o", str(history_export),
             ], cwd=ROOT, check=True)
             subprocess.run([str(history_export)], check=True, timeout=30)
+            history_export_session = pathlib.Path(directory) / "history_export_session_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/energy_schedule/include", "-Icomponents/local_management/include",
+                "components/local_management/read_session.cpp",
+                "tests/history_export_session_test.cpp", "-o", str(history_export_session),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(history_export_session)], check=True, timeout=30)
             subprocess.run(["python3","tests/configuration_view_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/ha_voltage_test.py",

@@ -202,7 +202,9 @@
 - [x] Offline RAM history CSV pages, 120 retained rows across eight pages, exact capacity and missing/zero semantics; full Host QA PASS.
 - [x] bd30401 exact CI 49125700070 all six PASS; CSV probe 48 B and page serializer 176 B static frames.
 - [x] Immutable RAM export snapshot with frozen scope and byte-identical pages across ring replacement; full Host QA PASS.
-- [ ] Snapshot target compile evidence, bounded export session/lifetime and admission revalidation; no HTTP or storage activation.
+- [x] 24c85c3 exact CI 49127272607 all six PASS; snapshot probe 2016 B static frame.
+- [x] Bounded single-owner export session reuses ReadSession lifetime and peer revalidation, sequential frozen pages; full Host QA PASS.
+- [ ] Export session target compile evidence, offline page consumer/workspace lifetime qualification; no HTTP or storage activation.
 - [x] Offline resource diagnostics: consistent freshness, largest-block share and Ukrainian dashboard sample age, target CI PASS (f4e86b4).
 - [x] Offline non-secret configuration inventory, independent intent/profile state, bounded JSON and freshness QA, CI PASS (f331f38/8ca06f3).
 - [ ] Authenticated Web UI, actual configuration owner integration/writes, CSV history/transport, live resource collection.

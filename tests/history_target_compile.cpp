@@ -7,6 +7,7 @@
 #include "history_task_adapter.hpp"
 #include "history_csv.hpp"
 #include "history_export_snapshot.hpp"
+#include "history_export_session.hpp"
 #include <type_traits>
 
 using namespace powerwatch;
@@ -86,4 +87,15 @@ management::HistoryCsvPage history_export_compile_probe(
     std::size_t offset,char* output,std::size_t capacity) {
     const management::HistoryExportSnapshot<> snapshot(history,scope);
     return snapshot.page(offset,output,capacity);
+}
+
+static_assert(sizeof(management::HistoryExportSession<>)<=2304,
+              "export session object budget");
+
+management::HistoryCsvPage history_export_session_compile_probe(
+    const VoltageHistory<>& history,const HistoryScope& scope,
+    management::PeerEvidence peer,std::uint64_t now,char* output,std::size_t cap) {
+    management::HistoryExportSession<> session;
+    if (!session.begin(history,scope,peer,now)) return {};
+    return session.next(peer,now,output,cap);
 }

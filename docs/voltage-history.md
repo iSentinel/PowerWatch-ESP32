@@ -639,3 +639,37 @@ or firmware activation. Next: bounded single-owner export
 session, snapshot lifetime and admission revalidation before
 any route integration. Source authentication, synchronization
 at capture, target RAM and actual runtime remain unqualified.
+
+## Bounded offline export session
+
+Exact 24c85c3 CI 49127272607 completed all six jobs. Xtensa
+reported a 2016 B static frame for the snapshot compile probe,
+and 176 B for the page serializer. The snapshot size bound passed.
+
+HistoryExportSession owns one immutable snapshot and reuses
+ReadSession for trusted connection, principal and policy revision
+binding, enabled/local/TLS/reader admission and an exclusive
+5000 ms boot-local lifetime. Calls must be serialized, and the
+caller excludes writes during snapshot construction. Pages are
+generated sequentially, with no arbitrary cursor and no restart.
+Generation failure, denial or clock rollback closes the session.
+After the last page, the snapshot object is destroyed in place;
+the final page remains eligible for use only after revalidation.
+Explicit close retires the session. The inline memory reservation
+is not freed or securely erased by optional reset.
+
+The separate send_allowed check revalidates caller-supplied
+evidence; it neither owns nor binds output bytes, nor confirms
+network writes. The caller must discard output on denial, retain
+the correct buffer and manage the transport. No listener, route,
+transport or authentication mechanism is added.
+
+Strict C++17 and full Host QA PASS: eight frozen pages, all
+seven peer-evidence mutations before generation and before use,
+deadline boundary, rollback, empty history, invalid scope,
+denied admission, short buffer and terminal no-restart.
+Host session object 2032 B. Native compile-only probe PASS;
+provisional 2304 B target object bound pending CI.
+Next: review target evidence and qualify the offline page
+consumer contract and workspace lifetime before any live route.
+No runtime, SD or production activation.

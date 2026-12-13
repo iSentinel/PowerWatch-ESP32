@@ -175,7 +175,8 @@ jobs:
           xtensa-esp32s3-elf-g++ --version
           xtensa-esp32s3-elf-g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fstack-usage \
             -Icomponents/power_core/include -Icomponents/network_policy/include \
-            -Icomponents/local_management/include \
+            -Icomponents/local_management/include -Icomponents/shelly_rpc/include \
+            -Icomponents/energy_schedule/include \
             -c tests/history_target_compile.cpp -o "$work/history.o"
           test -s "$work/history.o"
           cat "$work/"*.su
@@ -188,6 +189,7 @@ jobs:
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_adapter_compile_probe('
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_csv_compile_probe('
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_export_compile_probe('
+          xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_export_session_compile_probe('
 
       - name: Compile isolated SDK task adapter archive (no firmware link or execution)
         shell: bash
