@@ -25,3 +25,24 @@ power-loss recovery, export and hardware acceptance remain open.
 Host checks cover empty/full rings, 10000 inserts, partial phases,
 valid zero, timestamp order, freshness boundary, invalid values
 and bounded memory. Strict C++17 and full Host QA PASS.
+
+## Binary record and valid prefix inspection
+
+The 24-byte v1 little-endian record carries PWH magic/version,
+boot-local milliseconds, three decivolt fields, validity mask,
+reserved zero and CRC32 over the first 20 bytes. No ABI padding.
+CRC32 detects accidental corruption, not authenticity or durable
+commit. Source and boot scope must be established separately.
+
+The in-memory prefix inspector reports clean, partial, invalid or
+out-of-order tails. It stops at the first bad record without scanning
+for a new magic sequence. It does not modify any file. The supplied
+buffer and its bounds are the caller's responsibility. Host QA
+against the actual repository headers covers all 192 single-bit
+corruptions, all 73 prefix lengths of three records, duplicate
+timestamps and corrupted middle records. Full Host QA PASS.
+
+Next: bounded streaming reader, explicit journal boot/source header,
+optional persistence and retention, interrupted-write recovery
+qualification, and independent hardware acceptance. No SD mount,
+truncation, file write or runtime activation in this increment.

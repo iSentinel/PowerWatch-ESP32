@@ -31,6 +31,13 @@ def main():
                 "tests/voltage_history_test.cpp", "-o", str(history),
             ], cwd=ROOT, check=True)
             subprocess.run([str(history)], check=True)
+            history_record = pathlib.Path(directory) / "history_record_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "tests/history_record_test.cpp", "-o", str(history_record),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(history_record)], check=True)
             outage = pathlib.Path(directory) / "outage_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
