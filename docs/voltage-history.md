@@ -265,3 +265,34 @@ target probe adds a provisional 320 B session-object budget;
 native compile PASS, new target CI pending. Next review target
 frames and design a task-owned incremental lifecycle with explicit
 stream lifetime and cancellation semantics. No runtime activation.
+
+## Explicit incremental cancellation and sized session
+
+Exact 8c03319 CI 49090743936 completed all six jobs. Xtensa GCC
+14.2.0 reported a 592 B static frame for the synchronous reader
+(previously 528 B), 272 B for the probe, and 48 B each for extent
+observation and record decode. The 320 B session object bound passed.
+These are historical individual compiler frames, not runtime stack
+usage or total nested stack.
+
+HistoryReadSession now reports in_progress explicitly while active,
+superseding the earlier provisional invalid_input convention. Its
+single-owner cancel operation terminates the session between steps
+without more I/O. SizedHistoryReadSession composes initial extent
+observation, incremental record inspection and final extent
+observation. Cancellation keeps the diagnostic prefix but does not
+observe a final extent, qualify a complete segment or permit repair.
+The synchronous sized adapter drives the same session to termination.
+
+Seven cancellation boundaries (before any record read through six
+chunks), terminal idempotence, normal completion, and retention
+classification PASS. Full Host QA PASS including maximum extent.
+Host objects 232 B (reader) and 344 B (sized session). Native compile
+probe PASS; target probe adds provisional 448 B sized-session
+budget and cancellation symbol check. Target CI pending.
+
+No cross-thread cancellation, interruption of blocking stdio,
+stream ownership transfer, filesystem exclusion or physical SD I/O.
+The caller must keep the stream alive and exclusive for the entire
+session. Next: explicit task-owned stream lifetime and target
+resource review, with no automatic restart or device activation.

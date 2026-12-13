@@ -179,6 +179,7 @@ jobs:
           test -s "$work/history.o"
           cat "$work/"*.su
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_target_compile_probe('
+          xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_cancel_compile_probe('
 
   native-mbedtls:
     runs-on: ubuntu-24.04

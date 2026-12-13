@@ -6,7 +6,8 @@
 namespace powerwatch {
 
 enum class HistoryReadState {
-    extent_complete, early_eof, io_error, rejected, invalid_input
+    extent_complete, early_eof, io_error, rejected, invalid_input,
+    in_progress, cancelled
 };
 struct HistoryReadResult {
     HistoryReadState state=HistoryReadState::invalid_input;
@@ -25,6 +26,7 @@ public:
         file_(file),extent_(extent),segment_(scope,extent) {
         active_=file && extent>=24 && extent<=history_reader_max_extent
             && valid_history_scope(scope);
+        if (active_) result_.state=HistoryReadState::in_progress;
     }
 
     HistoryReadSession(const HistoryReadSession&)=delete;
@@ -32,6 +34,13 @@ public:
 
     bool active() const { return active_; }
     HistoryReadResult result() const { return result_; }
+
+    // Single-owner cancellation between steps, not a concurrent interrupt.
+    bool cancel() {
+        if (!active_) return false;
+        finish(HistoryReadState::cancelled);
+        return true;
+    }
 
     // True means another step is needed. Terminal calls do not read.
     bool step() {

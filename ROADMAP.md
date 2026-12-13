@@ -45,8 +45,10 @@
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
+- [x] Explicit incremental cancellation, sized session, diagnostic prefix and no further I/O after termination; full Host QA PASS.
+- [ ] Target cancellation compile probe and task-owned stream lifetime, scheduling and runtime stack/latency qualification; no SD activation.
 - [x] Incremental read-only session, at most 256 requested bytes per step, synchronous compatibility and full Host QA PASS.
-- [ ] Requalify Xtensa stack/object budgets for incremental session and explicit task/stream lifetime and cancellation; no runtime SD activation.
+- [x] 8c03319 exact CI 49090743936 all six PASS; incremental reader Xtensa resource evidence recorded (592 B synchronous reader frame).
 - [x] Maximum-extent host QA: 43,689 records, partial and oversized boundaries; full Host QA PASS.
 - [x] Isolated Xtensa compile-only history probe; ddf3893 exact CI 49090033563 all six PASS, prior static frames recorded.
 - [x] Read-only inspection coordinator; strict C++17 and 160 concurrent host fixture calls PASS, full Host QA PASS. Target CI pending.

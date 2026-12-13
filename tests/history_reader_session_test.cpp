@@ -1,4 +1,4 @@
-#include "history_reader.hpp"
+#include "history_retention.hpp"
 #include <cassert>
 #include <memory>
 #include <type_traits>
@@ -40,7 +40,7 @@ static void check_steps(std::size_t extent,bool bad) {
         previous=result.bytes_read;
         ++steps;
         assert(steps<=extent/256+1);
-        if (more) assert(result.state==HistoryReadState::invalid_input);
+        if (more) assert(result.state==HistoryReadState::in_progress);
     }
     const auto result=session.result();
     const auto position=std::ftell(file.get());
@@ -68,18 +68,67 @@ static void check_steps(std::size_t extent,bool bad) {
     }
 }
 
+static void cancellation_tests() {
+    for (unsigned count=0;count<7;++count) {
+        auto file=fixture();
+        SizedHistoryReadSession session(file.get(),scope);
+        assert(session.active());
+        assert(session.result().extent==ExtentState::unavailable);
+        assert(!complete_history_inspection(session.result()));
+        for (unsigned i=0;i<count;++i) {
+            assert(session.step());
+            assert(session.result().read.state==HistoryReadState::in_progress);
+        }
+        const auto offset=std::ftell(file.get());
+        assert(session.cancel());
+        assert(!session.active());
+        const auto view=session.result();
+        assert(view.read.state==HistoryReadState::cancelled);
+        assert(view.read.bytes_read==count*256);
+        assert(view.read.inspection.valid_bytes==count*256/24*24);
+        assert(view.extent==ExtentState::unavailable);
+        assert(!view.after.available);
+        assert(!complete_history_inspection(view));
+        HistoryRetention policy{};
+        policy.enabled=true;
+        assert(advise_history_storage(policy,&view,8ULL*1024*1024)
+               ==HistoryAdvice::inspect_required);
+        assert(!session.cancel() && !session.step());
+        assert(std::ftell(file.get())==offset);
+    }
+}
+
+static void sized_completion_tests() {
+    auto file=fixture();
+    SizedHistoryReadSession session(file.get(),scope);
+    unsigned steps=0;
+    while (session.active()) {
+        session.step();
+        ++steps;
+    }
+    assert(steps==7);
+    assert(complete_history_inspection(session.result()));
+    assert(!session.cancel() && !session.step());
+    assert(std::ftell(file.get())==1560);
+    SizedHistoryReadSession invalid(file.get(),scope);
+    assert(!invalid.active() && !invalid.cancel() && !invalid.step());
+    assert(invalid.result().extent==ExtentState::invalid);
+}
+
 int main() {
     static_assert(!std::is_copy_constructible<HistoryReadSession>::value);
     static_assert(sizeof(HistoryReadSession)<=320,"host session budget");
     for (auto extent:{24U,255U,256U,257U,768U,1559U,1560U,1561U})
         check_steps(extent,false);
     check_steps(1560,true);
+    cancellation_tests();
+    sized_completion_tests();
     auto file=fixture();
     HistoryReadSession invalid(file.get(),scope,history_reader_max_extent+1);
     assert(!invalid.active() && !invalid.step());
     assert(std::ftell(file.get())==0);
     HistoryReadSession missing(nullptr,scope,24);
     assert(!missing.active() && !missing.step());
-    std::printf("History read session: PASS, host state %zu bytes\n",
-                sizeof(HistoryReadSession));
+    std::printf("History read session: PASS, host state %zu/%zu bytes\n",
+                sizeof(HistoryReadSession),sizeof(SizedHistoryReadSession));
 }

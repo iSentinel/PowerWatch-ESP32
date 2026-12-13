@@ -1,5 +1,6 @@
 #pragma once
 #include "history_reader.hpp"
+#include <optional>
 
 namespace powerwatch {
 
@@ -35,22 +36,63 @@ inline ExtentState compare_history_extents(const HistoryExtent& before,
     return before.bytes==after.bytes?ExtentState::unchanged:ExtentState::changed;
 }
 
-// Caller must exclude writers and keep the file/scope stable throughout.
-// A matching size is only an observation, not a lock or a content identity.
+// The caller owns the stable, exclusively accessed read-only stream until
+// termination/destruction. All calls are serialized by the same task.
+class SizedHistoryReadSession {
+public:
+    SizedHistoryReadSession(std::FILE* file,const HistoryScope& scope):
+        file_(file) {
+        if (!file || !valid_history_scope(scope) || std::ftell(file)!=0) {
+            result_.extent=ExtentState::invalid;
+            return;
+        }
+        result_.before=observe_history_extent(file);
+        const auto state=compare_history_extents(result_.before,result_.before);
+        if (state!=ExtentState::unchanged) {
+            result_.extent=state;
+            return;
+        }
+        session_.emplace(file,scope,result_.before.bytes);
+        result_.read=session_->result();
+    }
+
+    SizedHistoryReadSession(const SizedHistoryReadSession&)=delete;
+    SizedHistoryReadSession& operator=(const SizedHistoryReadSession&)=delete;
+
+    bool active() const { return session_ && session_->active(); }
+    SizedHistoryInspection result() const { return result_; }
+
+    bool step() {
+        if (!active()) return false;
+        const bool more=session_->step();
+        result_.read=session_->result();
+        if (!more) {
+            result_.after=observe_history_extent(file_);
+            result_.extent=compare_history_extents(result_.before,result_.after);
+        }
+        return more;
+    }
+
+    // No additional I/O on cancellation. A cancelled view remains unqualified.
+    bool cancel() {
+        if (!active()) return false;
+        if (!session_->cancel()) return false;
+        result_.read=session_->result();
+        return true;
+    }
+
+private:
+    std::FILE* file_;
+    std::optional<HistoryReadSession> session_;
+    SizedHistoryInspection result_{};
+};
+
+// The synchronous API uses the same incremental extent checks.
 inline SizedHistoryInspection inspect_sized_history_file(std::FILE* file,
                                                          const HistoryScope& scope) {
-    SizedHistoryInspection result{};
-    if (!file || !valid_history_scope(scope) || std::ftell(file)!=0) {
-        result.extent=ExtentState::invalid;
-        return result;
-    }
-    result.before=observe_history_extent(file);
-    result.extent=compare_history_extents(result.before,result.before);
-    if (result.extent!=ExtentState::unchanged) return result;
-    result.read=inspect_history_file(file,scope,result.before.bytes);
-    result.after=observe_history_extent(file);
-    result.extent=compare_history_extents(result.before,result.after);
-    return result;
+    SizedHistoryReadSession session(file,scope);
+    while (session.step()) {}
+    return session.result();
 }
 
 }

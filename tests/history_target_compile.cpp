@@ -8,6 +8,7 @@ static_assert(!std::is_copy_constructible<HistoryReadCoordinator>::value);
 static_assert(sizeof(HistoryReadCoordinator)<=192,"coordinator object budget");
 static_assert(sizeof(SizedHistoryInspection)<=128,"inspection result budget");
 static_assert(sizeof(HistoryReadSession)<=320,"read session object budget");
+static_assert(sizeof(SizedHistoryReadSession)<=448,"sized session object budget");
 
 bool history_target_compile_probe(std::FILE* file,const HistoryScope& scope,
                                   SizedHistoryInspection& result) {
@@ -15,4 +16,11 @@ bool history_target_compile_probe(std::FILE* file,const HistoryScope& scope,
     if (!coordinator.enable(scope)) return false;
     return coordinator.inspect(file,result)==ReadCoordination::completed
         && complete_history_inspection(result);
+}
+
+HistoryReadState history_cancel_compile_probe(std::FILE* file,
+                                              const HistoryScope& scope) {
+    SizedHistoryReadSession session(file,scope);
+    if (session.step()) session.cancel();
+    return session.result().read.state;
 }
