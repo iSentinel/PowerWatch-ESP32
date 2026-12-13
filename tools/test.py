@@ -713,6 +713,8 @@ def main():
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/status_csv_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
+            subprocess.run(["python3","tests/history_csv_test.py",
+                            "--cxx",args.cxx], cwd=ROOT, check=True, timeout=30)
             subprocess.run(["python3","tests/configuration_view_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/ha_voltage_test.py",

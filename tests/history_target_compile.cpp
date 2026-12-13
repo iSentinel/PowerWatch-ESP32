@@ -5,6 +5,7 @@
 #include "history_read_service.hpp"
 #include "history_read_dispatch.hpp"
 #include "history_task_adapter.hpp"
+#include "history_csv.hpp"
 #include <type_traits>
 
 using namespace powerwatch;
@@ -68,4 +69,10 @@ HistoryOwnerPoll history_adapter_compile_probe(OwnedHistoryFile file,
     std::int64_t (*clock)()) {
     HistoryTaskAdapter adapter(std::move(file),scope,owner,start,100,5);
     return adapter.poll(owner,clock);
+}
+
+management::HistoryCsvPage history_csv_compile_probe(
+    const VoltageHistory<>& history,const HistoryScope& scope,
+    std::size_t offset,char* output,std::size_t capacity) {
+    return management::history_csv_page(history,scope,offset,output,capacity);
 }

@@ -583,3 +583,32 @@ CLI exit status, and full Host QA PASS. No SDK or runtime changes
 are needed for the checker. No flash, storage activation, execution
 or production mutation. Actual task execution and stack/latency
 measurements remain pending a separately qualified environment.
+
+## Offline RAM history CSV export
+
+Exact 3b5eb8a CI 49124473666 passed all six jobs, including the
+transcript checker and isolated ELF link regression. Actual target
+execution remains unqualified; no physical device or SD operation
+is attempted. Independent offline export work proceeds in parallel.
+
+history_csv.hpp provides a bounded schema-1 page serializer for the
+existing RAM ring. Each standalone CSV page contains its header and
+up to 16 oldest-first records, with private meter IPv4, caller-supplied
+boot ID, boot-local observed_ms and three decimal voltage fields.
+Measured zero is 0.0; unavailable phases are empty fields. There
+is no UTC conversion or source authentication. The caller must hold
+a stable, exclusively accessed, qualified history for the whole export.
+Offsets cannot survive ring changes and are not persistent cursors.
+Failure returns zero bytes and an empty C string when possible;
+the caller must never transmit any buffer contents after failure.
+
+The provisional page buffer is 1536 B including the NUL terminator.
+Independent Python CSV parsing and C++17 fixtures cover all 120
+retained records after ring wrap, eight pages, maximum uint64
+values, measured zero/missing phases, empty history, invalid scope,
+invalid rows and exact capacity/one-byte-short rejection.
+Full Host QA PASS; native compile-only probe PASS; Xtensa CI pending.
+No HTTP route, Web UI activation, persistent file access or device flash.
+Next: qualify immutable export snapshots and page consistency before
+considering authenticated route integration. Actual FreeRTOS/SD
+qualification remains a separate open gate.

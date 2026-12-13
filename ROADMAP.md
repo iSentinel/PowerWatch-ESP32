@@ -63,6 +63,7 @@
 - [x] Isolated QA application entry and aggregate PASS/FAIL reporting; full Host QA PASS.
 - [x] d2562ea exact CI 49123559832 all six PASS; isolated ELF link, symbols, section sizes and SHA256 recorded.
 - [x] Offline runtime transcript format and resource-gate checker; focused tests and full Host QA PASS.
+- [x] 3b5eb8a exact CI 49124473666 all six PASS; transcript and isolated ELF regression.
 - [ ] Actual isolated task execution, provenance and runtime stack/latency qualification in an available approved environment; no SD activation.
 - [x] Explicit incremental cancellation, sized session, diagnostic prefix and no further I/O after termination; full Host QA PASS.
 - [x] dc12ba3 exact CI 49092988503 all six PASS; cancellation probe and static target frames recorded.
@@ -198,6 +199,8 @@
 - [x] Native pinned mbedTLS 3.6.7 memory handshake fixture, seven real TLS scenarios, CI PASS (c548b7d).
 - [ ] Authenticated time source and continuous handshake-time qualification.
 - [x] Offline single-snapshot CSV schema 1, bounded output and independent JSON parity QA, target CI PASS (dece39d/f4e86b4).
+- [x] Offline RAM history CSV pages, 120 retained rows across eight pages, exact capacity and missing/zero semantics; full Host QA PASS.
+- [ ] History CSV target compile evidence and immutable export snapshot/page consistency; no HTTP or storage activation.
 - [x] Offline resource diagnostics: consistent freshness, largest-block share and Ukrainian dashboard sample age, target CI PASS (f4e86b4).
 - [x] Offline non-secret configuration inventory, independent intent/profile state, bounded JSON and freshness QA, CI PASS (f331f38/8ca06f3).
 - [ ] Authenticated Web UI, actual configuration owner integration/writes, CSV history/transport, live resource collection.
