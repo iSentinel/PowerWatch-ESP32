@@ -65,3 +65,19 @@ cases and full Host QA PASS. This is still a pure in-memory
 inspector, not file I/O or a journal recovery transaction.
 Next: explicit boot/source header, bounded reader integration,
 optional persistence and physical interruption qualification.
+
+## Explicit journal segment scope
+
+HistoryHeader is a 24-byte little-endian v1 header: PWJ magic and
+version, record length 24, three reserved zero bytes, configured
+private IPv4 source, nonzero 64-bit boot ID and CRC32 of bytes 0–19.
+The decoder rejects unsupported versions, nonzero reserved fields,
+invalid scopes and corrupt headers. A matching expected meter and
+boot ID qualifies only the header's local consistency, not device
+authentication. Each segment must have its own caller-supplied scope;
+the generation and persistence of boot identity remain open.
+
+Strict C++17 and full Host QA PASS. All 192 single-bit corruptions,
+wrong meter/boot, reserved fields and uint64 bounds tested. Next:
+streamed header-plus-record inspection with a bounded file reader.
+No physical SD I/O, recovery mutation or runtime activation.
