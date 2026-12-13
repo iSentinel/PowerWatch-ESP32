@@ -1,6 +1,7 @@
 // Compile-only probe. This translation unit is never linked into firmware.
 #include "history_read_coordinator.hpp"
 #include "history_read_task.hpp"
+#include "history_step_schedule.hpp"
 #include <type_traits>
 
 using namespace powerwatch;
@@ -11,6 +12,7 @@ static_assert(sizeof(SizedHistoryInspection)<=128,"inspection result budget");
 static_assert(sizeof(HistoryReadSession)<=320,"read session object budget");
 static_assert(sizeof(SizedHistoryReadSession)<=448,"sized session object budget");
 static_assert(sizeof(HistoryReadTask)<=640,"owned task object budget");
+static_assert(sizeof(HistoryStepSchedule)<=64,"step schedule object budget");
 
 bool history_target_compile_probe(std::FILE* file,const HistoryScope& scope,
                                   SizedHistoryInspection& result) {
@@ -32,4 +34,10 @@ HistoryTaskState history_owned_compile_probe(OwnedHistoryFile file,
     HistoryReadTask task(std::move(file),scope);
     if (task.step()) task.cancel();
     return task.result().state;
+}
+
+HistoryStepDecision history_schedule_compile_probe(std::uint64_t start,
+                                                  std::uint64_t now) {
+    HistoryStepSchedule schedule(start,100,5);
+    return schedule.next(now);
 }

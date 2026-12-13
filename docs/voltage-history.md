@@ -347,3 +347,29 @@ actual target stdio/SD close behavior remains unqualified.
 
 Next: caller-driven scheduling policy and monotonic deadline checks.
 No runtime integration, file repair, physical SD access or activation.
+
+## Caller-driven history step scheduling
+
+HistoryStepSchedule is a boot-local single-owner timing policy, not
+a FreeRTOS worker. It reserves at most one step per decision with
+a caller-selected nonzero minimum interval and elapsed-time budget.
+The first step may run immediately; missed intervals do not create
+a backlog. The deadline is exclusive, and backwards clock observations,
+invalid timing parameters, explicit cancellation and expiry are terminal.
+The owner calls finish when its task has terminated and must act on
+stop decisions without issuing another read.
+
+Strict C++17 and full Host QA PASS, including timing boundaries,
+clock regression and uint64 wrap rejection. A temporary-file task
+fixture with virtual 5 ms spacing and 12 ms budget takes exactly
+three 256-byte steps, cancels and releases the stream. Another fixture
+completes all seven chunks and closes normally. These are deterministic
+virtual-time observations, not measured latency or throughput.
+A deadline is checked only between calls and cannot interrupt a blocking
+read, seek or close. No task creation, physical SD access or runtime
+integration. Native compile-only probe PASS; target object budget
+64 B and compile symbol check pending CI.
+
+Next: review target evidence and bind scheduling decisions to a
+single task-owner service interface with explicit terminal outcomes.
+Actual FreeRTOS stack and latency remain unqualified.

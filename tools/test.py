@@ -133,6 +133,14 @@ def main():
                 "tests/history_close_error_test.cpp", "-o", str(history_close),
             ], cwd=ROOT, check=True)
             subprocess.run([str(history_close)], check=True, timeout=30)
+            history_schedule = pathlib.Path(directory) / "history_step_schedule_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include",
+                "tests/history_step_schedule_test.cpp", "-o", str(history_schedule),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(history_schedule)], check=True, timeout=30)
             outage = pathlib.Path(directory) / "outage_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
