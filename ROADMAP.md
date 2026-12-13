@@ -45,6 +45,7 @@
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
+- [x] Combined bounded segment header and record inspector; 9312 fragmentation cases, full Host QA PASS, target CI pending.
 - [x] Versioned 24-byte segment header, explicit meter/boot scope, CRC32 and full Host QA; target CI pending.
 - [x] Bounded fragment-based history stream inspection; 5256 equivalence cases and full Host QA PASS, target CI pending.
 - [x] Versioned 24-byte history record codec and in-memory valid-prefix inspection; actual source host QA PASS, target CI pending.

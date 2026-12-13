@@ -81,3 +81,20 @@ Strict C++17 and full Host QA PASS. All 192 single-bit corruptions,
 wrong meter/boot, reserved fields and uint64 bounds tested. Next:
 streamed header-plus-record inspection with a bounded file reader.
 No physical SD I/O, recovery mutation or runtime activation.
+
+## Combined bounded segment inspection
+
+HistorySegment combines the expected meter/boot header with the
+existing record stream. Records are not admitted until the header
+matches. An incomplete or rejected header yields zero valid bytes.
+After a matched header, the valid prefix includes the header and
+complete validated records. Partial, corrupt and out-of-order records
+remain distinct. Oversized or null input stops inspection. Finish is
+idempotent; input after termination is rejected.
+
+The caller supplies the total byte limit and expected source/boot
+scope. Host ABI size is 152 bytes (192-byte host budget). Strict
+C++17 and full Host QA PASS, including 9312 fragment/prefix cases.
+This is an offline inspector, not a filesystem reader, repair action
+or proof of source authenticity. Next: bounded file-reader contract,
+optional persistence and independent physical qualification.

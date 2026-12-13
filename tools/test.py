@@ -53,6 +53,14 @@ def main():
                 "tests/history_header_test.cpp", "-o", str(history_header),
             ], cwd=ROOT, check=True)
             subprocess.run([str(history_header)], check=True)
+            history_segment = pathlib.Path(directory) / "history_segment_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include",
+                "tests/history_segment_test.cpp", "-o", str(history_segment),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(history_segment)], check=True)
             outage = pathlib.Path(directory) / "outage_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

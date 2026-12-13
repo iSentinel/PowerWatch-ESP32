@@ -423,3 +423,5 @@ ee9165e all-five CI PASS; enhanced default artifact independently verified 11182
 2026-12-13: f0ddfc8 exact CI 49066424998 PASS. Bounded HistoryStream now matches in-memory prefix inspection across 5256 fragment/prefix combinations, host ABI 80 bytes, strict C++17/full Host QA PASS. No file I/O, boot/source header, runtime activation or flash. Next header and bounded file reader qualification. Earlier blocked operations not repeated.
 
 2026-12-13: 073919f exact CI 49080232470 PASS. Added independent 24-byte journal scope header, strict C++17 and full Host QA PASS. Header binds expected private IPv4 and nonzero boot ID, not authentication. Next bounded header-plus-record reader; no SD I/O or flash.
+
+2026-12-13: faf2e8e exact CI 49081407578 PASS. Combined HistorySegment checks expected meter/boot header before accepting records; 9312 fragment cases and full Host QA PASS, host ABI 152 bytes. No file I/O, repair, source authentication or runtime wiring. Next bounded file-reader contract.
