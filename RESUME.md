@@ -429,3 +429,5 @@ ee9165e all-five CI PASS; enhanced default artifact independently verified 11182
 2026-12-13: 7bcd827 exact CI 49082765424 PASS. Bounded FILE adapter (256-byte read buffer, 1 MiB declared extent ceiling), host temporary-file tests and read-error classification PASS; full Host QA PASS. No filesystem mount, physical SD operation, runtime wiring or flash. Next stable extent and optional storage lifecycle qualification.
 
 2026-12-13: 4c2ea43 exact CI 49083972865 PASS. Added seekable logical extent observation and bounded file inspection with before/after size classification. Temporary-file host tests and full Host QA PASS. No guarantee against same-size changes; caller must exclude writers. No SD I/O or runtime integration. Next optional storage ownership and retention policy.
+
+2026-12-13: 8384da2 exact CI 49084802612 PASS. Added default-disabled rotation and logical free-space advice, 1 MiB segment and provisional 4 MiB reserve; strict C++17/full Host QA PASS. No file creation/deletion, SD I/O or runtime activation. Next exclusive storage lifecycle and allocation/retention qualification.

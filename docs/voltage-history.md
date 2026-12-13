@@ -140,3 +140,23 @@ growth between separate observations, position preservation, invalid
 extent and partial record classification. No SD filesystem or target
 stdio behavior qualified. Next explicit optional storage owner/lifecycle
 and rotation policy.
+
+## Optional history retention advice
+
+HistoryRetention is disabled by default. The pure policy recommends
+append, new segment, inspection required or no space. Initial bounds
+are a segment limit of 1 MiB and a logical free-space reserve of 4 MiB.
+A new segment requires room for the header and first record; append
+requires one record. Subtraction-based bounds avoid overflow.
+Existing segments must have a complete matched header, clean record
+tail, consistent record count and unchanged observed size.
+
+These are recommendations only. No file creation, deletion,
+truncation, repair or write admission is implemented. A null
+inspection is not proof that a file is absent. A caller must
+independently qualify the current source/boot, exclusive file
+ownership, fresh space observation and monotonic record timestamp.
+Logical byte accounting does not bound filesystem allocation,
+metadata or write amplification. The reserve is provisional.
+Strict C++17 and full Host QA PASS. Next: storage lifecycle,
+owner-bound observations and allocation/retention qualification.
