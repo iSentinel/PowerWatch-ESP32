@@ -160,6 +160,26 @@ jobs:
           xtensa-esp32s3-elf-g++ --version
           idf.py -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" size
 
+  history-target-compile:
+    runs-on: ubuntu-24.04
+    container: espressif/idf:v5.5.6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile read-only history probe (no link or execution)
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /opt/esp/idf/export.sh
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          xtensa-esp32s3-elf-g++ --version
+          xtensa-esp32s3-elf-g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic -fstack-usage \
+            -Icomponents/power_core/include -Icomponents/network_policy/include \
+            -c tests/history_target_compile.cpp -o "$work/history.o"
+          test -s "$work/history.o"
+          cat "$work/"*.su
+          xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_target_compile_probe('
+
   native-mbedtls:
     runs-on: ubuntu-24.04
     container: espressif/idf:v5.5.6

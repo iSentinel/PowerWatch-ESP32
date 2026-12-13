@@ -215,3 +215,24 @@ exclude unrelated filesystem writers, establish a storage lease, or
 bound the time spent in a synchronous read. The header has not been
 linked into an ESP32 runtime task. No physical SD operation or firmware
 activation. Next: target-specific lifecycle and stack/time qualification.
+
+## Capacity and target compile probe
+
+A host fixture now checks the largest complete segment at the 1 MiB
+logical limit (1,048,560 bytes including header, 43,689 records), a
+16-byte partial tail at exactly 1 MiB, and rejection of a 1 MiB + 1
+byte file without record reads. Five optimized x86 host runs took
+25.699–25.944 ms per clean inspection. Unoptimized full Host QA
+reported 94.585 ms. These are observations, not portable latency
+limits or SD throughput. Host ABI coordinator/result sizes: 72/96
+bytes. GCC -O2 reports a 560-byte static frame for inspect_history_file,
+not the total nested stack or a target task budget. Stdio and mutex
+implementations can consume additional resources.
+
+The isolated history-target-compile CI job uses the pinned ESP-IDF
+container's Xtensa C++ compiler on a compile-only translation unit.
+It checks provisional object sizes and emits individual compiler stack
+usage records. Native compilation of the probe PASS; target CI
+pending. The object is neither linked nor executed nor distributed
+as firmware. No FreeRTOS task timing, high-water mark, filesystem
+exclusion, physical SD I/O or runtime activation has been qualified.
