@@ -174,6 +174,18 @@ def main():
                 "tests/history_sdk_task_test.cpp", "-o", str(history_sdk),
             ], cwd=ROOT, check=True)
             subprocess.run([str(history_sdk)], check=True, timeout=30)
+            history_memory = pathlib.Path(directory) / "history_memory_runtime_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include",
+                "-Icomponents/integration_runtime/include", "-Itests/mock_sdk",
+                "-Itests/history_sdk_compile/main",
+                "tests/history_memory_runtime_test.cpp",
+                "tests/history_sdk_compile/main/runtime_fixture.cpp",
+                "-o", str(history_memory),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(history_memory)], check=True, timeout=30)
             outage = pathlib.Path(directory) / "outage_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

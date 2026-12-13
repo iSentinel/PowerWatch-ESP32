@@ -199,6 +199,7 @@ jobs:
           test -s "$archive"
           xtensa-esp32s3-elf-nm -C "$archive" > "$work/symbols"
           grep ' T history_sdk_compile_probe(' "$work/symbols"
+          grep ' T powerwatch::qa::run_history_memory_fixture(' "$work/symbols"
           for symbol in xTaskGetCurrentTaskHandle esp_timer_get_time uxTaskGetStackHighWaterMark; do
             grep -E "[[:space:]]U $symbol$" "$work/symbols"
           done

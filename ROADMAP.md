@@ -57,7 +57,9 @@
 - [x] Single-owner identity and signed microsecond clock adapter, raw rollback and negative clock rejection; final full Host QA PASS.
 - [x] 76d6927 exact CI 49118022749 all six PASS; adapter probe static frame 736 B.
 - [x] Owner-bound SDK identity, signed clock and stack observation adapter; mock SDK and full Host QA PASS.
-- [ ] Actual SDK archive compile CI, then isolated runtime lifecycle/stack/latency qualification; no SD activation.
+- [x] 1c6e4aa exact CI 49120667902 all six PASS; actual SDK archive and three API symbols confirmed, probe frame 640 B.
+- [x] Isolated in-memory runtime fixture: clean/cancel/corrupt outcomes, stack/latency/owner rejection gates; full mock SDK Host QA PASS.
+- [ ] Memory fixture actual SDK archive CI, isolated executable and task runtime stack/latency qualification; no SD activation.
 - [x] Explicit incremental cancellation, sized session, diagnostic prefix and no further I/O after termination; full Host QA PASS.
 - [x] dc12ba3 exact CI 49092988503 all six PASS; cancellation probe and static target frames recorded.
 - [x] Incremental read-only session, at most 256 requested bytes per step, synchronous compatibility and full Host QA PASS.

@@ -494,3 +494,36 @@ remain pending. No linked application, task creation, storage
 activation, physical SD access or firmware flash is required.
 Next: review real SDK compile evidence and define isolated runtime
 task lifetime/stack/latency acceptance without storage activation.
+
+## Isolated memory runtime fixture
+
+Exact 1c6e4aa CI 49120667902 passed all six jobs, including the
+actual ESP-IDF archive-only build. References to current task,
+ESP timer and stack high-water APIs were verified. The actual SDK
+probe reported a 640 B static frame; SDK poll, result and stack
+observation frames were 48, 32 and 32 B respectively. These are
+individual compiler frames, not measured runtime stack usage.
+
+The isolated QA archive now includes run_history_memory_fixture.
+It executes in the caller's task with a 1,560-byte synthetic
+read-only memory stream and no filesystem mount, networking or
+persistent storage. The clean case completes seven chunks, the
+cancel case stops after two chunks, and the corrupt case rejects
+record 30 after 29 valid records. At most 128 polls are permitted;
+the requested 10 ms delay is rounded to at least one RTOS tick.
+The provisional gates are elapsed time below 2 s, maximum observed
+tick duration at most 50 ms and remaining stack at least 2,048 B.
+The elapsed observation covers stream acquisition through destruction;
+fixture preparation is outside it. These cooperative gates cannot
+interrupt blocking stdio. The caller must provide sufficient stack
+and a live task. No task is created by the fixture.
+
+Strict C++17 and full Host QA PASS with the scripted mock SDK.
+Three expected outcomes and three rejection gates (stack, latency,
+missing owner) passed. Mock timer and stack values are not target
+measurements. Actual SDK compilation of the added memory fixture,
+including fmemopen availability, is pending CI. No linked application,
+target execution, flash, physical SD access or production changes.
+
+Next: review target archive evidence; qualify isolated executable
+and actual task execution separately with approved test environment.
