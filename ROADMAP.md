@@ -200,7 +200,9 @@
 - [ ] Authenticated time source and continuous handshake-time qualification.
 - [x] Offline single-snapshot CSV schema 1, bounded output and independent JSON parity QA, target CI PASS (dece39d/f4e86b4).
 - [x] Offline RAM history CSV pages, 120 retained rows across eight pages, exact capacity and missing/zero semantics; full Host QA PASS.
-- [ ] History CSV target compile evidence and immutable export snapshot/page consistency; no HTTP or storage activation.
+- [x] bd30401 exact CI 49125700070 all six PASS; CSV probe 48 B and page serializer 176 B static frames.
+- [x] Immutable RAM export snapshot with frozen scope and byte-identical pages across ring replacement; full Host QA PASS.
+- [ ] Snapshot target compile evidence, bounded export session/lifetime and admission revalidation; no HTTP or storage activation.
 - [x] Offline resource diagnostics: consistent freshness, largest-block share and Ukrainian dashboard sample age, target CI PASS (f4e86b4).
 - [x] Offline non-secret configuration inventory, independent intent/profile state, bounded JSON and freshness QA, CI PASS (f331f38/8ca06f3).
 - [ ] Authenticated Web UI, actual configuration owner integration/writes, CSV history/transport, live resource collection.

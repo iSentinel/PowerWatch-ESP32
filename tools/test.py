@@ -715,6 +715,15 @@ def main():
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/history_csv_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True, timeout=30)
+            history_export = pathlib.Path(directory) / "history_export_snapshot_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include",
+                "-Icomponents/local_management/include",
+                "tests/history_export_snapshot_test.cpp", "-o", str(history_export),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(history_export)], check=True, timeout=30)
             subprocess.run(["python3","tests/configuration_view_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             subprocess.run(["python3","tests/ha_voltage_test.py",

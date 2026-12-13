@@ -187,6 +187,7 @@ jobs:
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_dispatch_compile_probe('
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_adapter_compile_probe('
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_csv_compile_probe('
+          xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_export_compile_probe('
 
       - name: Compile isolated SDK task adapter archive (no firmware link or execution)
         shell: bash

@@ -612,3 +612,30 @@ No HTTP route, Web UI activation, persistent file access or device flash.
 Next: qualify immutable export snapshots and page consistency before
 considering authenticated route integration. Actual FreeRTOS/SD
 qualification remains a separate open gate.
+
+## Immutable RAM export snapshot
+
+Exact bd30401 CI 49125700070 completed all six jobs. Xtensa
+reported individual static frames of 48 B for the CSV probe
+and 176 B for the page serializer. No runtime measurement.
+
+HistoryExportSnapshot owns a const copy of the bounded RAM ring
+and its caller-qualified scope. It is noncopyable and exposes
+only const page reads. No source reference is retained.
+The owner must exclude writes while constructing the snapshot;
+the constructor is not a synchronization primitive. Later ring
+updates and caller scope changes cannot affect the frozen pages.
+
+Strict C++17 and full Host QA PASS. The fixture freezes 120
+retained records, then completely replaces the source ring
+before each of eight page reads (960 subsequent appends);
+every page remains byte-identical to its initial value.
+Empty snapshots, invalid scope, offsets and insufficient output
+capacity are also checked. Host snapshot object 1952 B; native
+compile-only probe PASS and provisional 2176 B target bound
+pending CI. This memory is additional to the live ring and
+output buffer. No actual task, HTTP route, filesystem access
+or firmware activation. Next: bounded single-owner export
+session, snapshot lifetime and admission revalidation before
+any route integration. Source authentication, synchronization
+at capture, target RAM and actual runtime remain unqualified.
