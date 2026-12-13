@@ -296,3 +296,33 @@ stream ownership transfer, filesystem exclusion or physical SD I/O.
 The caller must keep the stream alive and exclusive for the entire
 session. Next: explicit task-owned stream lifetime and target
 resource review, with no automatic restart or device activation.
+
+## Owned read-only stream lifecycle
+
+Exact dc12ba3 CI 49092988503 completed all six jobs. Xtensa
+GCC 14.2.0 reported individual static frames of 352 B for
+SizedHistoryReadSession::step, 720 B for the synchronous sized
+adapter, 208 B for the coordinator probe, 416 B for the cancellation
+probe and 48 B for record decode. Object bounds passed. These
+are historical compiler observations, not measured task stack usage.
+
+HistoryReadTask is an independent single-task, one-shot model.
+It takes exclusive ownership of a caller-provided already-open
+read-only stream using a move-only RAII handle. On normal completion,
+cancellation or failure, the session is destroyed before closing the
+stream. Explicit completion reports fclose status; a failed close
+is faulted, not completed. Destruction of an unfinished object
+releases the handle without publishing a completed inspection.
+
+Strict C++17 and full Host QA PASS. Linux fixtures check descriptor
+closure after completion, each of seven cancellation boundaries,
+invalid/partial input and abandonment; null input is rejected.
+The host object is 472 B. Native compile-only probe PASS; provisional
+640 B object budget and owned lifecycle symbol added to Xtensa CI.
+Close failure has not been independently injected; temporary fixtures
+are update-mode streams used only for test preparation and reading.
+The caller must supply an exclusive read-only stream in actual use.
+No actual task, mount, storage writer, physical SD I/O or firmware
+activation. No guarantee against blocking stdio or filesystem
+mutation by unrelated code. Next: target evidence and scheduling/
+cancellation latency contract before any runtime integration.

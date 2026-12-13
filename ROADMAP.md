@@ -45,8 +45,10 @@
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
+- [x] One-shot owned read-only stream lifecycle; completion, cancellation, fault and abandonment release tests; full Host QA PASS.
+- [ ] Owned lifecycle target compile probe, close-error injection and task scheduling/stack/latency qualification; no SD activation.
 - [x] Explicit incremental cancellation, sized session, diagnostic prefix and no further I/O after termination; full Host QA PASS.
-- [ ] Target cancellation compile probe and task-owned stream lifetime, scheduling and runtime stack/latency qualification; no SD activation.
+- [x] dc12ba3 exact CI 49092988503 all six PASS; cancellation probe and static target frames recorded.
 - [x] Incremental read-only session, at most 256 requested bytes per step, synchronous compatibility and full Host QA PASS.
 - [x] 8c03319 exact CI 49090743936 all six PASS; incremental reader Xtensa resource evidence recorded (592 B synchronous reader frame).
 - [x] Maximum-extent host QA: 43,689 records, partial and oversized boundaries; full Host QA PASS.
