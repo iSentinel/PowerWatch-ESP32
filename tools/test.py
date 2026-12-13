@@ -186,6 +186,21 @@ def main():
                 "-o", str(history_memory),
             ], cwd=ROOT, check=True)
             subprocess.run([str(history_memory)], check=True, timeout=30)
+            history_entry = pathlib.Path(directory) / "history_runtime_entry_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Itests/history_sdk_compile/main",
+                "tests/history_runtime_entry_test.cpp",
+                "tests/history_sdk_compile/main/runtime_entry.cpp",
+                "-o", str(history_entry),
+            ], cwd=ROOT, check=True)
+            entry = subprocess.run([str(history_entry)], check=True, timeout=30,
+                                   capture_output=True, text=True)
+            print(entry.stdout, end="")
+            if (entry.stdout.count("HISTORY_QA overall=PASS") != 1
+                    or entry.stdout.count("HISTORY_QA overall=FAIL") != 1
+                    or entry.stdout.count("HISTORY_QA case=") != 6):
+                raise RuntimeError("history QA entry result mismatch")
             outage = pathlib.Path(directory) / "outage_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

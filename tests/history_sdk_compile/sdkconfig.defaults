@@ -1,0 +1,2 @@
+# Isolated QA application only. Provisional stack allocation in bytes.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

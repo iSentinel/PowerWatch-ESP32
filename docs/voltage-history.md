@@ -527,3 +527,29 @@ target execution, flash, physical SD access or production changes.
 
 Next: review target archive evidence; qualify isolated executable
 and actual task execution separately with approved test environment.
+
+## Isolated executable link qualification
+
+Exact 85e975e CI 49121523689 passed all six jobs, including
+the actual SDK memory fixture archive. The compiler reported
+2,192 B for run_history_memory_fixture, 176 B for drive, 96 B
+for prepare and 32 B for expected. These individual static frames
+do not establish the nested task stack or runtime high-water.
+
+The isolated tests/history_sdk_compile project now has an app_main
+that reports clean, cancel and corrupt cases independently and
+emits a single overall PASS/FAIL marker. It runs all cases even if
+one fails. A provisional 8,192 B main-task stack is requested via
+the isolated sdkconfig.defaults. No production project changes.
+
+Native entry-point test and full Host QA PASS; mocked outcome tests
+verify both overall markers and all three case invocations. CI
+now checks the isolated configuration, links its ELF, verifies
+app_main and memory-fixture symbols, and records size and SHA256.
+The isolated ELF is not uploaded or executed; no flash, network
+setup or persistent storage access is requested by the fixture.
+Actual target link evidence is pending. The mock entry output
+does not qualify real timing or stack results.
+
+Next: review isolated link evidence, then qualify task execution
+only in a separately approved and available target test environment.
