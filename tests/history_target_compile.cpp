@@ -7,6 +7,7 @@ using namespace powerwatch;
 static_assert(!std::is_copy_constructible<HistoryReadCoordinator>::value);
 static_assert(sizeof(HistoryReadCoordinator)<=192,"coordinator object budget");
 static_assert(sizeof(SizedHistoryInspection)<=128,"inspection result budget");
+static_assert(sizeof(HistoryReadSession)<=320,"read session object budget");
 
 bool history_target_compile_probe(std::FILE* file,const HistoryScope& scope,
                                   SizedHistoryInspection& result) {

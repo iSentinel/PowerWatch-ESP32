@@ -15,37 +15,64 @@ struct HistoryReadResult {
 };
 constexpr std::size_t history_reader_max_extent=1024U*1024U;
 
-// Caller owns a stable read-only stream positioned at segment start.
-// Inspect exactly the declared extent, never probe beyond it.
+// Caller owns a stable read-only stream at segment start for the entire
+// session. Each step requests at most one 256-byte chunk. It does not
+// bound the blocking time of fread or its internal buffering.
+class HistoryReadSession {
+public:
+    HistoryReadSession(std::FILE* file,const HistoryScope& scope,
+                       std::size_t extent):
+        file_(file),extent_(extent),segment_(scope,extent) {
+        active_=file && extent>=24 && extent<=history_reader_max_extent
+            && valid_history_scope(scope);
+    }
+
+    HistoryReadSession(const HistoryReadSession&)=delete;
+    HistoryReadSession& operator=(const HistoryReadSession&)=delete;
+
+    bool active() const { return active_; }
+    HistoryReadResult result() const { return result_; }
+
+    // True means another step is needed. Terminal calls do not read.
+    bool step() {
+        if (!active_) return false;
+        std::array<std::uint8_t,256> chunk{};
+        const auto requested=std::min(chunk.size(),extent_-result_.bytes_read);
+        const auto count=std::fread(chunk.data(),1,requested,file_);
+        result_.bytes_read+=count;
+        if (std::ferror(file_)) return finish(HistoryReadState::io_error);
+        if (count && !segment_.feed(chunk.data(),count))
+            return finish(HistoryReadState::rejected);
+        if (count<requested)
+            return finish(std::feof(file_)?HistoryReadState::early_eof:
+                HistoryReadState::io_error);
+        if (result_.bytes_read==extent_)
+            return finish(HistoryReadState::extent_complete);
+        return true;
+    }
+
+private:
+    bool finish(HistoryReadState state) {
+        result_.state=state;
+        result_.inspection=segment_.finish();
+        active_=false;
+        return false;
+    }
+
+    std::FILE* file_;
+    std::size_t extent_;
+    HistorySegment segment_;
+    HistoryReadResult result_{};
+    bool active_=false;
+};
+
+// Synchronous compatibility adapter; no change to the declared extent contract.
 // extent_complete describes I/O, not journal validity or actual EOF.
 inline HistoryReadResult inspect_history_file(std::FILE* file,
     const HistoryScope& scope,std::size_t extent) {
-    HistoryReadResult result{};
-    if (!file || extent<24 || extent>history_reader_max_extent ||
-        !valid_history_scope(scope)) return result;
-    HistorySegment segment(scope,extent);
-    std::array<std::uint8_t,256> chunk{};
-    result.state=HistoryReadState::extent_complete;
-    while (result.bytes_read<extent) {
-        const auto requested=std::min(chunk.size(),extent-result.bytes_read);
-        const auto count=std::fread(chunk.data(),1,requested,file);
-        result.bytes_read+=count;
-        if (std::ferror(file)) {
-            result.state=HistoryReadState::io_error;
-            break;
-        }
-        if (count && !segment.feed(chunk.data(),count)) {
-            result.state=HistoryReadState::rejected;
-            break;
-        }
-        if (count<requested) {
-            result.state=std::feof(file)?HistoryReadState::early_eof:
-                HistoryReadState::io_error;
-            break;
-        }
-    }
-    result.inspection=segment.finish();
-    return result;
+    HistoryReadSession session(file,scope,extent);
+    while (session.step()) {}
+    return session.result();
 }
 
 }

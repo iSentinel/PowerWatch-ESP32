@@ -236,3 +236,32 @@ usage records. Native compilation of the probe PASS; target CI
 pending. The object is neither linked nor executed nor distributed
 as firmware. No FreeRTOS task timing, high-water mark, filesystem
 exclusion, physical SD I/O or runtime activation has been qualified.
+
+## Target compiler evidence and incremental reader
+
+Exact ddf3893 CI 49090033563 completed all six jobs successfully.
+The ESP-IDF 5.5.6 Xtensa compiler (GCC 14.2.0) reported individual
+static frames of 528 B for inspect_history_file, 48 B for record
+decode, 48 B for extent observation and 272 B for the compile probe.
+Provisional coordinator and result object bounds passed. These frames
+describe the earlier implementation; they are not a measured combined
+task stack or a runtime high-water mark.
+
+HistoryReadSession now advances at most one 256-byte requested chunk
+per step. It preserves parser state across calls; the synchronous
+adapter drives the same session to completion. While active, the
+result is provisional (invalid_input is the initial state, not a
+terminal error until active is false). The caller retains exclusive
+access to a stable, correctly positioned stream for the session's
+entire lifetime. Terminal calls perform no additional I/O. Neither
+the chunk bound nor the session API bounds blocking fread latency or
+stdio read-ahead. No task scheduling, filesystem exclusion, storage
+mount, repair or physical SD operation is implemented.
+
+Strict C++17 session tests and full Host QA PASS, including the
+maximum-extent fixture, boundary fragments, early EOF, corrupt data
+and terminal no-op. Host session object is 232 B. The isolated
+target probe adds a provisional 320 B session-object budget;
+native compile PASS, new target CI pending. Next review target
+frames and design a task-owned incremental lifecycle with explicit
+stream lifetime and cancellation semantics. No runtime activation.
