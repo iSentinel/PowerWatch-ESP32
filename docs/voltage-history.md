@@ -160,3 +160,23 @@ Logical byte accounting does not bound filesystem allocation,
 metadata or write amplification. The reserve is provisional.
 Strict C++17 and full Host QA PASS. Next: storage lifecycle,
 owner-bound observations and allocation/retention qualification.
+
+## Offline inspection ownership
+
+HistoryInspectionOwner models a single-task, default-disabled inspection
+lifecycle. An enabled instance binds one expected meter/boot scope and
+admits only one outstanding claim. Completion checks instance identity,
+sequence and scope. A non-complete inspection latches faulted state;
+there is no automatic fault reset. Disable is allowed only when idle,
+and the sequence is retained across disable/enable.
+
+This is not a thread-safe mutex or filesystem lease. The caller must
+serialize all calls, keep the owner alive for all claims, and supply the
+result from the corresponding inspection. Claim fields are not
+authenticated; the result itself is not bound cryptographically or by
+a storage handle to the claim. No permission to mount, write, repair,
+delete or rotate storage is provided. No runtime integration.
+Strict C++17 and full Host QA PASS; stale/foreign claims, disabled
+default, scope mismatch, busy disable and fault latch tested.
+Next: source-bound inspection result and actual owner/task lifecycle
+qualification, without automatic recovery.

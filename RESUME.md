@@ -431,3 +431,5 @@ ee9165e all-five CI PASS; enhanced default artifact independently verified 11182
 2026-12-13: 4c2ea43 exact CI 49083972865 PASS. Added seekable logical extent observation and bounded file inspection with before/after size classification. Temporary-file host tests and full Host QA PASS. No guarantee against same-size changes; caller must exclude writers. No SD I/O or runtime integration. Next optional storage ownership and retention policy.
 
 2026-12-13: 8384da2 exact CI 49084802612 PASS. Added default-disabled rotation and logical free-space advice, 1 MiB segment and provisional 4 MiB reserve; strict C++17/full Host QA PASS. No file creation/deletion, SD I/O or runtime activation. Next exclusive storage lifecycle and allocation/retention qualification.
+
+2026-12-13: 8a891c2 exact CI 49086336766 PASS. Independent offline default-disabled inspection owner, single active claim, scope/sequence checks and fault latch; strict C++17/full Host QA PASS. Not a mutex or actual file lease, no write admission, SD I/O or runtime integration. Next owner-bound inspection result and task lifecycle qualification.

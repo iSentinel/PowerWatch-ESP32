@@ -45,6 +45,8 @@
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
+- [x] Offline single-task inspection ownership model, explicit enable, exact scope/sequence and fault latch; Host QA PASS, target CI pending.
+- [ ] Qualify owner-bound inspection result and actual task/filesystem exclusion.
 - [x] Default-disabled pure history rotation/free-space advice with bounded clean-segment observations; Host QA PASS, target CI pending.
 - [x] Observe logical file extent before/after bounded inspection; host fixtures and full Host QA PASS, target CI pending.
 - [ ] Exclusive storage lifecycle and optional rotation; unchanged size alone does not qualify a stable file.

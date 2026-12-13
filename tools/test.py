@@ -85,6 +85,14 @@ def main():
                 "tests/history_retention_test.cpp", "-o", str(history_retention),
             ], cwd=ROOT, check=True)
             subprocess.run([str(history_retention)], check=True)
+            history_owner = pathlib.Path(directory) / "history_inspection_owner_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include",
+                "tests/history_inspection_owner_test.cpp", "-o", str(history_owner),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(history_owner)], check=True)
             outage = pathlib.Path(directory) / "outage_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
