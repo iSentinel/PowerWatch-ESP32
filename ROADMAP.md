@@ -46,7 +46,9 @@
 
 ## 0.3.0 — Shelly
 - [x] One-shot owned read-only stream lifecycle; completion, cancellation, fault and abandonment release tests; full Host QA PASS.
-- [ ] Owned lifecycle target compile probe, close-error injection and task scheduling/stack/latency qualification; no SD activation.
+- [x] bbffd55 exact CI 49096542102 all six PASS; owned lifecycle static frames recorded.
+- [x] Ten synthetic glibc close-EIO fixtures; full Host QA PASS.
+- [ ] Caller-driven step scheduling/deadline policy and actual task stack/latency qualification; no SD activation.
 - [x] Explicit incremental cancellation, sized session, diagnostic prefix and no further I/O after termination; full Host QA PASS.
 - [x] dc12ba3 exact CI 49092988503 all six PASS; cancellation probe and static target frames recorded.
 - [x] Incremental read-only session, at most 256 requested bytes per step, synchronous compatibility and full Host QA PASS.

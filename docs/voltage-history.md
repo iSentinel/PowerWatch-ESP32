@@ -326,3 +326,24 @@ No actual task, mount, storage writer, physical SD I/O or firmware
 activation. No guarantee against blocking stdio or filesystem
 mutation by unrelated code. Next: target evidence and scheduling/
 cancellation latency contract before any runtime integration.
+
+## Close-error qualification
+
+Exact bbffd55 CI 49096542102 completed all six jobs. Xtensa GCC
+14.2.0 emitted individual static frames of 544 B for the owned
+lifecycle probe, 656 B for the cancellation probe, 496 B for the
+coordinator probe, 352 B for the sized step and 96 B for the sized
+session constructor. Object bounds passed. These are not total
+nested stack or runtime high-water measurements.
+
+The glibc-only host fixture injects EIO through a synthetic read-only
+fopencookie stream close callback. Ten cases cover clean completion,
+seven cancellation boundaries, invalid scope and abandonment.
+Explicit termination with a failed close is faulted even when the
+inspection itself is clean. Terminal operations and destruction
+never repeat the close. Abandonment cannot report its close result.
+Strict C++17 and full Host QA PASS. Non-glibc hosts skip this fixture;
+actual target stdio/SD close behavior remains unqualified.
+
+Next: caller-driven scheduling policy and monotonic deadline checks.
+No runtime integration, file repair, physical SD access or activation.
