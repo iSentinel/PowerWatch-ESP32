@@ -46,3 +46,22 @@ Next: bounded streaming reader, explicit journal boot/source header,
 optional persistence and retention, interrupted-write recovery
 qualification, and independent hardware acceptance. No SD mount,
 truncation, file write or runtime activation in this increment.
+
+## Bounded streaming inspection
+
+HistoryStream accepts arbitrary fragments within an explicit total
+byte limit. It retains a single incomplete 24-byte record and
+returns the count, last timestamp and tail classification of the
+valid prefix. Finish is idempotent and further input is rejected.
+On invalid input, corrupt records or non-increasing timestamps,
+the stream stops permanently. The received count is the number
+of bytes admitted in input chunks, not the number of validated
+bytes; use valid_bytes for the validated prefix length.
+
+Host ABI size is 80 bytes (128-byte host budget); no target RAM
+claim. All 5256 combinations of prefix length and fragment size
+match the existing in-memory inspector, with additional fault
+cases and full Host QA PASS. This is still a pure in-memory
+inspector, not file I/O or a journal recovery transaction.
+Next: explicit boot/source header, bounded reader integration,
+optional persistence and physical interruption qualification.

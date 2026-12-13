@@ -419,3 +419,5 @@ ee9165e all-five CI PASS; enhanced default artifact independently verified 11182
 2026-12-13: 481b894 all-five CI PASS, prior independently verified artifact. Independent boot-local voltage history ring (120 records, host ABI 1936 bytes), strict C++17 and full Host QA PASS. No runtime wiring, SD write or flash. Earlier blocked cadence change not retried. Next optional persistence format, retention/recovery and source/owner integration.
 
 2026-12-13: 50b8c6a all-five CI PASS. Previous record prototype integrated against real VoltageHistory headers. 192 single-bit corruptions, 73 prefix lengths, invalid and out-of-order tail checks, strict C++17/full Host QA PASS. No SD I/O or runtime integration. Next bounded streaming and boot/source scope. Earlier blocked operations not repeated.
+
+2026-12-13: f0ddfc8 exact CI 49066424998 PASS. Bounded HistoryStream now matches in-memory prefix inspection across 5256 fragment/prefix combinations, host ABI 80 bytes, strict C++17/full Host QA PASS. No file I/O, boot/source header, runtime activation or flash. Next header and bounded file reader qualification. Earlier blocked operations not repeated.
