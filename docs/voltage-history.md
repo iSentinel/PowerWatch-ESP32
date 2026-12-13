@@ -466,3 +466,31 @@ No physical SD operation or runtime activation.
 Next: isolated SDK task-identity/clock adapter and lifecycle evidence,
 with no storage activation. Actual target stack high-water and latency
 remain unqualified.
+
+## Isolated SDK task identity and clock integration
+
+Exact 76d6927 CI 49118022749 completed all six jobs. Xtensa
+reported a 736 B static frame for the identity adapter probe,
+352 B for the sized step and 96 B for its constructor.
+The 960 B adapter object bound passed.
+
+HistorySdkTask binds the owner to xTaskGetCurrentTaskHandle at
+construction and samples the signed esp_timer_get_time clock.
+It rejects a negative initial clock and a raw clock regression
+before the first step, even within one millisecond. Foreign
+callers cannot poll, retrieve results or sample the stack.
+Owner-only stack_high_water forwards uxTaskGetStackHighWaterMark
+using ESP-IDF's byte units. Calls must be serialized; the original
+task must remain alive and construct/destroy its own adapter.
+The identity comparison is not synchronization or a lifetime lease.
+
+Strict C++17 and full Host QA PASS using scripted mock SDK calls.
+The mock 2048 B high-water value is not a hardware measurement.
+Host adapter object 632 B. An isolated ESP-IDF project builds only
+its main component archive with the actual SDK headers and checks
+the three SDK symbol references. Native object-only probe PASS;
+actual SDK archive CI and the provisional 1024 B object budget
+remain pending. No linked application, task creation, storage
+activation, physical SD access or firmware flash is required.
+Next: review real SDK compile evidence and define isolated runtime
+task lifetime/stack/latency acceptance without storage activation.

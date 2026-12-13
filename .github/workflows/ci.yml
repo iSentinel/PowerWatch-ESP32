@@ -186,6 +186,24 @@ jobs:
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_dispatch_compile_probe('
           xtensa-esp32s3-elf-nm -C "$work/history.o" | grep ' T history_adapter_compile_probe('
 
+      - name: Compile isolated SDK task adapter archive (no firmware link or execution)
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /opt/esp/idf/export.sh
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          idf.py -C tests/history_sdk_compile -B "$work/build" -D "SDKCONFIG=$work/sdkconfig" set-target esp32s3
+          cmake --build "$work/build" --target __idf_main
+          archive="$work/build/esp-idf/main/libmain.a"
+          test -s "$archive"
+          xtensa-esp32s3-elf-nm -C "$archive" > "$work/symbols"
+          grep ' T history_sdk_compile_probe(' "$work/symbols"
+          for symbol in xTaskGetCurrentTaskHandle esp_timer_get_time uxTaskGetStackHighWaterMark; do
+            grep -E "[[:space:]]U $symbol$" "$work/symbols"
+          done
+          find "$work/build/esp-idf/main" -name '*.su' -exec cat {} +
+
   native-mbedtls:
     runs-on: ubuntu-24.04
     container: espressif/idf:v5.5.6
