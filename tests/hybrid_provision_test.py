@@ -1,4 +1,5 @@
 """Synthetic offline profile and combined NVS generator tests."""
+
 import pathlib
 import runpy
 import struct
@@ -18,9 +19,13 @@ class HybridProvisionTests(unittest.TestCase):
     def test_record(self):
         record = ENCODE("192.168.1.10", "192.168.1.1", UUID, True, True)
         self.assertEqual(len(record), 56)
-        self.assertEqual(record[:16], bytes.fromhex("5057484301070000c0a8010ac0a80101"))
+        self.assertEqual(
+            record[:16], bytes.fromhex("5057484301070000c0a8010ac0a80101")
+        )
         self.assertEqual(record[16:52], UUID.encode())
-        self.assertEqual(struct.unpack("<I", record[52:])[0], zlib.crc32(record[:52]))
+        self.assertEqual(
+            struct.unpack("<I", record[52:])[0], zlib.crc32(record[:52])
+        )
         self.assertEqual(record[5], 7)
         self.assertEqual(ENCODE("10.0.0.1", "10.0.0.2", UUID)[5], 1)
 
@@ -34,9 +39,8 @@ class HybridProvisionTests(unittest.TestCase):
             ("192.168.1.10", "::1", UUID),
             ("192.168.1.10", "192.168.1.1", UUID + "\n"),
         ]:
-            with self.subTest(a=a, b=b):
-                with self.assertRaises(ValueError):
-                    ENCODE(a, b, uuid)
+            with self.subTest(a=a, b=b), self.assertRaises(ValueError):
+                ENCODE(a, b, uuid)
 
     def test_combined_image(self):
         with tempfile.TemporaryDirectory() as temp:

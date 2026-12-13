@@ -1,4 +1,7 @@
-"""Test byte compatibility and private output constraints using fake credentials."""
+"""Test byte compatibility and private output constraints using fake
+credentials.
+"""
+
 import pathlib
 import runpy
 import tempfile
@@ -9,6 +12,8 @@ TOOL = runpy.run_path(str(ROOT / "tools/provision_wifi.py"))
 
 
 class ProvisionTests(unittest.TestCase):
+    """Check Wi-Fi profile encoding and private image output."""
+
     def test_record(self):
         value = TOOL["encode_profile"]("Example", "fake-pass")
         self.assertEqual(len(value), 99)
@@ -17,12 +22,16 @@ class ProvisionTests(unittest.TestCase):
         self.assertEqual(value[36:], b"fake-pass".ljust(63, b"\0"))
 
     def test_invalid(self):
-        for ssid, password in [("", "fake-pass"), ("a"*33, "fake-pass"),
-                               ("a\0b", "fake-pass"), ("a", "short"),
-                               ("a", "a"*64), ("a", "abcdé1234")]:
-            with self.subTest(ssid=ssid):
-                with self.assertRaises(ValueError):
-                    TOOL["encode_profile"](ssid, password)
+        for ssid, password in [
+            ("", "fake-pass"),
+            ("a" * 33, "fake-pass"),
+            ("a\0b", "fake-pass"),
+            ("a", "short"),
+            ("a", "a" * 64),
+            ("a", "abcdé1234"),
+        ]:
+            with self.subTest(ssid=ssid), self.assertRaises(ValueError):
+                TOOL["encode_profile"](ssid, password)
 
     def test_no_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -56,7 +65,9 @@ class ProvisionTests(unittest.TestCase):
                 "pathlib.Path(sys.argv[3]).write_bytes(bytes(0x6000))\n"
             )
             dest = root / "out"
-            TOOL["generate"](generator, dest, TOOL["encode_profile"]("Example", "fake-pass"))
+            TOOL["generate"](
+                generator, dest, TOOL["encode_profile"]("Example", "fake-pass")
+            )
             self.assertEqual(dest.stat().st_mode & 0o777, 0o700)
             self.assertEqual((dest / "nvs.bin").stat().st_mode & 0o777, 0o600)
             self.assertEqual(list(dest.iterdir()), [dest / "nvs.bin"])

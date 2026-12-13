@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""Prepare a PRIVATE fresh-device NVS image; never connect or flash a device."""
+"""Prepare a PRIVATE fresh-device NVS image; never connect or flash a
+device.
+"""
+
 import argparse
+import contextlib
 import csv
 import getpass
 import os
@@ -11,6 +15,23 @@ import tempfile
 import warnings
 
 NVS_SIZE = 0x6000
+NVS_GENERATOR = (
+    "components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py"
+)
+# Optional switches: (flag, help text).
+OPTIONAL_PROFILES = (
+    ("--hybrid", "Include a dedicated power-check profile"),
+    ("--direct-mains", "Attest that Shelly is powered by monitored mains"),
+    (
+        "--independent-reference",
+        "Attest that reference remains on backup power",
+    ),
+    ("--shelly", "Include IP-bound Shelly Digest credentials"),
+    (
+        "--telegram",
+        "Include private Telegram profile (no delivery initialization)",
+    ),
+)
 
 
 def encode_profile(ssid, password):
@@ -19,32 +40,66 @@ def encode_profile(ssid, password):
     password = password.encode("ascii")
     if not 1 <= len(ssid) <= 32 or b"\0" in ssid:
         raise ValueError("SSID must be 1–32 non-NUL UTF-8 bytes")
-    if not 8 <= len(password) <= 63 or any(not 32 <= b <= 126 for b in password):
+    if not 8 <= len(password) <= 63 or any(
+        not 32 <= b <= 126 for b in password
+    ):
         raise ValueError("Password must be 8–63 printable ASCII bytes")
-    return bytes((1, 1, len(ssid), len(password))) + ssid.ljust(32, b"\0") + password.ljust(63, b"\0")
+    return (
+        bytes((1, 1, len(ssid), len(password)))
+        + ssid.ljust(32, b"\0")
+        + password.ljust(63, b"\0")
+    )
 
 
 def write_settings(source, profile, hybrid, shelly, telegram=None):
     """Write the private temporary SDK CSV."""
     with source.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
-        writer.writerows([
-            ("key", "type", "encoding", "value"),
-            ("powerwatch", "namespace", "", ""),
-            ("schema", "data", "u32", "1"),
-            ("pw_wifi", "namespace", "", ""),
-            ("profile", "data", "hex2bin", profile.hex()),
-        ])
-        for namespace, blob in (("pw_hybrid", hybrid), ("pw_shelly", shelly),
-                                ("pw_telegram", telegram)):
+        writer.writerows(
+            [
+                ("key", "type", "encoding", "value"),
+                ("powerwatch", "namespace", "", ""),
+                ("schema", "data", "u32", "1"),
+                ("pw_wifi", "namespace", "", ""),
+                ("profile", "data", "hex2bin", profile.hex()),
+            ]
+        )
+        for namespace, blob in (
+            ("pw_hybrid", hybrid),
+            ("pw_shelly", shelly),
+            ("pw_telegram", telegram),
+        ):
             if blob is not None:
-                writer.writerows([
-                    (namespace, "namespace", "", ""),
-                    ("profile", "data", "hex2bin", blob.hex()),
-                ])
+                writer.writerows(
+                    [
+                        (namespace, "namespace", "", ""),
+                        ("profile", "data", "hex2bin", blob.hex()),
+                    ]
+                )
 
 
-def generate(generator, output, profile, hybrid=None, shelly=None, telegram=None):
+def run_nvs_generator(generator, source, image):
+    """Run the ESP-IDF NVS generator and check the image size."""
+    result = subprocess.run(
+        [
+            *(sys.executable, str(generator), "generate"),
+            *(str(source), str(image), hex(NVS_SIZE)),
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+    if (
+        result.returncode
+        or not image.is_file()
+        or image.stat().st_size != NVS_SIZE
+    ):
+        raise ValueError("NVS generator failed or returned unexpected size")
+
+
+def generate(
+    generator, output, profile, hybrid=None, shelly=None, telegram=None
+):
     """Generate into a new private directory; remove failed scratch output."""
     if telegram is not None and shelly is None:
         raise ValueError("Telegram profile requires Shelly profile")
@@ -58,39 +113,23 @@ def generate(generator, output, profile, hybrid=None, shelly=None, telegram=None
             source = pathlib.Path(work) / "settings.csv"
             image = pathlib.Path(work) / "nvs.bin"
             write_settings(source, profile, hybrid, shelly, telegram)
-            result = subprocess.run(
-                [sys.executable, str(generator), "generate", str(source),
-                 str(image), hex(NVS_SIZE)],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
-            )
-            if result.returncode or not image.is_file() or image.stat().st_size != NVS_SIZE:
-                raise ValueError("NVS generator failed or returned unexpected size")
+            run_nvs_generator(generator, source, image)
             os.chmod(image, 0o600)
             image.rename(output / "nvs.bin")
     except BaseException:
         # Only our newly created empty directory; never recurse over user data.
-        try:
+        with contextlib.suppress(OSError):
             output.rmdir()
-        except OSError:
-            pass
         raise
 
 
-def main():
-    """Read secrets without echo, and generate an unencrypted local image."""
+def parse_args():
+    """Read and cross-check the command-line options."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--idf-path", type=pathlib.Path, required=True)
     parser.add_argument("--output", type=pathlib.Path, required=True)
-    parser.add_argument("--hybrid", action="store_true",
-                        help="Include a dedicated power-check profile")
-    parser.add_argument("--direct-mains", action="store_true",
-                        help="Attest that Shelly is powered by monitored mains")
-    parser.add_argument("--independent-reference", action="store_true",
-                        help="Attest that reference remains on backup power")
-    parser.add_argument("--shelly", action="store_true",
-                        help="Include IP-bound Shelly Digest credentials")
-    parser.add_argument("--telegram", action="store_true",
-                        help="Include private Telegram profile (no delivery initialization)")
+    for flag, text in OPTIONAL_PROFILES:
+        parser.add_argument(flag, action="store_true", help=text)
     args = parser.parse_args()
     if args.telegram and not args.shelly:
         parser.error("--telegram requires --shelly and --hybrid")
@@ -98,38 +137,73 @@ def main():
         parser.error("--shelly requires --hybrid")
     if not args.hybrid and (args.direct_mains or args.independent_reference):
         parser.error("Topology flags require --hybrid")
+    return parser, args
+
+
+def read_hybrid(args):
+    """Ask for the power-check addresses; return (meter IP, profile)."""
+    from hybrid_profile import encode_hybrid
+
+    meter = getpass.getpass("Shelly IPv4 (hidden): ")
+    reference = getpass.getpass("Reference IPv4 (hidden): ")
+    uuid = getpass.getpass("Dedicated Healthchecks UUID (hidden): ")
+    profile = encode_hybrid(
+        meter, reference, uuid, args.direct_mains, args.independent_reference
+    )
+    return meter, profile
+
+
+def read_shelly(meter):
+    """Ask for the Shelly Digest credentials and encode them."""
+    from shelly_profile import encode_shelly
+
+    realm = getpass.getpass("Shelly Digest realm (hidden): ")
+    secret = getpass.getpass("Shelly Digest password (hidden): ")
+    return encode_shelly(meter, realm, secret)
+
+
+def read_telegram(meter):
+    """Ask for the Telegram chat and bot token and encode them."""
+    from telegram_profile import encode_telegram
+
+    chat = int(getpass.getpass("Telegram chat ID (hidden): "))
+    token = getpass.getpass("Telegram bot token (hidden): ")
+    return encode_telegram(meter, chat, token)
+
+
+def read_profiles(args):
+    """Ask for every secret without echo; return all encoded profiles."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        ssid = getpass.getpass("Wi-Fi SSID (hidden): ")
+        password = getpass.getpass("Wi-Fi password (hidden): ")
+        hybrid = shelly = telegram = None
+        if args.hybrid:
+            meter, hybrid = read_hybrid(args)
+        if args.shelly:
+            shelly = read_shelly(meter)
+        if args.telegram:
+            telegram = read_telegram(meter)
+    return encode_profile(ssid, password), hybrid, shelly, telegram
+
+
+def main():
+    """Read secrets without echo, and generate an unencrypted local image."""
+    parser, args = parse_args()
     os.umask(0o077)
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", getpass.GetPassWarning)
-            ssid = getpass.getpass("Wi-Fi SSID (hidden): ")
-            password = getpass.getpass("Wi-Fi password (hidden): ")
-            hybrid = shelly = telegram = None
-            if args.hybrid:
-                from hybrid_profile import encode_hybrid
-                meter = getpass.getpass("Shelly IPv4 (hidden): ")
-                reference = getpass.getpass("Reference IPv4 (hidden): ")
-                uuid = getpass.getpass("Dedicated Healthchecks UUID (hidden): ")
-                hybrid = encode_hybrid(
-                    meter, reference, uuid, args.direct_mains,
-                    args.independent_reference,
-                )
-            if args.shelly:
-                from shelly_profile import encode_shelly
-                realm = getpass.getpass("Shelly Digest realm (hidden): ")
-                secret = getpass.getpass("Shelly Digest password (hidden): ")
-                shelly = encode_shelly(meter, realm, secret)
-            if args.telegram:
-                from telegram_profile import encode_telegram
-                chat = int(getpass.getpass("Telegram chat ID (hidden): "))
-                token = getpass.getpass("Telegram bot token (hidden): ")
-                telegram = encode_telegram(meter, chat, token)
-        profile = encode_profile(ssid, password)
-        generator = args.idf_path / "components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py"
-        generate(generator, args.output, profile, hybrid, shelly, telegram)
+        profiles = read_profiles(args)
+        generator = args.idf_path / NVS_GENERATOR
+        generate(generator, args.output, *profiles)
     except (OSError, ValueError, UnicodeError, getpass.GetPassWarning) as exc:
-        parser.exit(1, f"Provisioning: FAIL ({type(exc).__name__}); no flash attempted\n")
-    print("Provisioning: PASS; private unencrypted NVS image created; no flash attempted")
+        parser.exit(
+            1,
+            f"Provisioning: FAIL ({type(exc).__name__}); no flash attempted\n",
+        )
+    print(
+        "Provisioning: PASS; private unencrypted NVS image created; no flash "
+        "attempted"
+    )
 
 
 if __name__ == "__main__":

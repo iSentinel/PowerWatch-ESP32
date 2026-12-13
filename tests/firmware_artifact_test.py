@@ -1,4 +1,5 @@
 """Negative and positive fixture tests for the QA artifact verifier."""
+
 import hashlib
 import json
 import pathlib
@@ -10,12 +11,42 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOL = runpy.run_path(str(ROOT / "tools/verify_qa_firmware.py"))
 COMMIT = "a" * 40
+# Independent literal fixture, not constructed from verifier constants.
+PARTITIONS = (
+    (1, 2, 36864, 24576, b"nvs"),
+    (1, 0, 61440, 8192, b"otadata"),
+    (1, 1, 69632, 4096, b"phy_init"),
+    (0, 16, 131072, 6291456, b"ota_0"),
+    (0, 17, 6422528, 6291456, b"ota_1"),
+    (1, 3, 12713984, 131072, b"coredump"),
+)
+
+
+def flasher_args():
+    """Return a valid flasher_args.json document for the bundle."""
+    return {
+        "extra_esptool_args": {"chip": "esp32s3"},
+        "flash_settings": {
+            "flash_mode": "dio",
+            "flash_size": "16MB",
+            "flash_freq": "80m",
+        },
+        "write_flash_args": [
+            *("--flash_mode", "dio"),
+            *("--flash_size", "16MB"),
+            *("--flash_freq", "80m"),
+        ],
+        "flash_files": {
+            hex(offset): name for offset, (name, _) in TOOL["EXPECTED"].items()
+        },
+    }
 
 
 class ArtifactTests(unittest.TestCase):
     """Reject corrupted, incomplete, or wrongly labeled firmware bundles."""
 
     def setUp(self):
+        """Create a complete, valid synthetic artifact bundle."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = pathlib.Path(tmp.name)
@@ -26,49 +57,36 @@ class ArtifactTests(unittest.TestCase):
         self.ota = self.root / "ota_data_initial.bin"
         self.ota.write_bytes(b"\xff" * 8192)
         self.partition = self.root / "partition_table/partition-table.bin"
-        # Independent literal fixture, not constructed from verifier constants.
-        records = (
-            (1, 2, 36864, 24576, b"nvs"),
-            (1, 0, 61440, 8192, b"otadata"),
-            (1, 1, 69632, 4096, b"phy_init"),
-            (0, 16, 131072, 6291456, b"ota_0"),
-            (0, 17, 6422528, 6291456, b"ota_1"),
-            (1, 3, 12713984, 131072, b"coredump"),
+        self.entries = b"".join(
+            struct.pack("<HBBII16sI", 0x50AA, *entry, 0)
+            for entry in PARTITIONS
         )
-        self.entries = b"".join(struct.pack("<HBBII16sI", 0x50aa,
-                                            *entry, 0) for entry in records)
         self.write_partition(self.entries)
         (self.root / "SOURCE_COMMIT").write_text(COMMIT + "\n")
-        self.args = {
-            "extra_esptool_args": {"chip": "esp32s3"},
-            "flash_settings": {
-                "flash_mode": "dio", "flash_size": "16MB", "flash_freq": "80m"
-            },
-            "write_flash_args": [
-                "--flash_mode", "dio", "--flash_size", "16MB", "--flash_freq", "80m"
-            ],
-            "flash_files": {
-                hex(offset): name
-                for offset, (name, _) in TOOL["EXPECTED"].items()
-            },
-        }
+        self.args = flasher_args()
         self.write_args()
 
     def write_partition(self, entries):
         """Recalculate legacy format MD5, not a security signature."""
         marker = bytes.fromhex("ebeb" + "ff" * 14)
-        data = entries + marker + hashlib.md5(
-            entries, usedforsecurity=False).digest()
+        data = (
+            entries
+            + marker
+            + hashlib.md5(entries, usedforsecurity=False).digest()
+        )
         self.partition.write_bytes(data.ljust(3072, b"\xff"))
 
     def write_manifest(self):
+        """Write SHA256SUMS for every file the verifier expects."""
         lines = [
-            f"{hashlib.sha256((self.root / name).read_bytes()).hexdigest()}  {name}"
+            f"{hashlib.sha256((self.root / name).read_bytes()).hexdigest()}  "
+            f"{name}"
             for name in sorted(TOOL["NAMES"])
         ]
         (self.root / "SHA256SUMS").write_text("\n".join(lines) + "\n")
 
     def write_args(self):
+        """Write flasher_args.json and refresh the checksum list."""
         (self.root / "flasher_args.json").write_text(json.dumps(self.args))
         self.write_manifest()
 
@@ -85,7 +103,9 @@ class ArtifactTests(unittest.TestCase):
             TOOL["verify"](self.root, "b" * 40)
 
     def test_wrong_offset(self):
-        self.args["flash_files"]["0x30000"] = self.args["flash_files"].pop("0x20000")
+        self.args["flash_files"]["0x30000"] = self.args["flash_files"].pop(
+            "0x20000"
+        )
         self.write_args()
         with self.assertRaisesRegex(ValueError, "layout mismatch"):
             TOOL["verify"](self.root, COMMIT)
@@ -104,8 +124,18 @@ class ArtifactTests(unittest.TestCase):
 
     def test_partition_layout_with_recomputed_hashes(self):
         """Outer SHA and inner MD5 cannot excuse an incompatible table."""
-        for offset in (0, 2, 3, 4, 8, 12, 28, 3 * 32 + 4,
-                       4 * 32 + 8, 5 * 32 + 28):
+        for offset in (
+            0,
+            2,
+            3,
+            4,
+            8,
+            12,
+            28,
+            3 * 32 + 4,
+            4 * 32 + 8,
+            5 * 32 + 28,
+        ):
             with self.subTest(offset=offset):
                 data = bytearray(self.entries)
                 data[offset] ^= 1
@@ -116,8 +146,12 @@ class ArtifactTests(unittest.TestCase):
 
     def test_partition_digest_and_padding(self):
         original = self.partition.read_bytes()
-        for offset, message in ((192, "MD5"), (208, "MD5"),
-                                (224, "padding"), (3071, "padding")):
+        for offset, message in (
+            (192, "MD5"),
+            (208, "MD5"),
+            (224, "padding"),
+            (3071, "padding"),
+        ):
             with self.subTest(offset=offset):
                 data = bytearray(original)
                 data[offset] ^= 1
@@ -131,27 +165,39 @@ class ArtifactTests(unittest.TestCase):
             with self.subTest(size=size):
                 self.partition.write_bytes(b"\xff" * size)
                 self.write_manifest()
-                with self.assertRaisesRegex(ValueError, "Partition table length"):
+                with self.assertRaisesRegex(
+                    ValueError, "Partition table length"
+                ):
                     TOOL["verify"](self.root, COMMIT)
 
     def test_initial_ota_metadata(self):
-        for data in (b"\xff" * 8191, b"\xff" * 8193,
-                     b"\x00" + b"\xff" * 8191,
-                     b"\xff" * 4096 + b"\x00" + b"\xff" * 4095):
+        for data in (
+            b"\xff" * 8191,
+            b"\xff" * 8193,
+            b"\x00" + b"\xff" * 8191,
+            b"\xff" * 4096 + b"\x00" + b"\xff" * 4095,
+        ):
             with self.subTest(length=len(data), prefix=data[:1]):
                 self.ota.write_bytes(data)
                 self.write_manifest()
-                with self.assertRaisesRegex(ValueError, "Invalid binary size|Initial OTA"):
+                with self.assertRaisesRegex(
+                    ValueError, "Invalid binary size|Initial OTA"
+                ):
                     TOOL["verify"](self.root, COMMIT)
 
     def test_flash_settings(self):
         original = self.args["flash_settings"].copy()
-        for key, value in (("flash_mode", "qio"), ("flash_size", "8MB"),
-                           ("flash_freq", "40m")):
+        for key, value in (
+            ("flash_mode", "qio"),
+            ("flash_size", "8MB"),
+            ("flash_freq", "40m"),
+        ):
             with self.subTest(key=key):
                 self.args["flash_settings"] = {**original, key: value}
                 self.write_args()
-                with self.assertRaisesRegex(ValueError, "Wrong flash settings"):
+                with self.assertRaisesRegex(
+                    ValueError, "Wrong flash settings"
+                ):
                     TOOL["verify"](self.root, COMMIT)
         self.args["flash_settings"] = original
         self.args["write_flash_args"].append("--erase-all")
@@ -162,8 +208,11 @@ class ArtifactTests(unittest.TestCase):
     def test_duplicate_json_keys(self):
         path = self.root / "flasher_args.json"
         original = path.read_text()
-        path.write_text(original.replace('"chip": "esp32s3"',
-                                         '"chip": "esp32", "chip": "esp32s3"'))
+        path.write_text(
+            original.replace(
+                '"chip": "esp32s3"', '"chip": "esp32", "chip": "esp32s3"'
+            )
+        )
         self.write_manifest()
         with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
             TOOL["verify"](self.root, COMMIT)

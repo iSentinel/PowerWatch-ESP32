@@ -1,0 +1,16 @@
+# C++ formatting rules for new and changed code.
+# The existing code is not reformatted yet: a full reformat would touch
+# about half of all lines and clash with open work. Format new files
+# with `clang-format -i FILE`, or only your changed lines with
+# `git clang-format`.
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 80
+AccessModifierOffset: -2
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+DerivePointerAlignment: false
+PointerAlignment: Left
+FixNamespaceComments: false
+IncludeBlocks: Preserve
+SortIncludes: Never
