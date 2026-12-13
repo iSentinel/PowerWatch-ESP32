@@ -45,6 +45,8 @@
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
+- [x] Observe logical file extent before/after bounded inspection; host fixtures and full Host QA PASS, target CI pending.
+- [ ] Exclusive storage lifecycle and optional rotation; unchanged size alone does not qualify a stable file.
 - [x] Bounded read-only FILE adapter, declared extent and error classification; strict host QA PASS, target CI pending.
 - [ ] Stable file extent acquisition, optional SD lifecycle, retention/rotation and power-loss acceptance.
 - [x] Combined bounded segment header and record inspector; 9312 fragmentation cases, full Host QA PASS, target CI pending.

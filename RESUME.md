@@ -427,3 +427,5 @@ ee9165e all-five CI PASS; enhanced default artifact independently verified 11182
 2026-12-13: faf2e8e exact CI 49081407578 PASS. Combined HistorySegment checks expected meter/boot header before accepting records; 9312 fragment cases and full Host QA PASS, host ABI 152 bytes. No file I/O, repair, source authentication or runtime wiring. Next bounded file-reader contract.
 
 2026-12-13: 7bcd827 exact CI 49082765424 PASS. Bounded FILE adapter (256-byte read buffer, 1 MiB declared extent ceiling), host temporary-file tests and read-error classification PASS; full Host QA PASS. No filesystem mount, physical SD operation, runtime wiring or flash. Next stable extent and optional storage lifecycle qualification.
+
+2026-12-13: 4c2ea43 exact CI 49083972865 PASS. Added seekable logical extent observation and bounded file inspection with before/after size classification. Temporary-file host tests and full Host QA PASS. No guarantee against same-size changes; caller must exclude writers. No SD I/O or runtime integration. Next optional storage ownership and retention policy.

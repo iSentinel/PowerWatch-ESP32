@@ -119,3 +119,24 @@ write-only stream fixture verifies read failure. Strict C++17 and
 full Host QA PASS after fixing a test deleter compiler warning.
 Actual SD filesystem stability, file size acquisition, task
 latency, stdio overhead, rotation and recovery remain unqualified.
+
+## Logical extent observation
+
+The seekable caller-owned read-only stream adapter observes its logical
+size using fgetpos/fseek/ftell/fsetpos, preserving the position on
+successful extent observation. inspect_sized_history_file requires a
+stream at offset zero, checks the initial 24-byte to 1 MiB extent,
+inspects that extent, and observes the size again. Unavailable, invalid,
+unchanged and changed extent states are distinct from the reader's I/O
+and journal validation results. The stream remains at the resulting read
+position. A size observation may clear EOF; callers must inspect the
+returned result instead of relying on stream flags.
+
+Unchanged size is not a stable-file guarantee: same-size modifications,
+replace races and concurrent mutation remain possible. The caller must
+exclude writers throughout. No repair or authorization is implied.
+Strict C++17 and full Host QA PASS on temporary host files, including
+growth between separate observations, position preservation, invalid
+extent and partial record classification. No SD filesystem or target
+stdio behavior qualified. Next explicit optional storage owner/lifecycle
+and rotation policy.
