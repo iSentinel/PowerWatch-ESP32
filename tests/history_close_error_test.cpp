@@ -1,4 +1,4 @@
-#include "history_read_task.hpp"
+#include "history_read_service.hpp"
 #include <cassert>
 
 #if defined(__GLIBC__)
@@ -100,7 +100,31 @@ static void close_after_cancel() {
     }
 }
 
+static void service_close_errors() {
+    Fixture finished;
+    {
+        HistoryReadService service(finished.stream(),scope,0,100,5);
+        for (unsigned i=0;i<7;++i) service.tick(i*5);
+        assert(service.result().state==HistoryServiceState::faulted);
+        assert(service.result().reason==HistoryStepDecision::finished);
+        assert(!service.result().task.close_ok && finished.closes==1);
+        assert(complete_history_inspection(service.result().task.inspection));
+    }
+    assert(finished.closes==1);
+    Fixture expired;
+    {
+        HistoryReadService service(expired.stream(),scope,0,1,5);
+        assert(service.tick(0)==HistoryServiceState::running);
+        assert(service.tick(1)==HistoryServiceState::faulted);
+        assert(service.result().reason==HistoryStepDecision::expired);
+        assert(!service.result().task.close_ok && expired.closes==1);
+        assert(service.tick(2)==HistoryServiceState::faulted);
+    }
+    assert(expired.closes==1);
+}
+
 int main() {
+    service_close_errors();
     close_after_read();
     close_after_cancel();
     Fixture invalid;
@@ -116,7 +140,7 @@ int main() {
         assert(task.step());
     }
     assert(abandoned.closes==1);
-    std::puts("History close error: PASS (10 injected EIO closures)");
+    std::puts("History close error: PASS (12 injected EIO closures)");
 }
 #else
 int main() {

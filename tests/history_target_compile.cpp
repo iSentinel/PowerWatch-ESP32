@@ -2,6 +2,7 @@
 #include "history_read_coordinator.hpp"
 #include "history_read_task.hpp"
 #include "history_step_schedule.hpp"
+#include "history_read_service.hpp"
 #include <type_traits>
 
 using namespace powerwatch;
@@ -13,6 +14,7 @@ static_assert(sizeof(HistoryReadSession)<=320,"read session object budget");
 static_assert(sizeof(SizedHistoryReadSession)<=448,"sized session object budget");
 static_assert(sizeof(HistoryReadTask)<=640,"owned task object budget");
 static_assert(sizeof(HistoryStepSchedule)<=64,"step schedule object budget");
+static_assert(sizeof(HistoryReadService)<=768,"read service object budget");
 
 bool history_target_compile_probe(std::FILE* file,const HistoryScope& scope,
                                   SizedHistoryInspection& result) {
@@ -40,4 +42,11 @@ HistoryStepDecision history_schedule_compile_probe(std::uint64_t start,
                                                   std::uint64_t now) {
     HistoryStepSchedule schedule(start,100,5);
     return schedule.next(now);
+}
+
+HistoryServiceState history_service_compile_probe(OwnedHistoryFile file,
+    const HistoryScope& scope,std::uint64_t now) {
+    HistoryReadService service(std::move(file),scope,now,100,5);
+    service.tick(now);
+    return service.tick(now,true);
 }

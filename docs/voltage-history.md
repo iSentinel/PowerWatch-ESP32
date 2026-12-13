@@ -373,3 +373,35 @@ integration. Native compile-only probe PASS; target object budget
 Next: review target evidence and bind scheduling decisions to a
 single task-owner service interface with explicit terminal outcomes.
 Actual FreeRTOS stack and latency remain unqualified.
+
+## Single-owner read service
+
+Exact d3f72a2 CI 49107693532 and b0155d9 CI 49107938134 each
+completed all six jobs. The latter Xtensa compile probe reported
+a 32 B static frame for the schedule probe; its 64 B object budget
+passed. These are compile-time observations, not runtime task usage.
+
+HistoryReadService composes the one-shot owned stream task and
+monotonic step schedule. All calls must be serialized by its owner.
+Each tick can initiate at most one chunk; wait or terminal calls
+initiate none. Terminal state and stop reason are distinct from the
+underlying inspection and close result. A failed close is faulted
+even after a clean inspection or deadline cancellation. Invalid
+timing cancels a successfully initialized task without record reads;
+initial extent observation may already have performed seeks.
+
+Strict C++17 and full Host QA PASS. Tests cover seven-step completion,
+100 repeated equal-clock ticks, deadline cancellation after three
+chunks, explicit cancellation, clock regression, invalid timing,
+missing and partial inputs, and terminal stability. Two additional
+glibc close-EIO scenarios check service completion and expiry:
+twelve total injected closures pass. Host service object 536 B.
+Native compile-only probe PASS, provisional 768 B target object
+budget and target symbol check pending CI.
+
+The supplied clock is sampled before a call; the service cannot
+interrupt stdio, prove a hard wall-clock deadline, or detect an
+overrun during the last call. No actual task, stream acquisition,
+filesystem lease, physical SD I/O or firmware activation.
+Next: review target evidence, specify task dispatch ownership and
+clock/latency observation, then qualify target execution separately.
