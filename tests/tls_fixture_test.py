@@ -1,4 +1,5 @@
 """Exercise a disposable loopback HTTPS fixture, not ESP32 or live services."""
+
 import http.client
 import http.server
 import pathlib
@@ -36,20 +37,40 @@ class Fixture(http.server.BaseHTTPRequestHandler):
 def create_certificate(directory):
     """Generate a disposable self-signed localhost trust anchor."""
     cert, key = directory / "cert.pem", directory / "key.pem"
-    subprocess.run([
-        "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
-        "-days", "1", "-subj", "/CN=localhost",
-        "-addext", "subjectAltName=DNS:localhost",
-        "-keyout", str(key), "-out", str(cert),
-    ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(
+        [
+            "openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "rsa:2048",
+            "-nodes",
+            "-days",
+            "1",
+            "-subj",
+            "/CN=localhost",
+            "-addext",
+            "subjectAltName=DNS:localhost",
+            "-keyout",
+            str(key),
+            "-out",
+            str(cert),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
     return cert, key
 
 
 class TlsFixtureTests(unittest.TestCase):
-    """Check actual host TLS verification and deterministic fixture behavior."""
+    """Check actual host TLS verification and deterministic fixture
+    behavior.
+    """
 
     @classmethod
     def setUpClass(cls):
+        """Create the temporary certificate and start the local server."""
         cls.temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temp.cleanup)
         cert, key = create_certificate(pathlib.Path(cls.temp.name))
@@ -62,7 +83,9 @@ class TlsFixtureTests(unittest.TestCase):
         cls.server.socket = server_context.wrap_socket(
             cls.server.socket, server_side=True
         )
-        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread = threading.Thread(
+            target=cls.server.serve_forever, daemon=True
+        )
         cls.thread.start()
         cls.addClassCleanup(cls.thread.join, 3)
         cls.addClassCleanup(cls.server.shutdown)
@@ -70,13 +93,19 @@ class TlsFixtureTests(unittest.TestCase):
     def fetch(self, path, context=None, host="localhost"):
         """Read only the loopback fixture; no automatic redirect following."""
         conn = http.client.HTTPSConnection(
-            host, self.server.server_port,
-            context=context or self.context, timeout=3,
+            host,
+            self.server.server_port,
+            context=context or self.context,
+            timeout=3,
         )
         try:
             conn.request("GET", path)
             response = conn.getresponse()
-            return response.status, response.read(8194), dict(response.getheaders())
+            return (
+                response.status,
+                response.read(8194),
+                dict(response.getheaders()),
+            )
         finally:
             conn.close()
 

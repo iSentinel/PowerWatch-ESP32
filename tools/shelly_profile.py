@@ -1,4 +1,5 @@
 """Offline Shelly Digest profile encoding; no device access."""
+
 import re
 import struct
 import zlib
@@ -15,7 +16,9 @@ def encode_shelly(target, realm, password):
     if not 1 <= len(secret) <= 128 or any(not 32 <= b <= 126 for b in secret):
         raise ValueError("Invalid Digest password")
     body = (
-        b"PWSH" + bytes((1, len(realm), len(secret), 0)) + ip
+        b"PWSH"
+        + bytes((1, len(realm), len(secret), 0))
+        + ip
         + realm.encode("ascii").ljust(96, b"\0")
         + secret.ljust(128, b"\0")
     )
