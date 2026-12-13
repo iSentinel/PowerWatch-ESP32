@@ -425,3 +425,5 @@ ee9165e all-five CI PASS; enhanced default artifact independently verified 11182
 2026-12-13: 073919f exact CI 49080232470 PASS. Added independent 24-byte journal scope header, strict C++17 and full Host QA PASS. Header binds expected private IPv4 and nonzero boot ID, not authentication. Next bounded header-plus-record reader; no SD I/O or flash.
 
 2026-12-13: faf2e8e exact CI 49081407578 PASS. Combined HistorySegment checks expected meter/boot header before accepting records; 9312 fragment cases and full Host QA PASS, host ABI 152 bytes. No file I/O, repair, source authentication or runtime wiring. Next bounded file-reader contract.
+
+2026-12-13: 7bcd827 exact CI 49082765424 PASS. Bounded FILE adapter (256-byte read buffer, 1 MiB declared extent ceiling), host temporary-file tests and read-error classification PASS; full Host QA PASS. No filesystem mount, physical SD operation, runtime wiring or flash. Next stable extent and optional storage lifecycle qualification.

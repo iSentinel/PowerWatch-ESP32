@@ -98,3 +98,24 @@ C++17 and full Host QA PASS, including 9312 fragment/prefix cases.
 This is an offline inspector, not a filesystem reader, repair action
 or proof of source authenticity. Next: bounded file-reader contract,
 optional persistence and independent physical qualification.
+
+## Bounded read-only file adapter
+
+inspect_history_file takes a caller-owned FILE stream at the start
+of a stable segment, expected meter/boot scope, and declared extent
+from 24 bytes through 1 MiB. It requests at most 256 bytes per read,
+never requests bytes beyond the extent, and distinguishes early EOF,
+I/O error, rejected data and invalid input. Stdio can internally
+buffer ahead; extent_complete means the requested extent was read,
+not that physical EOF was established or the journal is valid.
+Inspect both the I/O result and segment header/tail classification.
+An I/O error can leave a previously validated prefix, which is not
+permission to repair the file.
+
+The adapter does not open, close, truncate, seek, mount or modify
+storage. Host temporary-file fixtures exercise exact and short
+extents, partial records, invalid scope/header and limits; a Unix
+write-only stream fixture verifies read failure. Strict C++17 and
+full Host QA PASS after fixing a test deleter compiler warning.
+Actual SD filesystem stability, file size acquisition, task
+latency, stdio overhead, rotation and recovery remain unqualified.
