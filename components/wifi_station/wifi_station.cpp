@@ -3,6 +3,7 @@
 #include "wifi_policy.hpp"
 #include "network_readiness.hpp"
 #include "local_subnet.hpp"
+#include "task_watchdog.hpp"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -13,6 +14,7 @@
 #include "freertos/event_groups.h"
 #include "freertos/task.h"
 #include "nvs.h"
+#include <atomic>
 #include <cstring>
 
 namespace powerwatch {
@@ -24,6 +26,8 @@ static EventGroupHandle_t events = nullptr;
 static esp_netif_t* netif = nullptr;
 static wifi_config_t config{};
 static bool launched = false;
+// Set when the worker has given up; only a restart brings Wi-Fi back.
+static std::atomic_bool stopped_for_good{false};
 static portMUX_TYPE readiness_lock = portMUX_INITIALIZER_UNLOCKED;
 static NetworkSnapshot readiness{};
 static IPv4 local_ip{}, local_mask{};
@@ -151,11 +155,12 @@ std::uint64_t now_ms() {
     return static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
 }
 
-esp_err_t run_policy() {
+esp_err_t run_policy(const TaskWatchdog& watchdog) {
     WifiPolicy policy;
     policy.configure(true, now_ms());
     bool dhcp_requested = false;
     for (;;) {
+        watchdog.feed();
         const auto action = policy.tick(now_ms());
         if (action == WifiAction::connect) {
             publish_readiness(false, now_ms());
@@ -193,7 +198,10 @@ esp_err_t run_policy() {
 void worker(void*) {
     auto rc = initialize();
     clear_secret(&config, sizeof(config));
-    if (rc == ESP_OK) rc = run_policy();
+    {
+        TaskWatchdog watchdog;
+        if (rc == ESP_OK) rc = run_policy(watchdog);
+    }
     publish_readiness(false, now_ms());
     ESP_LOGE(tag, "STA stopped: %s", esp_err_to_name(rc));
     // Fail closed: no retries after uncertain driver lifecycle.
@@ -202,8 +210,13 @@ void worker(void*) {
         stop_rc != ESP_ERR_WIFI_NOT_STARTED) {
         ESP_LOGE(tag, "STA stop failed: %s", esp_err_to_name(stop_rc));
     }
+    stopped_for_good.store(true);
     vTaskDelete(nullptr);
 }
+}
+
+bool station_stopped() {
+    return stopped_for_good.load();
 }
 
 bool station_ready() {

@@ -1,5 +1,14 @@
 menu "PowerWatch development options"
 
+config POWERWATCH_BOOT_SMOKE
+    bool "Run offline module smoke checks at boot"
+    default y
+    help
+        Calls Shelly, Telegram, monitor and graphics modules with arguments
+        they must refuse, and stops the boot if any answer is unexpected.
+        Useful while modules are only linked, not used. Turn off for field
+        builds: these are tests, not device logic.
+
 config POWERWATCH_LOCAL_HYBRID
     bool "Enable explicitly provisioned local Hybrid Monitor"
     default n

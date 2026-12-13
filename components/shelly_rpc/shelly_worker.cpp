@@ -1,6 +1,7 @@
 #include "shelly_worker.hpp"
 #include "shelly_digest.hpp"
 #include "wifi_station.hpp"
+#include "task_watchdog.hpp"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -27,20 +28,26 @@ void publish(const MeasurementRuntime& runtime) {
     portEXIT_CRITICAL(&lock);
 }
 
-void run(void*) {
+void poll_until_locked() {
     MeasurementRuntime runtime;
     const std::atomic_bool cancel{false};
     const ShellyAuth auth{realm.data(), password.data(), true};
+    TaskWatchdog watchdog;
     for (;;) {
+        watchdog.feed();
         if (runtime.begin(now_ms(), station_local_target(target))) {
             const auto result = read_shelly(target, true, cancel, auth);
             runtime.finish(result.reading.observation, result.error == ESP_OK,
                            result.cleanup_ok, now_ms(), station_local_target(target));
         }
         publish(runtime);
-        if (runtime.locked()) break;
+        if (runtime.locked()) return;
         vTaskDelay(pdMS_TO_TICKS(100));
     }
+}
+
+void run(void*) {
+    poll_until_locked();
     wipe_digest(password.data(), password.size());
     vTaskDelete(nullptr);
 }
