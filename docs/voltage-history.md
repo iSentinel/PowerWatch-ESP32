@@ -436,3 +436,33 @@ Clock callbacks must not throw or reenter the adapter.
 No actual FreeRTOS task, physical SD access or firmware activation.
 Next: review target evidence and qualify task identity, clock adapter,
 and lifecycle/latency instrumentation in an isolated target harness.
+
+## Owner identity and signed timer adapter
+
+Exact 27cade6 CI 49115680892 completed all six jobs. Xtensa
+reported a 656 B static frame for the dispatch probe, 352 B for
+the sized step and 96 B for its constructor. Object bounds passed.
+
+HistoryTaskAdapter is a single-owner host model accepting a nonzero
+caller-provided identity and signed microsecond clock. Foreign identity
+calls do not read the clock or access dispatch state. Negative and
+regressing raw clock values, including within one millisecond, latch
+a clock error. Active dispatch is cooperatively cancelled; a completed
+inspection is diagnostic only after clock failure. Owner diagnostic
+results propagate clock_error consistently with qualification.
+Milliseconds are truncated; the raw microsecond regression check is
+independent of that conversion. A zero owner cancels the initial
+service without reading records; initialization may still seek.
+
+Strict C++17 and full Host QA PASS after the final clock corrections.
+The host fixture uses the existing esp_timer.h mock declaration and
+scripted signed samples. Host object 616 B; native compile-only probe
+PASS, provisional 960 B target object budget and symbol check pending.
+No actual TaskHandle_t lookup, task creation, cross-task synchronization,
+task lifetime or clock hardware qualification. The caller must serialize
+all calls and maintain the owner identity for the object's entire lifetime.
+No physical SD operation or runtime activation.
+
+Next: isolated SDK task-identity/clock adapter and lifecycle evidence,
+with no storage activation. Actual target stack high-water and latency
+remain unqualified.

@@ -53,7 +53,9 @@
 - [x] Single-owner read service combines deadline, cancellation and owned stream; full Host QA PASS, including close-EIO.
 - [x] 89b70f2 exact CI 49112645576 all six PASS; service probe static frame 624 B.
 - [x] Single-owner measured dispatch; pre/post clock, terminal deadline qualification and cancellation; full Host QA PASS.
-- [ ] Dispatch target compile probe, task identity and isolated FreeRTOS lifecycle/latency qualification; no SD activation.
+- [x] 27cade6 exact CI 49115680892 all six PASS; dispatch probe static frame 656 B.
+- [x] Single-owner identity and signed microsecond clock adapter, raw rollback and negative clock rejection; final full Host QA PASS.
+- [ ] Adapter target compile probe, isolated actual SDK task identity/clock integration and lifecycle/latency qualification; no SD activation.
 - [x] Explicit incremental cancellation, sized session, diagnostic prefix and no further I/O after termination; full Host QA PASS.
 - [x] dc12ba3 exact CI 49092988503 all six PASS; cancellation probe and static target frames recorded.
 - [x] Incremental read-only session, at most 256 requested bytes per step, synchronous compatibility and full Host QA PASS.
