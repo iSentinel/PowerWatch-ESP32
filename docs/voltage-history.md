@@ -197,3 +197,21 @@ lifetime, read-only access, writer exclusion and serialization.
 The model provides no task mutex, filesystem lease, authenticated
 claim, mount, write, repair or SD operation. Next: task ownership
 and read-only runtime admission qualification.
+
+## Read-only coordination model
+
+HistoryReadCoordinator serializes enable, disable and owner-executed
+inspection with a nonblocking std::mutex acquisition. A busy inspection
+returns without advancing the caller's stream. Completion reports that
+the owner consumed the operation, not that the journal was clean.
+Faulted inspection owners remain unavailable without automatic reset.
+
+Strict C++17 and full Host QA PASS. Twenty rounds of eight concurrent
+host fixture calls cover completed and busy outcomes, alongside
+default-disabled lifecycle, wrong scope and fault latch tests. Each
+thread supplies its own temporary file and result object. Callers must
+not concurrently access those objects elsewhere. The model does not
+exclude unrelated filesystem writers, establish a storage lease, or
+bound the time spent in a synchronous read. The header has not been
+linked into an ESP32 runtime task. No physical SD operation or firmware
+activation. Next: target-specific lifecycle and stack/time qualification.

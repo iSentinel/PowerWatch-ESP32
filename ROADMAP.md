@@ -45,6 +45,8 @@
 - [ ] SvitloBot heartbeat adapter; policy-aware mains/UPS mode; opt-in only.
 
 ## 0.3.0 — Shelly
+- [x] Read-only inspection coordinator; strict C++17 and 160 concurrent host fixture calls PASS, full Host QA PASS. Target CI pending.
+- [ ] Qualify target task ownership, stack/time limits and independent filesystem exclusion; no runtime SD activation.
 - [x] Owner-executed scoped read-only inspection against temporary files, stale claim and wrong header rejection; full Host QA PASS, target CI pending.
 - [x] Offline single-task inspection ownership model, explicit enable, exact scope/sequence and fault latch; Host QA PASS, target CI pending.
 - [ ] Qualify owner-bound inspection result and actual task/filesystem exclusion.
