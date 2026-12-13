@@ -180,3 +180,20 @@ Strict C++17 and full Host QA PASS; stale/foreign claims, disabled
 default, scope mismatch, busy disable and fault latch tested.
 Next: source-bound inspection result and actual owner/task lifecycle
 qualification, without automatic recovery.
+
+## Owner-executed scoped inspection
+
+The offline single-task owner now performs the bounded file inspection
+itself with its stored scope, instead of accepting an externally
+constructed inspection result. A valid active claim and caller-owned
+stream are required. Rejected claims do not advance the stream.
+A wrong header scope, incomplete segment or unavailable stream
+latches the fault state. The boolean return indicates claim consumption,
+not a clean inspection; callers must inspect the returned result.
+
+Real temporary-file fixtures replace the synthetic completion tests.
+Strict C++17 and full Host QA PASS. The caller still owns stream
+lifetime, read-only access, writer exclusion and serialization.
+The model provides no task mutex, filesystem lease, authenticated
+claim, mount, write, repair or SD operation. Next: task ownership
+and read-only runtime admission qualification.

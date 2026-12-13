@@ -43,13 +43,16 @@ public:
         return true;
     }
 
-    // Successful completion is only a local observation of a complete segment.
-    // No recovery or write may be inferred from it.
-    bool finish(const Claim& claim,const SizedHistoryInspection& view) {
+    // The owner performs the inspection itself, using its active scope.
+    // Caller supplies an already-open stable read-only stream and excludes
+    // other users of that stream. No open, close, mount or mutation here.
+    bool inspect(const Claim& claim,std::FILE* file,SizedHistoryInspection& out) {
+        out={};
         if (state_!=InspectionOwnerState::inspecting || claim.owner!=this ||
             claim.sequence!=sequence_ || claim.scope.meter!=scope_.meter ||
             claim.scope.boot_id!=scope_.boot_id) return false;
-        state_=complete_history_inspection(view)?InspectionOwnerState::idle:
+        out=inspect_sized_history_file(file,scope_);
+        state_=complete_history_inspection(out)?InspectionOwnerState::idle:
             InspectionOwnerState::faulted;
         return true;
     }
