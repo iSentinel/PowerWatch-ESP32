@@ -981,6 +981,7 @@ def main():
                 "tests/hybrid_display_test.cpp", "-o", str(hybrid_lcd),
             ], cwd=ROOT, check=True)
             subprocess.run([str(hybrid_lcd)], check=True)
+            subprocess.run(["python3", "tests/history_runtime_transcript_test.py"], cwd=ROOT, check=True, timeout=30)
             subprocess.run(["python3", "tests/partition_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/firmware_artifact_test.py"], cwd=ROOT, check=True)
             subprocess.run(["python3", "tests/ota_manifest_test.py"], cwd=ROOT, check=True)

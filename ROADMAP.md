@@ -61,7 +61,9 @@
 - [x] Isolated in-memory runtime fixture: clean/cancel/corrupt outcomes, stack/latency/owner rejection gates; full mock SDK Host QA PASS.
 - [x] 85e975e exact CI 49121523689 all six PASS; SDK memory archive confirmed, fixture static frame 2192 B.
 - [x] Isolated QA application entry and aggregate PASS/FAIL reporting; full Host QA PASS.
-- [ ] Isolated ELF target link evidence and actual task runtime stack/latency qualification; no SD activation.
+- [x] d2562ea exact CI 49123559832 all six PASS; isolated ELF link, symbols, section sizes and SHA256 recorded.
+- [x] Offline runtime transcript format and resource-gate checker; focused tests and full Host QA PASS.
+- [ ] Actual isolated task execution, provenance and runtime stack/latency qualification in an available approved environment; no SD activation.
 - [x] Explicit incremental cancellation, sized session, diagnostic prefix and no further I/O after termination; full Host QA PASS.
 - [x] dc12ba3 exact CI 49092988503 all six PASS; cancellation probe and static target frames recorded.
 - [x] Incremental read-only session, at most 256 requested bytes per step, synchronous compatibility and full Host QA PASS.

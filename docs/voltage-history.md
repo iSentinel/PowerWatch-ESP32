@@ -553,3 +553,33 @@ does not qualify real timing or stack results.
 
 Next: review isolated link evidence, then qualify task execution
 only in a separately approved and available target test environment.
+
+## Isolated ELF link evidence and transcript checks
+
+Exact d2562ea CI 49123559832 completed all six jobs. Its isolated
+ELF linked with app_main and run_history_memory_fixture symbols.
+SHA256:
+56495912fe37b1d1ae1ba13ab2cf286c0ddc350f032177c54bb168c7fcb13952
+The size report was text=146989, data=52828, bss=372333,
+total=572150 bytes. These section totals do not represent the
+file size, flash consumption or runtime heap. The report and
+app_main static frames were 80 and 32 B. No execution occurred.
+
+The offline tools/verify_history_runtime.py checker accepts a
+single extracted five-line ASCII transcript, with LF or CRLF
+and a final newline, bounded to 4096 bytes. It requires the exact
+header, ordered clean/cancel/corrupt PASS rows and overall PASS.
+It checks 7/2/3 steps, 1..128 bounded polls with case-specific
+minima, remaining stack 2048..8192 B, elapsed below 2 s and
+maximum tick at most 50 ms, including millisecond rounding
+consistency. Duplicate/missing/malformed lines fail closed.
+The caller must preserve the original unedited serial capture
+separately. This is only a format and threshold checker, not an
+authentication, provenance or hardware acceptance mechanism.
+It cannot verify that the transcript came from the linked ELF.
+
+Four focused unittest methods, including negative subcases and
+CLI exit status, and full Host QA PASS. No SDK or runtime changes
+are needed for the checker. No flash, storage activation, execution
+or production mutation. Actual task execution and stack/latency
+measurements remain pending a separately qualified environment.
