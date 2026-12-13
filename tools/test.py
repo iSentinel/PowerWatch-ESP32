@@ -149,6 +149,14 @@ def main():
                 "tests/history_read_service_test.cpp", "-o", str(history_service),
             ], cwd=ROOT, check=True)
             subprocess.run([str(history_service)], check=True, timeout=30)
+            history_dispatch = pathlib.Path(directory) / "history_read_dispatch_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include",
+                "tests/history_read_dispatch_test.cpp", "-o", str(history_dispatch),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(history_dispatch)], check=True, timeout=30)
             outage = pathlib.Path(directory) / "outage_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

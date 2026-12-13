@@ -51,7 +51,9 @@
 - [x] Caller-driven monotonic step scheduling and deadline policy; virtual-clock task fixtures and full Host QA PASS.
 - [x] d3f72a2 and b0155d9 exact CI 49107693532/49107938134 all six jobs each PASS; timing probe 32 B static frame.
 - [x] Single-owner read service combines deadline, cancellation and owned stream; full Host QA PASS, including close-EIO.
-- [ ] Service target compile probe, task dispatch ownership, clock/latency observation and actual FreeRTOS qualification; no SD activation.
+- [x] 89b70f2 exact CI 49112645576 all six PASS; service probe static frame 624 B.
+- [x] Single-owner measured dispatch; pre/post clock, terminal deadline qualification and cancellation; full Host QA PASS.
+- [ ] Dispatch target compile probe, task identity and isolated FreeRTOS lifecycle/latency qualification; no SD activation.
 - [x] Explicit incremental cancellation, sized session, diagnostic prefix and no further I/O after termination; full Host QA PASS.
 - [x] dc12ba3 exact CI 49092988503 all six PASS; cancellation probe and static target frames recorded.
 - [x] Incremental read-only session, at most 256 requested bytes per step, synchronous compatibility and full Host QA PASS.

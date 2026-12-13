@@ -405,3 +405,34 @@ overrun during the last call. No actual task, stream acquisition,
 filesystem lease, physical SD I/O or firmware activation.
 Next: review target evidence, specify task dispatch ownership and
 clock/latency observation, then qualify target execution separately.
+
+## Measured dispatch and terminal timing qualification
+
+Exact 89b70f2 CI 49112645576 completed all six jobs. Xtensa
+reported a 624 B static frame for the service probe, 352 B for
+the sized step and 96 B for its constructor. Object bounds passed.
+These are compiler observations, not actual task stack usage.
+
+HistoryReadDispatch owns the service and samples a supplied boot-local
+monotonic clock before and after each service tick. It reports last
+and maximum observed call durations. Completion is qualified only
+when the service completes and timing remains valid. Completion at
+or beyond the exclusive elapsed-time budget is not qualified, even
+if all records were read successfully. Backwards clock observations
+before or after a tick invalidate timing. Active sessions are cancelled
+on timing failure, and terminal dispatches cannot issue more reads.
+
+Host tests cover normal completion, final-step expiry at or beyond
+the deadline, active overrun, clock regression, wait/cancel timing
+and expiry before the first chunk. Strict C++17/full Host QA PASS;
+host dispatch object 584 B. Native compile-only probe PASS;
+provisional 896 B target object budget and symbol check pending CI.
+
+This remains a cooperative, single-owner adapter. It does not
+interrupt blocking I/O or prove a hard real-time deadline. The start
+timestamp must precede construction; constructor and post-observation
+cleanup durations are not included in last/max tick duration.
+Clock callbacks must not throw or reenter the adapter.
+No actual FreeRTOS task, physical SD access or firmware activation.
+Next: review target evidence and qualify task identity, clock adapter,
+and lifecycle/latency instrumentation in an isolated target harness.
