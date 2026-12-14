@@ -18,6 +18,17 @@ config POWERWATCH_LOCAL_HYBRID
         Starts local ICMP and read-only RPC only. Does not start external
         Healthchecks, Telegram or SNTP. Keep disabled for offline QA.
 
+config POWERWATCH_TELEGRAM
+    bool "Send the voltage status to Telegram"
+    depends on POWERWATCH_LOCAL_HYBRID
+    default n
+    help
+        Starts SNTP and the Telegram worker once Wi-Fi is up. Needs a
+        Telegram profile in NVS (tools/telegram_profile.py) for the same
+        Shelly meter as the hybrid profile. Turning this on is the owner's
+        approval to create the delivery record on a new device and to move
+        it to each new boot. See docs/telegram-policy.md.
+
 config POWERWATCH_SCHEDULE_PREVIEW
     bool "Enable unavailable-only schedule LCD diagnostic page"
     default n

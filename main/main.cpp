@@ -13,6 +13,7 @@
 #include "ping_worker.hpp"
 #include "reliability.hpp"
 #include "supervisor.hpp"
+#include "telegram_start.hpp"
 #include "task_watchdog.hpp"
 #include "uptime.hpp"
 #include "sdkconfig.h"
@@ -230,13 +231,24 @@ void start_display() {
     }
 }
 
+// Start the optional Telegram status for the configured meter.
+[[maybe_unused]] void start_telegram(const powerwatch::IPv4& meter) {
+#if defined(CONFIG_POWERWATCH_TELEGRAM) && CONFIG_POWERWATCH_TELEGRAM
+    if (powerwatch::start_telegram_when_online(meter) != ESP_OK)
+        ESP_LOGE(tag, "Telegram starter not created: out of memory");
+#else
+    (void)meter;
+#endif
+}
+
 void configure_hybrid(powerwatch::LocalHybrid& local,
                       const powerwatch::SettingsProbe& settings, esp_err_t wifi) {
 #if defined(CONFIG_POWERWATCH_LOCAL_HYBRID) && CONFIG_POWERWATCH_LOCAL_HYBRID
     powerwatch::HybridProfile profile{};
     if (settings.state == powerwatch::SettingsState::supported &&
-        wifi == ESP_OK && powerwatch::load_hybrid_profile(true, profile))
-        local.configure(profile, true);
+        wifi == ESP_OK && powerwatch::load_hybrid_profile(true, profile) &&
+        local.configure(profile, true))
+        start_telegram(profile.meter);
 #else
     (void)local;
     (void)settings;

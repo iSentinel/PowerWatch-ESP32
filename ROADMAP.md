@@ -101,6 +101,7 @@
 - [x] Process-wide exclusive DeliveryNvs instance lease across reads, writes and maintenance; mock and target CI PASS (15de835).
 - [x] End-to-end TelegramRuntime host test using actual NVS/POST adapters, SDK mocks and pinned cJSON, target CI PASS (15f5a97).
 - [x] Shared outbound worker lease, nonblocking contention and cleanup-failure latch; host and target CI PASS (014973b).
+- [x] Opt-in live status wiring (`CONFIG_POWERWATCH_TELEGRAM`): SNTP after Wi-Fi, random boot ID, delivery record init/rebind on start (menuconfig opt-in is the owner approval); target build only, hardware pending.
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics
