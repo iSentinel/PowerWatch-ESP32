@@ -68,6 +68,21 @@ def main():
                 "tests/diagnostic_cadence_test.cpp", "-o", str(diagnostics),
             ], cwd=ROOT, check=True)
             subprocess.run([str(diagnostics)], check=True)
+            levels = pathlib.Path(directory) / "voltage_level_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "tests/voltage_level_test.cpp", "-o", str(levels),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(levels)], check=True)
+            supervisor = pathlib.Path(directory) / "supervisor_policy_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/reliability/include",
+                "components/reliability/supervisor_policy.cpp",
+                "tests/supervisor_policy_test.cpp", "-o", str(supervisor),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(supervisor)], check=True)
             subprocess.run(["python3","tests/board_profile_test.py",
                             "--cxx",args.cxx], cwd=ROOT, check=True)
             messages = pathlib.Path(directory) / "message_policy_test"
@@ -128,6 +143,7 @@ def main():
             bot_post = pathlib.Path(directory) / "bot_post_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-Icomponents/pw_common/include",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/power_core/include",
                 "-Icomponents/telegram_policy/include",
                 "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
@@ -138,6 +154,7 @@ def main():
             telegram_profile = pathlib.Path(directory) / "telegram_profile_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-Icomponents/pw_common/include",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/power_core/include",
                 "-Icomponents/network_policy/include", "-Icomponents/telegram_policy/include",
                 "components/telegram_policy/telegram_profile.cpp",
@@ -369,6 +386,7 @@ def main():
             credentials = pathlib.Path(directory) / "shelly_profile_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-Icomponents/pw_common/include",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
                 "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
                 "components/shelly_rpc/shelly_profile.cpp",
@@ -379,6 +397,7 @@ def main():
             local = pathlib.Path(directory) / "local_hybrid_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-Icomponents/pw_common/include",
                 "-pedantic", "-Itests/mock_sdk", "-Icomponents/network_policy/include",
                 "-Icomponents/power_core/include", "-Icomponents/shelly_rpc/include",
                 "-Icomponents/integration_policy/include",

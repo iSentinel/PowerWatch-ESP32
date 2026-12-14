@@ -32,5 +32,9 @@ int main() {
     assert(!make_digest(c, "", "0123456789abcdef0123456789abcdef", hash, h));
     assert(h[0] == 0);
     assert(!make_digest(c, "fixture-pass", "bad", hash, h));
+    assert(!make_digest(c, "fixture-pass", "0123456789abcdef0123456789abcdef", hash, h, 0));
+    assert(make_digest(c, "fixture-pass", "0123456789abcdef0123456789abcdef", hash, h, 0x2a));
+    assert(std::string_view(h.data()).find("nc=0000002a") != std::string_view::npos);
+    assert(std::string_view(h.data()).find("015d530183ad5312bf541aefbe2d7d2192bdcd6cc9a246e9be798a14f3339e3a") == std::string_view::npos);
     std::puts("Shelly SHA-256 Digest: PASS (independent SHA256 vector and rejection cases)");
 }

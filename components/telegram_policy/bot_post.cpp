@@ -2,16 +2,13 @@
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_timer.h"
+#include "secure_wipe.hpp"
 #include <cstring>
 #include <strings.h>
 
 namespace powerwatch {
 namespace {
 constexpr std::int64_t budget_us=10000000;
-void wipe(char* ptr,std::size_t n) {
-    auto* p=static_cast<volatile char*>(ptr);
-    while (n--) *p++=0;
-}
 bool request_valid(const BotRequest& r) {
     return (r.method=="sendMessage"||r.method=="editMessageText"||
             r.method=="getMe"||r.method=="getChatMember") &&
@@ -117,7 +114,7 @@ BotPostResult bot_post(const BotRequest& request,std::string_view token,
         static_cast<int>(token.size()),token.data(),
         static_cast<int>(request.method.size()),request.method.data());
     if (n<=0 || n>=static_cast<int>(sizeof(url))) {
-        wipe(url,sizeof(url));
+        secure_wipe(url,sizeof(url));
         out.error=ESP_ERR_INVALID_ARG;
         return out;
     }
@@ -136,10 +133,10 @@ BotPostResult bot_post(const BotRequest& request,std::string_view token,
         if (out.error==ESP_OK) out.error=transfer(client,request,body,capacity,out,cancel,start,framing);
         out.cleanup_ok=esp_http_client_cleanup(client)==ESP_OK;
     } else out.error=ESP_ERR_NO_MEM;
-    wipe(url,sizeof(url));
+    secure_wipe(url,sizeof(url));
     out.authenticated_complete=out.error==ESP_OK && out.cleanup_ok && allowed(cancel,start);
     if (!out.authenticated_complete) {
-        wipe(body,capacity);
+        secure_wipe(body,capacity);
         out.size=0;
         if (out.error==ESP_OK) out.error=ESP_FAIL;
     }

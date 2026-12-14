@@ -101,6 +101,7 @@
 - [x] Process-wide exclusive DeliveryNvs instance lease across reads, writes and maintenance; mock and target CI PASS (15de835).
 - [x] End-to-end TelegramRuntime host test using actual NVS/POST adapters, SDK mocks and pinned cJSON, target CI PASS (15f5a97).
 - [x] Shared outbound worker lease, nonblocking contention and cleanup-failure latch; host and target CI PASS (014973b).
+- [x] Opt-in live status wiring (`CONFIG_POWERWATCH_TELEGRAM`): SNTP after Wi-Fi, random boot ID, delivery record init/rebind on start (menuconfig opt-in is the owner approval); target build only, hardware pending.
 - [ ] Physical NVS power-loss qualification, owner-approved initialization/rebind invocation, rotation and single-writer runtime wiring; authenticated HTTPS transport.
 
 ## 0.5.0 — V5 graphics
@@ -195,6 +196,7 @@
 - [x] Host-only Ed25519 signature inspection with explicit external key pin, domain-separated manifest and ephemeral test keys, CI PASS (386fe5c).
 - [x] Pinned native mbedTLS P-256 signature capability and target config checks, CI PASS (6332dfb); Ed25519 import not successful.
 - [x] Offline boot reconciliation/confirmed floor policy, synthetic interruption and rollback matrix (host QA).
+- [x] Task watchdog, coredump to flash, app rollback and brownout settings; supervisor restarts stopped Wi-Fi/Shelly/Telegram workers with a restart budget (host QA and local ESP-IDF 5.5.6 build; hardware pending).
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 
 ## 1.0.0 — Acceptance

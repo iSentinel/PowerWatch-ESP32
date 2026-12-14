@@ -80,7 +80,7 @@ def partition_capacity(flash):
     for name, kind, subtype, offset, size, flags in rows:
         assert name not in regions
         begin, length = int(offset, 0), int(size, 0)
-        assert begin >= 0x9000 and length > 0 and begin + length <= flash
+        assert begin >= 0x11000 and length > 0 and begin + length <= flash
         regions[name] = (begin, length, kind, subtype)
     assert regions["ota_0"] == (0x20000, 6 * MIB, "app", "ota_0")
     assert regions["ota_1"] == (0x620000, 6 * MIB, "app", "ota_1")

@@ -358,3 +358,31 @@ the image contents. Delivery replies now also reject noncanonical numeric
 lexemes and contradictory success/error fields. The integer-only
 profile is deliberately conservative: future legitimate fractional
 metadata may cause reconciliation rather than acceptance.
+
+## Turning on the live status (`CONFIG_POWERWATCH_TELEGRAM`)
+This is the first live path: the board sends the voltage status text to
+one Telegram chat and edits it when the values change.
+
+Requirements:
+- `CONFIG_POWERWATCH_LOCAL_HYBRID=y` and a hybrid profile in NVS, so the
+  Shelly worker runs for the meter;
+- a Telegram profile in NVS for the same meter
+  (`tools/telegram_profile.py`, bot token and chat ID);
+- the board on backup power (see `docs/architecture.md`).
+
+What happens at boot (`main/telegram_start.cpp`):
+1. wait until Wi-Fi has an address;
+2. start SNTP and wait for a plausible clock (TLS checks certificate
+   dates; SNTP itself is not authenticated, the TLS chain still is);
+3. pick a random 64-bit boot ID and start the Telegram worker.
+
+Before the first request the worker binds the delivery record to this
+boot (`bind_delivery_to_boot`): a new device gets a fresh record, an
+existing record moves to the new boot. If a message was half-sent when
+the board stopped, the record is not moved: the worker locks itself and
+the log says `rebind failed (1)`. Check the chat by hand, then clear the
+`pw_telegram/delivery_v1` NVS key. Turning the option on counts as the
+owner's approval for creating and moving the record.
+
+If the worker locks itself, the supervisor restarts the board after
+5 minutes (`docs/reliability.md`).

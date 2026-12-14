@@ -26,4 +26,4 @@ python3 tools/test.py
 
 Do not flash over existing firmware until backup/recovery and board acceptance are complete. No credentials belong in the repository.
 
-See [ROADMAP](ROADMAP.md), [architecture](docs/architecture.md), [board](boards/waveshare_s3_geek/README.md), [RESUME](RESUME.md).
+See [ROADMAP](ROADMAP.md), [architecture](docs/architecture.md), [reliability](docs/reliability.md), [security](docs/security.md), [board](boards/waveshare_s3_geek/README.md), [RESUME](RESUME.md).

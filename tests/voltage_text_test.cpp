@@ -50,7 +50,7 @@ int main() {
     m.snapshot.last_event={{SupplyChange::transition,MainsState::absent,
                            MainsState::present,100,false},4};
     v=voltage_projection(ip,m,100,true);
-    assert(v.view().find("L1: 400.0 В\nL2: 100.0 В")!=v.view().npos);
+    assert(v.view().find("L1: 400.0 В (висока)\nL2: 100.0 В (низька)\nL3: 230.0 В")!=v.view().npos);
     m.snapshot.last_event.event.observed_ms=101;
     assert(!voltage_projection(ip,m,100,true).context.admitted);
     m.snapshot.last_event.event.observed_ms=100;

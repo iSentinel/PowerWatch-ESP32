@@ -1,4 +1,5 @@
 #pragma once
+#include "voltage_level.hpp"
 #include "outage_policy.hpp"
 #include <limits>
 
@@ -63,7 +64,7 @@ public:
             observation.observed_ms < started_ || observation.observed_ms > now ||
             now - started_ >= 3000) return invalidate(now);
         latest_ = observation;
-        return record(policy_.observe(observation, now, 30.0F));
+        return record(policy_.observe(observation, now, VoltageLimits{}.absent));
     }
 
     MeasurementSnapshot snapshot(std::uint64_t now) const {
@@ -74,7 +75,7 @@ public:
 private:
     SupplyEvent invalidate(std::uint64_t now) {
         latest_ = {};
-        return record(policy_.observe({}, now, 30.0F));
+        return record(policy_.observe({}, now, VoltageLimits{}.absent));
     }
     SupplyEvent record(SupplyEvent event) {
         if (event.change == SupplyChange::none) return event;

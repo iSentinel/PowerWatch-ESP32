@@ -8,16 +8,16 @@ import re
 import struct
 
 EXPECTED = {
-    0x0: ("bootloader/bootloader.bin", 0x8000),
-    0x8000: ("partition_table/partition-table.bin", 0x1000),
-    0xf000: ("ota_data_initial.bin", 0x2000),
+    0x0: ("bootloader/bootloader.bin", 0x10000),
+    0x10000: ("partition_table/partition-table.bin", 0x1000),
+    0x17000: ("ota_data_initial.bin", 0x2000),
     0x20000: ("powerwatch.bin", 0x600000),
 }
 # Reviewed unsigned GEEK table (ESP-IDF v5.5.6, no partition flags).
 PARTITIONS = (
-    (1, 2, 0x9000, 0x6000, b"nvs"),
-    (1, 0, 0xf000, 0x2000, b"otadata"),
-    (1, 1, 0x11000, 0x1000, b"phy_init"),
+    (1, 2, 0x11000, 0x6000, b"nvs"),
+    (1, 0, 0x17000, 0x2000, b"otadata"),
+    (1, 1, 0x19000, 0x1000, b"phy_init"),
     (0, 16, 0x20000, 0x600000, b"ota_0"),
     (0, 17, 0x620000, 0x600000, b"ota_1"),
     (1, 3, 0xc20000, 0x20000, b"coredump"),

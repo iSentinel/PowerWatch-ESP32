@@ -6,6 +6,7 @@
 #include "shelly_worker.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "esp_log.h"
 
 namespace powerwatch {
 namespace {
@@ -14,6 +15,39 @@ std::atomic<TelegramPhase> phase{TelegramPhase::disabled};
 IPv4 meter{};
 std::uint64_t boot=0;
 TelegramQualifiedGate qualified=nullptr;
+
+constexpr char tag[]="pw_telegram";
+
+// Bind the stored delivery record to this boot before any delivery.
+// A new device gets a fresh record; an existing one is moved to the new
+// boot only if no message is half-sent (a half-sent one needs a manual
+// check, so the worker stays locked). Enabling Telegram in menuconfig is
+// the owner's approval for both steps.
+bool bind_delivery_to_boot(std::int64_t chat,std::uint64_t bot) {
+    InitCommit created=InitCommit::denied;
+    {
+        DeliveryNvs store(true);
+        created=store.initialize(boot,chat,bot,true,true);
+    }
+    if (created==InitCommit::committed) return true;
+    if (created!=InitCommit::exists) {
+        ESP_LOGE(tag,"delivery record: create failed (%d)",static_cast<int>(created));
+        return false;
+    }
+    DeliveryRecord reviewed{};
+    {
+        DeliveryNvs reader(true);
+        if (!reader.read(reviewed)) {
+            ESP_LOGE(tag,"delivery record: unreadable");
+            return false;
+        }
+    }
+    DeliveryNvs store(true);
+    const auto moved=store.rebind(reviewed,boot,chat,bot,true);
+    if (moved!=RebindCommit::committed)
+        ESP_LOGE(tag,"delivery record: rebind failed (%d)",static_cast<int>(moved));
+    return moved==RebindCommit::committed;
+}
 
 bool live(void*) {
     return !cancel.load() && qualified && qualified() &&
@@ -25,6 +59,7 @@ struct Driver {
     bool configure() {
         TelegramProfile p;
         return live(nullptr) && load_telegram_profile(true,meter,p) &&
+               bind_delivery_to_boot(p.chat(),p.bot()) &&
                runtime.prepare_profile(p,boot,true,
                    static_cast<std::uint64_t>(esp_timer_get_time()/1000));
     }
