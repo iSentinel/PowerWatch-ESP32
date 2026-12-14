@@ -68,6 +68,13 @@ def main():
                 "tests/diagnostic_cadence_test.cpp", "-o", str(diagnostics),
             ], cwd=ROOT, check=True)
             subprocess.run([str(diagnostics)], check=True)
+            levels = pathlib.Path(directory) / "voltage_level_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "tests/voltage_level_test.cpp", "-o", str(levels),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(levels)], check=True)
             supervisor = pathlib.Path(directory) / "supervisor_policy_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

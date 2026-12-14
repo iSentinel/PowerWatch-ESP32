@@ -1,11 +1,21 @@
 #pragma once
 #include "bound_measurement.hpp"
 #include "message_policy.hpp"
+#include "voltage_level.hpp"
 #include <cmath>
 #include <cstdio>
 #include <string_view>
 
 namespace powerwatch {
+// Short Ukrainian note after a phase value outside the normal band.
+inline const char* voltage_note(float volts) {
+    switch (voltage_level(volts, true)) {
+    case VoltageLevel::low: return " (низька)";
+    case VoltageLevel::high: return " (висока)";
+    default: return "";
+    }
+}
+
 struct VoltageProjection {
     MessageContext context{};
     std::array<char,160> text{};
@@ -25,7 +35,8 @@ inline VoltageProjection voltage_projection(const IPv4& configured,
     for (const auto& phase:s.observation.phases)
         if (!phase.valid || !std::isfinite(phase.volts) ||
             phase.volts<0 || phase.volts>400) return out;
-    const auto measured=classify(s.observation,now,OutagePolicy::freshness_ms,30.0F);
+    const auto measured=classify(s.observation,now,OutagePolicy::freshness_ms,
+                                 VoltageLimits{}.absent);
     if (measured==MainsState::unknown || measured!=s.state ||
         !s.last_event.sequence || s.last_event.event.observed_ms>now ||
         s.last_event.event.current!=measured) return out;
@@ -38,9 +49,12 @@ inline VoltageProjection voltage_projection(const IPv4& configured,
     std::array<unsigned,3> tenth{};
     for (unsigned i=0;i<3;++i)
         tenth[i]=static_cast<unsigned>(std::lround(s.observation.phases[i].volts*10));
+    const auto& p=s.observation.phases;
     const int n=std::snprintf(out.text.data(),out.text.size(),
-        "Є світло\nНапруга\nL1: %u.%u В\nL2: %u.%u В\nL3: %u.%u В",
-        tenth[0]/10,tenth[0]%10,tenth[1]/10,tenth[1]%10,tenth[2]/10,tenth[2]%10);
+        "Є світло\nНапруга\nL1: %u.%u В%s\nL2: %u.%u В%s\nL3: %u.%u В%s",
+        tenth[0]/10,tenth[0]%10,voltage_note(p[0].volts),
+        tenth[1]/10,tenth[1]%10,voltage_note(p[1].volts),
+        tenth[2]/10,tenth[2]%10,voltage_note(p[2].volts));
     if (n<0 || static_cast<std::size_t>(n)>=out.text.size()) return {};
     out.size=static_cast<std::size_t>(n);
     return out;
