@@ -12,3 +12,4 @@ secrets.*
 # Private local provisioning images and flash dumps
 *.bin
 private-provisioning/
+build-release/

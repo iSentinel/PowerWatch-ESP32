@@ -24,7 +24,7 @@ class PartitionTests(unittest.TestCase):
         self.rows = read_partitions(ROOT / "partitions.csv")
 
     def test_bounds_alignment_overlap(self):
-        end = 0x9000
+        end = 0x11000  # after the partition table at 0x10000
         for name, kind, _, offset, size in self.rows:
             with self.subTest(partition=name):
                 self.assertGreaterEqual(offset, end)
@@ -39,7 +39,7 @@ class PartitionTests(unittest.TestCase):
         self.assertEqual([row[2] for row in slots], ["ota_0", "ota_1"])
         self.assertEqual(slots[0][4], slots[1][4])
         self.assertEqual(slots[0][4], 6 * 1024 * 1024)
-        self.assertIn(("otadata", "data", "ota", 0xf000, 0x2000), self.rows)
+        self.assertIn(("otadata", "data", "ota", 0x17000, 0x2000), self.rows)
 
     def test_names(self):
         names = [row[0] for row in self.rows]
