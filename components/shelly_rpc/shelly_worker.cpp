@@ -29,11 +29,12 @@ void poll_until_locked() {
     MeasurementRuntime runtime;
     const std::atomic_bool cancel{false};
     const ShellyAuth auth{realm.data(), password.data(), true};
+    DigestSession session;
     TaskWatchdog watchdog;
     for (;;) {
         watchdog.feed();
         if (runtime.begin(uptime_ms(), station_local_target(target))) {
-            const auto result = read_shelly(target, true, cancel, auth);
+            const auto result = read_shelly(target, true, cancel, auth, &session);
             runtime.finish(result.reading.observation, result.error == ESP_OK,
                            result.cleanup_ok, uptime_ms(), station_local_target(target));
         }

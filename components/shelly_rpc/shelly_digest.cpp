@@ -77,9 +77,10 @@ bool parse_digest(std::string_view s, std::string_view realm, DigestChallenge& o
 }
 
 bool make_digest(const DigestChallenge& c, std::string_view password,
-                 std::string_view cnonce, Sha256 hash, DigestHeader& out) {
+                 std::string_view cnonce, Sha256 hash, DigestHeader& out,
+                 std::uint32_t nc) {
     out.fill(0);
-    if (!hash || !token(c.realm, 96) || !token(c.nonce, 160) ||
+    if (!hash || nc == 0 || !token(c.realm, 96) || !token(c.nonce, 160) ||
         (!c.opaque.empty() && !token(c.opaque, 96)) ||
         password.empty() || password.size() > 128 || cnonce.size() != 32 ||
         password.find('\0') != password.npos) return false;
@@ -91,15 +92,16 @@ bool make_digest(const DigestChallenge& c, std::string_view password,
         static_cast<int>(password.size()), password.data()), hash, a);
     if (ok) ok = hash("GET:/rpc/EM.GetStatus?id=0", b);
     if (ok) ok = hash_text(buf, std::snprintf(buf, sizeof(buf),
-        "%s:%.*s:00000001:%.*s:auth:%s", a.data(),
-        static_cast<int>(c.nonce.size()), c.nonce.data(),
+        "%s:%.*s:%08lx:%.*s:auth:%s", a.data(),
+        static_cast<int>(c.nonce.size()), c.nonce.data(), static_cast<unsigned long>(nc),
         static_cast<int>(cnonce.size()), cnonce.data(), b.data()), hash, response);
     if (ok) {
         const auto n = std::snprintf(out.data(), out.size(),
-            "Digest username=\"admin\", realm=\"%.*s\", nonce=\"%.*s\", uri=\"%s\", algorithm=SHA-256, response=\"%s\", qop=auth, nc=00000001, cnonce=\"%.*s\"",
+            "Digest username=\"admin\", realm=\"%.*s\", nonce=\"%.*s\", uri=\"%s\", algorithm=SHA-256, response=\"%s\", qop=auth, nc=%08lx, cnonce=\"%.*s\"",
             static_cast<int>(c.realm.size()), c.realm.data(),
             static_cast<int>(c.nonce.size()), c.nonce.data(), shelly_uri,
-            response.data(), static_cast<int>(cnonce.size()), cnonce.data());
+            response.data(), static_cast<unsigned long>(nc),
+            static_cast<int>(cnonce.size()), cnonce.data());
         ok = n > 0 && static_cast<std::size_t>(n) < out.size();
         if (ok && !c.opaque.empty()) {
             const auto tail = std::snprintf(out.data()+n, out.size()-n,

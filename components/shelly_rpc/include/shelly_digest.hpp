@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cstdint>
 #include <string_view>
 
 namespace powerwatch {
@@ -16,7 +17,10 @@ struct DigestChallenge {
 // configured realm, no Basic, MD5, stale retries or downgrade.
 bool parse_digest(std::string_view value, std::string_view realm,
                   DigestChallenge& result);
+// nonce_count is the "nc" value: 1 for the first request with a nonce,
+// then one more for every later request that reuses the same nonce.
 bool make_digest(const DigestChallenge& challenge, std::string_view password,
-                 std::string_view cnonce, Sha256 hash, DigestHeader& output);
+                 std::string_view cnonce, Sha256 hash, DigestHeader& output,
+                 std::uint32_t nonce_count = 1);
 void wipe_digest(void* data, std::size_t size);
 }

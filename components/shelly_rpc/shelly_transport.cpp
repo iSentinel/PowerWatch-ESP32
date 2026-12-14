@@ -52,16 +52,21 @@ bool sha256(std::string_view text, DigestHex& out) {
     return rc == 0;
 }
 
-bool authorization(const ChallengeCapture& c, ShellyAuth auth, DigestHeader& header) {
+bool authorization(std::string_view text, ShellyAuth auth, std::uint32_t nonce_count,
+                   DigestHeader& header) {
     DigestChallenge challenge{};
-    if (c.invalid || !c.seen ||
-        !parse_digest({c.value.data(), c.length}, auth.realm, challenge)) return false;
+    if (!parse_digest(text, auth.realm, challenge)) return false;
     char nonce[33]{};
     for (unsigned i=0; i<4; ++i)
         std::snprintf(nonce+i*8, 9, "%08lx", static_cast<unsigned long>(esp_random()));
-    const auto result = make_digest(challenge, auth.password, nonce, sha256, header);
+    const auto result = make_digest(challenge, auth.password, nonce, sha256, header,
+                                    nonce_count);
     wipe_digest(nonce, sizeof(nonce));
     return result;
+}
+
+std::string_view challenge_text(const ChallengeCapture& c) {
+    return c.invalid || !c.seen ? std::string_view{} : std::string_view{c.value.data(), c.length};
 }
 
 bool allowed(const IPv4& target, const std::atomic_bool& cancel,
@@ -140,10 +145,61 @@ ShellyResult request(const char* url, const IPv4& target,
     }
     return out;
 }
+
+// One signed request built from a challenge text with the given "nc".
+// The reply's own challenge (sent with a 401) is stored in next.
+ShellyResult signed_request(const char* url, const IPv4& target,
+                            const std::atomic_bool& cancel, std::int64_t start,
+                            ShellyAuth auth, std::string_view challenge,
+                            std::uint32_t nonce_count, ChallengeCapture& next) {
+    DigestHeader header{};
+    if (!authorization(challenge, auth, nonce_count, header)) {
+        ShellyResult out{};
+        out.error = ESP_ERR_INVALID_RESPONSE;
+        return out;
+    }
+    const auto out = request(url, target, cancel, start, next, false, &header);
+    wipe_digest(header.data(), header.size());
+    return out;
+}
+
+// Sign with a challenge the meter has just sent (nc=1) and remember it.
+ShellyResult first_signed(const char* url, const IPv4& target, const std::atomic_bool& cancel,
+                          std::int64_t start, ShellyAuth auth, std::string_view challenge,
+                          DigestSession* session) {
+    ChallengeCapture unused{};
+    const auto out = signed_request(url, target, cancel, start, auth, challenge, 1, unused);
+    if (!session) return out;
+    session->nonce_count = 0;
+    if (out.error != ESP_OK || challenge.size() > session->challenge.size()) return out;
+    std::memcpy(session->challenge.data(), challenge.data(), challenge.size());
+    session->length = challenge.size();
+    session->nonce_count = 1;
+    return out;
+}
+
+// Reuse the stored nonce. If the meter says it expired (401 with a new
+// challenge), sign once more with the new one. Two requests at most.
+ShellyResult reuse_session(const char* url, const IPv4& target, const std::atomic_bool& cancel,
+                           std::int64_t start, ShellyAuth auth, DigestSession& session) {
+    const std::string_view stored{session.challenge.data(), session.length};
+    ChallengeCapture next{};
+    const auto out = signed_request(url, target, cancel, start, auth, stored,
+                                    session.nonce_count + 1, next);
+    if (out.error == ESP_OK) {
+        ++session.nonce_count;
+        return out;
+    }
+    session.nonce_count = 0;
+    const auto fresh = challenge_text(next);
+    if (out.status != 401 || !out.cleanup_ok || fresh.empty()) return out;
+    return first_signed(url, target, cancel, start, auth, fresh, &session);
+}
 }
 
 ShellyResult read_shelly(const IPv4& target, bool opt_in,
-                         const std::atomic_bool& cancel, ShellyAuth auth) {
+                         const std::atomic_bool& cancel, ShellyAuth auth,
+                         DigestSession* session) {
     ShellyResult out{};
     const auto start = esp_timer_get_time();
     if (!opt_in || !private_target(target) || !allowed(target, cancel, start)) {
@@ -164,17 +220,17 @@ ShellyResult read_shelly(const IPv4& target, bool opt_in,
         out.error = ESP_ERR_INVALID_ARG;
         return out;
     }
+    if (auth.required && session && session->nonce_count > 0 &&
+        session->nonce_count < UINT32_MAX)
+        return reuse_session(url, target, cancel, start, auth, *session);
     ChallengeCapture challenge{};
     out = request(url, target, cancel, start, challenge, auth.required, nullptr);
     if (!auth.required || out.error != ESP_OK || !out.cleanup_ok) return out;
-    DigestHeader header{};
-    if (!authorization(challenge, auth, header)) {
+    const auto text = challenge_text(challenge);
+    if (text.empty()) {
         out.error = ESP_ERR_INVALID_RESPONSE;
         return out;
     }
-    ChallengeCapture second{};
-    out = request(url, target, cancel, start, second, false, &header);
-    wipe_digest(header.data(), header.size());
-    return out;
+    return first_signed(url, target, cancel, start, auth, text, session);
 }
 }
