@@ -89,7 +89,12 @@ def generate(generator, output, profile, hybrid=None, shelly=None, telegram=None
 def parse_args():
     """Read and check command-line options."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--idf-path", type=pathlib.Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--idf-path", type=pathlib.Path,
+                        help="ESP-IDF folder that holds the NVS generator")
+    source.add_argument("--generator", type=pathlib.Path,
+                        help="Path to nvs_partition_gen.py, for example from "
+                             "'pip install esp-idf-nvs-partition-gen'")
     parser.add_argument("--output", type=pathlib.Path, required=True)
     parser.add_argument("--hybrid", action="store_true",
                         help="Include a dedicated power-check profile")
@@ -158,7 +163,8 @@ def main():
             password = getpass.getpass("Wi-Fi password (hidden): ")
             blobs = ask_device_profiles(args)
         profile = encode_profile(ssid, password)
-        generator = args.idf_path / "components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py"
+        generator = args.generator or (
+            args.idf_path / "components/nvs_flash/nvs_partition_generator/nvs_partition_gen.py")
         generate(generator, args.output, profile, *blobs)
     except (OSError, ValueError, UnicodeError, getpass.GetPassWarning) as exc:
         parser.exit(1, f"Provisioning: FAIL ({type(exc).__name__}); no flash attempted\n")
