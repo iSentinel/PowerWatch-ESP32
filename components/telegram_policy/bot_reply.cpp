@@ -206,4 +206,57 @@ BotReply decode_bot_reply(std::string_view body,int status,bool authenticated_co
     if (cJSON_IsFalse(ok)) return failure(root.get(),status);
     return {};
 }
+
+namespace {
+// Fill out from one update object; false only if it has no valid ID.
+bool read_update(const cJSON* update,BotUpdate& out) {
+    std::int64_t id=0;
+    if (!unique(update) || !integer(field(update,"update_id"),id) || id<=0) return false;
+    out.update_id=id;
+    const auto* message=field(update,"message");
+    const auto* chat=field(message,"chat");
+    const auto* from=field(message,"from");
+    const auto* text=field(message,"text");
+    const auto* type=field(chat,"type");
+    std::int64_t chat_id=0,sender=0;
+    if (!unique(message) || !unique(chat) || !unique(from) ||
+        !cJSON_IsString(type) || std::strcmp(type->valuestring,"private")!=0 ||
+        !integer(field(chat,"id"),chat_id) || !integer(field(from,"id"),sender) ||
+        chat_id<=0 || chat_id!=sender || !nonempty_string(text)) return true;
+    const auto length=std::strlen(text->valuestring);
+    if (length>=out.text.size()) return true;
+    std::memcpy(out.text.data(),text->valuestring,length);
+    out.chat=chat_id;
+    out.sender=sender;
+    out.private_text=true;
+    return true;
+}
+}
+
+bool decode_bot_update(std::string_view body,int status,
+                       bool authenticated_complete,BotUpdate& out) {
+    out={};
+    if (!authenticated_complete || status!=200 || !bounded(body) ||
+        !canonical_numbers(body)) return false;
+    auto root=parse_reply(body);
+    if (!root || !cJSON_IsTrue(field(root.get(),"ok"))) return false;
+    const auto* result=field(root.get(),"result");
+    if (!cJSON_IsArray(result)) return false;
+    const int count=cJSON_GetArraySize(result);
+    if (count==0) return true;
+    if (count!=1) return false;  // requested with limit=1
+    return read_update(cJSON_GetArrayItem(result,0),out);
+}
+
+std::int64_t scan_update_id(std::string_view body) {
+    constexpr std::string_view key="\"update_id\":";
+    const auto at=body.find(key);
+    if (at==body.npos) return 0;
+    std::int64_t id=0;
+    for (auto i=at+key.size();i<body.size() && body[i]>='0' && body[i]<='9';++i) {
+        if (id>(4503599627370495LL-9)/10) return 0;
+        id=id*10+(body[i]-'0');
+    }
+    return id;
+}
 }

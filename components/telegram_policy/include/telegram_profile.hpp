@@ -1,5 +1,6 @@
 #pragma once
 #include "delivery_record.hpp"
+#include "telegram_admins.hpp"
 #include "icmp_packet.hpp"
 
 namespace powerwatch {
@@ -25,4 +26,7 @@ private:
 };
 bool decode_telegram_profile(const TelegramProfileRecord& record,TelegramProfile& out);
 bool load_telegram_profile(bool admitted,const IPv4& meter,TelegramProfile& out);
+// Reads "pw_telegram/admins". False (and no admins) if missing or damaged:
+// then the bot answers nobody, but channel posts still work.
+bool load_telegram_admins(TelegramAdmins& out);
 }

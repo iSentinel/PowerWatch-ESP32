@@ -66,6 +66,35 @@ inline bool make_bot_request(const DeliveryState& pending,std::string_view text,
     out.method=edit?"editMessageText":"sendMessage";
     return true;
 }
+// Ask for at most one new message. offset -1 returns only the newest
+// update, which is how polling skips old messages after a boot.
+inline bool make_get_updates(std::int64_t offset,unsigned timeout_s,BotRequest& out) {
+    out={};
+    if (offset<-1 || offset>4503599627370495LL || timeout_s>8) return false;
+    const int n=std::snprintf(out.json.data(),out.json.size(),
+        "{\"offset\":%lld,\"timeout\":%u,\"limit\":1,\"allowed_updates\":[\"message\"]}",
+        static_cast<long long>(offset),timeout_s);
+    if (n<=0 || static_cast<std::size_t>(n)>=out.json.size()) { out={}; return false; }
+    out.method="getUpdates"; out.size=static_cast<std::size_t>(n);
+    return true;
+}
+
+// Reply in a private chat (positive chat ID) with plain text.
+inline bool make_private_reply(std::int64_t chat,std::string_view text,BotRequest& out) {
+    out={};
+    if (chat<=0 || chat>4503599627370495LL || text.empty() || text.size()>1024) return false;
+    const int n=std::snprintf(out.json.data(),out.json.size(),
+        "{\"chat_id\":%lld,\"text\":\"",static_cast<long long>(chat));
+    if (n<=0 || static_cast<std::size_t>(n)>=out.json.size()) { out={}; return false; }
+    out.size=static_cast<std::size_t>(n);
+    if (!append_bot_text(out,text) || out.size+3>out.json.size()) { out={}; return false; }
+    out.json[out.size++]='"';
+    out.json[out.size++]='}';
+    out.json[out.size]=0;
+    out.method="sendMessage";
+    return true;
+}
+
 // Fixed read-only methods, no arbitrary chat or method string.
 inline BotRequest make_get_me() {
     BotRequest r{};

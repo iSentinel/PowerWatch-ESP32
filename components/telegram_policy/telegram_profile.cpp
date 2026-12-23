@@ -48,4 +48,16 @@ bool load_telegram_profile(bool admitted,const IPv4& meter,TelegramProfile& out)
     if (!ok) out.clear();
     return ok;
 }
+
+bool load_telegram_admins(TelegramAdmins& out) {
+    out={};
+    nvs_handle_t h{};
+    if (nvs_open("pw_telegram",NVS_READONLY,&h)!=ESP_OK) return false;
+    TelegramAdminsRecord b{};
+    std::size_t size=b.size();
+    const bool ok=nvs_get_blob(h,"admins",b.data(),&size)==ESP_OK &&
+        size==b.size() && decode_telegram_admins(b,out);
+    nvs_close(h);
+    return ok;
+}
 }
