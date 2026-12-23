@@ -386,3 +386,34 @@ owner's approval for creating and moving the record.
 
 If the worker locks itself, the supervisor restarts the board after
 5 minutes (`docs/reliability.md`).
+
+## Bot commands for admins
+The bot answers a few commands in a private chat, only to Telegram users
+from the admin list. Messages from anyone else, and from groups, are
+read and skipped without an answer.
+
+| Command | Answer |
+|---------|--------|
+| `/start`, `/help` | list of commands |
+| `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
+
+How it works (`components/telegram_policy/include/bot_commands.hpp`):
+- after the startup check (getMe, getChatMember) passes, the worker asks
+  `getUpdates` for one message every 3 seconds, between channel posts;
+- the first request after a boot uses offset -1 and drops what it gets,
+  so commands sent while the board was off are never run later;
+- every update ID is moved past, even for a message that the strict
+  decoder refuses, so one bad message cannot block polling;
+- a failed poll or answer is skipped; it never stops channel posts.
+
+The admin list is the `pw_telegram/admins` NVS blob, PWTA v1, 44 bytes:
+`PWTA`, version 1, count (1–4), two zero bytes, four signed 64-bit user
+IDs (unused ones are zero) and CRC32 of the first 40 bytes. Without this
+blob commands are off. Add it on a fresh device with
+`--telegram-admins` next to `--telegram` in `tools/provision_wifi.py`.
+To find your user ID, send any message to @userinfobot in Telegram.
+
+The bot must not have a webhook set: `getUpdates` does not work while
+a webhook is active (https://core.telegram.org/bots/api#getupdates).
+Firmware update by command is not done yet; it waits for a hardware
+test of rollback on the board.

@@ -6,6 +6,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <string_view>
 using namespace powerwatch;
 
@@ -17,7 +18,8 @@ constexpr std::string_view member=R"({"ok":true,"result":{"status":"administrato
 constexpr std::string_view accepted=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
 constexpr std::string_view limited=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
 struct Reply { std::string_view method,body; int status=200; bool complete=true; };
-std::array<Reply,4> script{};
+std::array<Reply,8> script{};
+std::string last_reply;
 unsigned count=0,calls=0,writes=0,commits=0;
 std::size_t offset=0;
 std::int64_t clock_us=0;
@@ -54,8 +56,18 @@ ChainResult tick(TelegramRuntime& runtime) {
     return runtime.step(sample(),live,nullptr,cancel);
 }
 void setup_script(Reply third={"sendMessage",accepted}) {
-    script={Reply{"getMe",me},Reply{"getChatMember",member},third,Reply{}};
+    script={Reply{"getMe",me},Reply{"getChatMember",member},third};
     count=3;
+}
+// getUpdates reply with one private text message from user "from".
+std::string update_reply(int id,int from,const char* text) {
+    char buf[320];
+    std::snprintf(buf,sizeof buf,
+        R"({"ok":true,"result":[{"update_id":%d,"message":{"message_id":1,)"
+        R"("from":{"id":%d,"is_bot":false,"first_name":"A"},)"
+        R"("chat":{"id":%d,"type":"private"},"date":1,"text":"%s"}}]})",
+        id,from,from,text);
+    return buf;
 }
 }
 esp_err_t nvs_open(const char* ns,nvs_open_mode_t,nvs_handle_t* h) {
@@ -94,6 +106,8 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     const auto method=script[calls].method;
     const std::string_view body(data,n);
     if(method=="getMe") assert(body=="{}" && state().pending==MessageIntent::none);
+    else if(method=="getUpdates") assert(body.find("\"limit\":1")!=body.npos);
+    else if(body.substr(0,13)=="{\"chat_id\":5,") last_reply=body;
     else if(method=="getChatMember") {
         assert(body=="{\"chat_id\":-123,\"user_id\":1}");
         assert(state().pending==MessageIntent::none);
@@ -172,9 +186,34 @@ void delivery_faults(const TelegramProfile& profile) {
         if(fault) assert(state().pending==MessageIntent::create);
     }
 }
+void commands(const TelegramProfile& profile) {
+    reset(); setup_script();
+    const auto old=update_reply(20,5,"/status"), fresh=update_reply(21,5,"/status");
+    const auto stranger=update_reply(22,6,"/status");
+    script[2]={"getUpdates",old}; script[3]={"sendMessage",accepted};
+    script[4]={"getUpdates",fresh}; script[5]={"sendMessage",accepted};
+    script[6]={"getUpdates",stranger};
+    count=7;
+    TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0));
+    const auto poll=[&] { runtime.poll_commands(sample(),live,nullptr,cancel,admins); };
+    assert(tick(runtime)==ChainResult::idle && calls==2);
+    poll();  // first poll: the old message is skipped, no reply
+    assert(calls==3 && last_reply.empty());
+    assert(tick(runtime)==ChainResult::delivered && calls==4);
+    poll();  // too soon for the next poll
+    assert(calls==4);
+    clock_us+=3000000;
+    poll();
+    assert(calls==6 && last_reply.find("L1: 230.0")!=last_reply.npos);
+    clock_us+=3000000; last_reply.clear();
+    poll();  // not an admin: read, but no reply
+    assert(calls==7 && last_reply.empty());
+}
 int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
-    normal(p); startup_faults(p); delivery_faults(p);
-    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, failures)");
+    normal(p); startup_faults(p); delivery_faults(p); commands(p);
+    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, failures, admin commands)");
 }

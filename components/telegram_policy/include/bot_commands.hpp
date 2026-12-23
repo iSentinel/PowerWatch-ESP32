@@ -25,6 +25,7 @@ inline std::string_view help_text() {
 }
 
 // Status answer from the same projection that feeds the channel message.
+// The returned text points into projection, so keep projection alive.
 inline std::string_view status_text(const VoltageProjection& projection) {
     if (projection.size) return projection.view();
     if (projection.context.admitted && projection.context.current == MainsState::absent)
@@ -40,13 +41,12 @@ inline std::string_view status_text(const VoltageProjection& projection) {
 class CommandPoller {
 public:
     static constexpr std::uint64_t interval_ms = 3000;
-    static constexpr unsigned wait_s = 5;  // Telegram long-poll time
 
     bool due(std::uint64_t now) const { return !polled_ || now - last_ >= interval_ms; }
 
     bool request(std::uint64_t now, BotRequest& out) {
         last_ = now;
-        return make_get_updates(polled_ ? offset_ : -1, polled_ ? wait_s : 0, out);
+        return make_get_updates(polled_ ? offset_ : -1, 0, out);
     }
 
     // Returns the update to act on, if any. Always moves past a decoded

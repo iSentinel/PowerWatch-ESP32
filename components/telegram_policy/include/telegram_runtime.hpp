@@ -3,6 +3,7 @@
 #include "delivery_nvs.hpp"
 #include "telegram_profile.hpp"
 #include "bot_preflight.hpp"
+#include "bot_commands.hpp"
 
 namespace powerwatch {
 // Explicit synchronous step only. One caller and one exclusive NVS owner;
@@ -29,7 +30,7 @@ public:
         const auto token=profile.token();
         for (std::size_t i=0;i<token.size();++i) token_[i]=token[i];
         token_size_=token.size();
-        bot_=profile.bot(); chat_=profile.chat(); prepared_=true;
+        bot_=profile.bot(); chat_=profile.chat(); meter_=profile.meter(); prepared_=true;
         return true;
     }
     bool transport_cleanup_ok() const { return cleanup_ok_; }
@@ -49,7 +50,35 @@ public:
         if (!driver.admitted()) return ChainResult::idle;
         return check_startup(gate,context,cancel);
     }
+    // Answer at most one admin command. Runs only after the startup check
+    // passed. A failed poll or reply is skipped and never stops channel posts.
+    void poll_commands(BoundMeasurement sample,LiveBotGate gate,void* context,
+                       const std::atomic_bool& cancel,const TelegramAdmins& admins) {
+        if (!verified_ || failed_ || !admins.count) return;
+        BotUpdate update{};
+        if (!fetch_update(gate,context,cancel,update)) return;
+        const auto kind=classify_command(update,admins);
+        if (kind==BotCommandKind::ignore) return;
+        BotPostDriver driver({token_.data(),token_size_},gate,context,cancel);
+        const auto projection=voltage_projection(meter_,sample,driver.now_ms(),
+                                                 driver.admitted());
+        const auto text=kind==BotCommandKind::status?status_text(projection):help_text();
+        BotRequest reply{};
+        if (make_private_reply(update.chat,text,reply)) driver.post(reply);
+        cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
+    }
 private:
+    // Ask Telegram for the next message when the poll interval has passed.
+    bool fetch_update(LiveBotGate gate,void* context,const std::atomic_bool& cancel,
+                      BotUpdate& update) {
+        BotPostDriver driver({token_.data(),token_size_},gate,context,cancel);
+        const auto now=driver.now_ms();
+        BotRequest request{};
+        if (!poller_.due(now) || !poller_.request(now,request)) return false;
+        const bool got=poller_.accept(driver.post(request),update);
+        cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
+        return got;
+    }
     ChainResult check_startup(LiveBotGate gate,void* context,
                               const std::atomic_bool& cancel) {
         std::uint64_t retry=0;
@@ -73,6 +102,8 @@ private:
     std::size_t token_size_=0;
     std::int64_t chat_=0;
     std::uint64_t bot_=0;
+    IPv4 meter_{};
+    CommandPoller poller_{};
     bool cleanup_ok_=true;
     bool admitted_=false,attempted_=false,prepared_=false,verified_=false,failed_=false;
     DeliveryNvs store_;

@@ -56,8 +56,11 @@ bool live(void*) {
 }
 struct Driver {
     TelegramRuntime runtime{true};
+    TelegramAdmins admins{};
     bool configure() {
         TelegramProfile p;
+        // No admin list means no commands; channel posts still work.
+        if (!load_telegram_admins(admins)) ESP_LOGI(tag,"commands off: no admin list");
         return live(nullptr) && load_telegram_profile(true,meter,p) &&
                bind_delivery_to_boot(p.chat(),p.bot()) &&
                runtime.prepare_profile(p,boot,true,
@@ -67,6 +70,8 @@ struct Driver {
         OutboundArbiter::Lease lease(outbound_https);
         if (!lease) return outbound_https.locked()?ChainResult::locked:ChainResult::idle;
         const auto result=runtime.step(bound_shelly_snapshot(),live,nullptr,cancel);
+        if (result!=ChainResult::locked)
+            runtime.poll_commands(bound_shelly_snapshot(),live,nullptr,cancel,admins);
         if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
         return result;
     }
