@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify a GEEK QA artifact without flashing or executing its content."""
+
 import argparse
 import hashlib
 import json
@@ -21,9 +22,9 @@ PARTITIONS = (
     (1, 1, 0x19000, 0x1000, b"phy_init", 0),
     (0, 16, 0x20000, 0x600000, b"ota_0", 0),
     (0, 17, 0x620000, 0x600000, b"ota_1", 0),
-    (1, 3, 0xc20000, 0x20000, b"coredump", 1),
+    (1, 3, 0xC20000, 0x20000, b"coredump", 1),
 )
-PARTITION_BYTES = 0xc00
+PARTITION_BYTES = 0xC00
 MD5_HEADER = b"\xeb\xeb" + b"\xff" * 14
 METADATA = {"flasher_args.json", "SOURCE_COMMIT"}
 NAMES = {name for name, _ in EXPECTED.values()} | METADATA
@@ -65,17 +66,25 @@ def verify_partition_table(root):
     data = file_bytes(root, "partition_table/partition-table.bin")
     if len(data) != PARTITION_BYTES:
         raise ValueError("Partition table length mismatch")
-    for index, (kind, subtype, offset, size, name, flags) in enumerate(PARTITIONS):
+    for index, entry in enumerate(PARTITIONS):
+        kind, subtype, offset, size, name, flags = entry
         fields = struct.unpack_from("<HBBII16sI", data, index * 32)
-        expected = (0x50aa, kind, subtype, offset, size,
-                    name.ljust(16, b"\x00"), flags)
+        expected = (
+            0x50AA,
+            kind,
+            subtype,
+            offset,
+            size,
+            name.ljust(16, b"\x00"),
+            flags,
+        )
         if fields != expected:
             raise ValueError(f"Partition record mismatch: {name.decode()}")
     end = len(PARTITIONS) * 32
     digest = hashlib.md5(data[:end], usedforsecurity=False).digest()
-    if data[end:end + 32] != MD5_HEADER + digest:
+    if data[end : end + 32] != MD5_HEADER + digest:
         raise ValueError("Partition MD5 mismatch")
-    if data[end + 32:] != b"\xff" * (PARTITION_BYTES - end - 32):
+    if data[end + 32 :] != b"\xff" * (PARTITION_BYTES - end - 32):
         raise ValueError("Partition padding mismatch")
 
 
@@ -93,21 +102,31 @@ def verify_initial_ota_data(root):
     """The unsigned initial-flash bundle must contain erased OTA metadata."""
     data = file_bytes(root, "ota_data_initial.bin")
     if data != b"\xff" * 0x2000:
-        raise ValueError("Initial OTA metadata is not exactly 8192 erased bytes")
+        raise ValueError(
+            "Initial OTA metadata is not exactly 8192 erased bytes"
+        )
 
 
 def verify_layout(root):
     """Check SDK flashing metadata against the reviewed partition layout."""
-    args = json.loads(file_bytes(root, "flasher_args.json"),
-                      object_pairs_hook=unique_object)
+    args = json.loads(
+        file_bytes(root, "flasher_args.json"), object_pairs_hook=unique_object
+    )
     if args["extra_esptool_args"]["chip"] != "esp32s3":
         raise ValueError("Wrong target chip")
     if args["flash_settings"] != {
-        "flash_mode": "dio", "flash_size": "16MB", "flash_freq": "80m"
+        "flash_mode": "dio",
+        "flash_size": "16MB",
+        "flash_freq": "80m",
     }:
         raise ValueError("Wrong flash settings")
     if args["write_flash_args"] != [
-        "--flash_mode", "dio", "--flash_size", "16MB", "--flash_freq", "80m"
+        "--flash_mode",
+        "dio",
+        "--flash_size",
+        "16MB",
+        "--flash_freq",
+        "80m",
     ]:
         raise ValueError("Wrong write_flash_args")
     files = args["flash_files"]

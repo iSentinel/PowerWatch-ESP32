@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Validate a proposed app-only OTA manifest and local image, without I/O to devices."""
+"""Validate a proposed app-only OTA manifest and local image, without I/O to
+devices.
+"""
+
 import argparse
 import hashlib
 import json
@@ -10,8 +13,17 @@ MAX_MANIFEST = 2048
 MAX_IMAGE = 6 * 1024 * 1024
 MAX_SEQUENCE = (1 << 64) - 1
 FIELDS = {
-    "schema", "project", "board", "profile", "kind", "version",
-    "sequence", "commit", "image_size", "image_sha256", "partition_sha256",
+    "schema",
+    "project",
+    "board",
+    "profile",
+    "kind",
+    "version",
+    "sequence",
+    "commit",
+    "image_size",
+    "image_sha256",
+    "partition_sha256",
 }
 
 
@@ -28,8 +40,8 @@ def unique_object(pairs):
 def release_version(value):
     """Return a bounded numeric release tuple; no prerelease aliases."""
     if not isinstance(value, str) or not re.fullmatch(
-            r"(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})",
-            value):
+        r"(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})", value
+    ):
         raise ValueError("Invalid release version")
     parts = tuple(map(int, value.split(".")))
     if any(part > 65535 for part in parts) or parts == (0, 0, 0):
@@ -39,8 +51,10 @@ def release_version(value):
 
 def digest(value, length):
     """Require a canonical lowercase hexadecimal identity."""
-    return isinstance(value, str) and re.fullmatch(
-        rf"[0-9a-f]{{{length}}}", value) is not None
+    return (
+        isinstance(value, str)
+        and re.fullmatch(rf"[0-9a-f]{{{length}}}", value) is not None
+    )
 
 
 def validate(value):
@@ -49,18 +63,30 @@ def validate(value):
         raise ValueError("Invalid manifest fields")
     if type(value["schema"]) is not int or value["schema"] != 1:
         raise ValueError("Invalid schema")
-    for key, expected in (("project", "powerwatch"),
-                          ("board", "waveshare_s3_geek"),
-                          ("profile", "release"),
-                          ("kind", "app-only")):
+    for key, expected in (
+        ("project", "powerwatch"),
+        ("board", "waveshare_s3_geek"),
+        ("profile", "release"),
+        ("kind", "app-only"),
+    ):
         if value[key] != expected:
             raise ValueError(f"Incompatible {key}")
     release_version(value["version"])
-    if type(value["sequence"]) is not int or not 1 <= value["sequence"] <= MAX_SEQUENCE:
+    if (
+        type(value["sequence"]) is not int
+        or not 1 <= value["sequence"] <= MAX_SEQUENCE
+    ):
         raise ValueError("Invalid release sequence")
-    if type(value["image_size"]) is not int or not 1 <= value["image_size"] <= MAX_IMAGE:
+    if (
+        type(value["image_size"]) is not int
+        or not 1 <= value["image_size"] <= MAX_IMAGE
+    ):
         raise ValueError("Invalid image size")
-    for key, size in (("commit", 40), ("image_sha256", 64), ("partition_sha256", 64)):
+    for key, size in (
+        ("commit", 40),
+        ("image_sha256", 64),
+        ("partition_sha256", 64),
+    ):
         if not digest(value[key], size) or value[key] == "0" * size:
             raise ValueError(f"Invalid {key}")
 
@@ -68,8 +94,12 @@ def validate(value):
 def canonical(value):
     """Serialize a validated manifest to exact ASCII bytes."""
     validate(value)
-    return (json.dumps(value, sort_keys=True, separators=(",", ":"),
-                       ensure_ascii=True) + "\n").encode("ascii")
+    return (
+        json.dumps(
+            value, sort_keys=True, separators=(",", ":"), ensure_ascii=True
+        )
+        + "\n"
+    ).encode("ascii")
 
 
 def decode(data):
@@ -92,14 +122,23 @@ def check_image(value, image):
 
 
 def compatible(value, partition_sha256, installed_version, installed_sequence):
-    """Require exact layout and strict increases in both version and sequence."""
+    """Require exact layout and strict increases in both version and
+    sequence.
+    """
     validate(value)
-    if not digest(partition_sha256, 64) or value["partition_sha256"] != partition_sha256:
+    if (
+        not digest(partition_sha256, 64)
+        or value["partition_sha256"] != partition_sha256
+    ):
         raise ValueError("Partition identity mismatch")
-    if type(installed_sequence) is not int or not 0 <= installed_sequence <= MAX_SEQUENCE:
+    if (
+        type(installed_sequence) is not int
+        or not 0 <= installed_sequence <= MAX_SEQUENCE
+    ):
         raise ValueError("Invalid installed sequence")
-    if (value["sequence"] <= installed_sequence or
-            release_version(value["version"]) <= release_version(installed_version)):
+    if value["sequence"] <= installed_sequence or release_version(
+        value["version"]
+    ) <= release_version(installed_version):
         raise ValueError("Non-increasing release")
 
 
@@ -125,12 +164,19 @@ def main():
     args = parser.parse_args()
     try:
         value = decode(read_bounded(args.manifest, MAX_MANIFEST))
-        compatible(value, args.partition_sha256, args.installed_version,
-                   args.installed_sequence)
+        compatible(
+            value,
+            args.partition_sha256,
+            args.installed_version,
+            args.installed_sequence,
+        )
         check_image(value, read_bounded(args.image, MAX_IMAGE))
     except (OSError, ValueError, RecursionError) as exc:
         parser.exit(1, f"OTA manifest: FAIL: {exc}\n")
-    print("OTA manifest: PASS (unsigned inspection only; NOT authorized for installation)")
+    print(
+        "OTA manifest: PASS (unsigned inspection only; NOT authorized for "
+        "installation)"
+    )
 
 
 if __name__ == "__main__":

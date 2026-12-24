@@ -1,12 +1,38 @@
 # PowerWatch-ESP32
 
-All-in-one ESP32-S3 power monitoring firmware. Initial target: Waveshare ESP32-S3-GEEK (16 MiB flash, 2 MiB PSRAM, ST7789V 135x240 LCD, microSD).
+All-in-one ESP32-S3 power monitoring firmware, the on-device companion
+of [Shelly Voltage Telegram](https://github.com/iSentinel/shelly-voltage-telegram).
+Initial target: Waveshare ESP32-S3-GEEK (16 MiB flash, 2 MiB PSRAM,
+ST7789V 135x240 LCD, microSD).
 
-**Development status:** 0.1.0-dev, foundation and LCD diagnostic implementation. No live integrations, production deployment, or hardware qualification yet.
+**Development status:** `0.1.0-dev`. Most features are written and
+checked on a development computer (host tests) and compiled for the
+ESP32-S3 in CI. Nothing has been accepted on real hardware yet, and no
+live integration is switched on.
 
-## Planned capabilities
+## What exists today
 
-Shelly three-phase read-only RPC, outage events, Telegram notifications and V5 PNG reports, SvitloBot, Healthchecks.io, custom heartbeat URLs, ping monitoring, local history, Web UI and authenticated OTA. Optional integrations must fail independently.
+Status words: **host-tested** = checked by host tests on a computer;
+**compiled** = builds for the ESP32-S3 in CI but has not run on a
+board; **planned** = not written yet.
+
+| Area | Component | Status |
+|---|---|---|
+| Measurements, outage logic, RAM voltage history | `power_core` | host-tested, compiled |
+| LCD screens, buttons, SD/NVS probes | `board_geek` | host-tested, compiled |
+| Wi-Fi station, onboarding policy | `wifi_station`, `network_policy` | host-tested, compiled |
+| Shelly read-only RPC (Digest) | `shelly_rpc` | host-tested, compiled |
+| Telegram text and V5 PNG reports | `telegram_policy`, `report_graphics` | host-tested, compiled |
+| Healthchecks, custom heartbeat URLs, ping | `integration_policy`, `integration_runtime`, `icmp_probe`, `https_transport` | host-tested, compiled |
+| Energy schedules (YASNO) | `energy_schedule` | host-tested, compiled |
+| Local status page, JSON and CSV | `local_management` | host-tested, compiled |
+| Home Assistant (MQTT), ESP-NOW | `ha_projection`, `espnow_projection` | host-tested, compiled (off by default) |
+| Settings storage, clock | `settings`, `clock_service` | host-tested, compiled |
+| OTA manifest, signature and boot-rollback rules | `tools/ota_*.py` | host-tested (offline tools only) |
+| Authenticated Web UI, on-device OTA, SvitloBot | — | planned |
+
+The detailed checklist is in [ROADMAP](ROADMAP.md); test evidence is in
+[RESUME](RESUME.md) and [docs/evidence](docs/evidence).
 
 ## Build
 
@@ -18,12 +44,39 @@ idf.py set-target esp32s3
 idf.py build
 ```
 
-Host checks (C++17, Python 3):
+## Tests and checks
+
+Host tests need a C++17 compiler, Python 3 and OpenSSL development
+libraries:
 
 ```sh
-python3 tools/test.py
+python3 tools/test.py              # all host checks
+python3 tools/test.py --list       # list check names
+python3 tools/test.py --only button_test
 ```
 
-Do not flash over existing firmware until backup/recovery and board acceptance are complete. No credentials belong in the repository.
+Each check is one entry in `tools/host_tests.py`; add a new test there.
+Tests that need the cJSON source from ESP-IDF run with
+`python3 tools/test_shelly.py --cjson-dir "$IDF_PATH/components/json/cJSON"`.
 
-See [ROADMAP](ROADMAP.md), [architecture](docs/architecture.md), [reliability](docs/reliability.md), [security](docs/security.md), [board](boards/waveshare_s3_geek/README.md), [RESUME](RESUME.md).
+Python code style (Ruff 0.14.2, PEP 8, functions of 40 lines at most):
+
+```sh
+tools/quality.sh
+```
+
+Format new C++ code with `clang-format` (rules in `.clang-format`).
+
+## Safety
+
+Do not flash over existing firmware until backup/recovery and board
+acceptance are complete. No credentials belong in the repository.
+
+See [ROADMAP](ROADMAP.md), [architecture](docs/architecture.md),
+[reliability](docs/reliability.md), [security](docs/security.md),
+[Telegram](docs/telegram-policy.md),
+[board](boards/waveshare_s3_geek/README.md), [RESUME](RESUME.md).
+
+## License
+
+[MIT](LICENSE)

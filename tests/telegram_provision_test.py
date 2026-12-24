@@ -1,4 +1,5 @@
 """Validate private profile encoding with synthetic data only."""
+
 import pathlib
 import struct
 import sys
@@ -6,7 +7,11 @@ import unittest
 import zlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
-from telegram_profile import encode_admins, encode_telegram, parse_admins  # noqa: E402
+from telegram_profile import (  # noqa: E402
+    encode_admins,
+    encode_telegram,
+    parse_admins,
+)
 
 
 class TelegramProvisionTests(unittest.TestCase):
@@ -21,10 +26,15 @@ class TelegramProvisionTests(unittest.TestCase):
         self.assertEqual(struct.unpack("<I", b[156:]), (zlib.crc32(b[:156]),))
 
     def test_invalid(self):
-        for chat, token in [(0, "1:fixture"), (1 << 52, "1:fixture"),
-                            (-123, "01:fixture"), (-123, "1:bad/path"),
-                            (-123, "4503599627370496:fixture"),
-                            (-123, "1:"), (-123, "1:" + "a" * 127)]:
+        for chat, token in [
+            (0, "1:fixture"),
+            (1 << 52, "1:fixture"),
+            (-123, "01:fixture"),
+            (-123, "1:bad/path"),
+            (-123, "4503599627370496:fixture"),
+            (-123, "1:"),
+            (-123, "1:" + "a" * 127),
+        ]:
             with self.assertRaises(ValueError):
                 encode_telegram("192.168.1.10", chat, token)
 

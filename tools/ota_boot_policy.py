@@ -1,4 +1,5 @@
 """Offline boot reconciliation model; no SDK calls or persistent writes."""
+
 from dataclasses import dataclass
 from enum import Enum, auto
 
@@ -79,7 +80,9 @@ class Observation:
 
 
 def valid_identity(value):
-    """Require a valid release identity, including canonical slot and digest."""
+    """Require a valid release identity, including canonical slot and
+    digest.
+    """
     if not isinstance(value, Identity):
         return False
     try:
@@ -87,9 +90,12 @@ def valid_identity(value):
     except ValueError:
         return False
     return (
-        type(value.sequence) is int and 1 <= value.sequence <= MAX_SEQUENCE
-        and type(value.slot) is int and value.slot in (0, 1)
-        and digest(value.sha256, 64) and value.sha256 != "0" * 64
+        type(value.sequence) is int
+        and 1 <= value.sequence <= MAX_SEQUENCE
+        and type(value.slot) is int
+        and value.slot in (0, 1)
+        and digest(value.sha256, 64)
+        and value.sha256 != "0" * 64
     )
 
 
@@ -103,39 +109,59 @@ def valid_journal(value):
         return False
     old, new = value.confirmed, value.candidate
     return (
-        valid_identity(new) and old.slot != new.slot and old.sha256 != new.sha256
+        valid_identity(new)
+        and old.slot != new.slot
+        and old.sha256 != new.sha256
         and old.sequence < new.sequence
         and release_version(old.version) < release_version(new.version)
     )
 
 
 def candidate_decision(journal, observed):
-    """Reconcile a running candidate; require durable approval before validity."""
+    """Reconcile a running candidate; require durable approval before
+    validity.
+    """
     if observed.running_state is ImageState.VALID:
-        return (Decision.COMMIT_FLOOR if journal.stage is Stage.APPROVED
-                and observed.health is Health.PASS else Decision.LOCK)
+        return (
+            Decision.COMMIT_FLOOR
+            if journal.stage is Stage.APPROVED
+            and observed.health is Health.PASS
+            else Decision.LOCK
+        )
     if observed.running_state is not ImageState.PENDING_VERIFY:
         return Decision.LOCK
     if observed.health is Health.FAIL:
         return Decision.REQUEST_ROLLBACK
     if observed.health is not Health.PASS:
         return Decision.WAIT_HEALTH
-    return (Decision.RECORD_APPROVAL if journal.stage is Stage.PREPARED
-            else Decision.MARK_VALID)
+    return (
+        Decision.RECORD_APPROVAL
+        if journal.stage is Stage.PREPARED
+        else Decision.MARK_VALID
+    )
 
 
 def reconcile(journal, observed):
-    """Choose one offline intent from exact verified journal and boot evidence."""
+    """Choose one offline intent from exact verified journal and boot
+    evidence.
+    """
     if not valid_journal(journal) or not isinstance(observed, Observation):
         return Decision.LOCK
-    if not all(gate is True for gate in (observed.journal_verified,
-                                       observed.boot_verified,
-                                       observed.image_verified)):
+    if not all(
+        gate is True
+        for gate in (
+            observed.journal_verified,
+            observed.boot_verified,
+            observed.image_verified,
+        )
+    ):
         return Decision.LOCK
-    if (not valid_identity(observed.running)
-            or type(observed.selected_slot) is not int
-            or observed.selected_slot != observed.running.slot
-            or not isinstance(observed.health, Health)):
+    if (
+        not valid_identity(observed.running)
+        or type(observed.selected_slot) is not int
+        or observed.selected_slot != observed.running.slot
+        or not isinstance(observed.health, Health)
+    ):
         return Decision.LOCK
     if observed.running == journal.confirmed:
         if observed.running_state is not ImageState.VALID:

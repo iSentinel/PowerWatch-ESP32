@@ -1,5 +1,23 @@
 # Resume
 
+## Current state
+
+- Version `0.1.0-dev`. See the status table in [README](README.md) and
+  the checklist in [ROADMAP](ROADMAP.md).
+- Host checks: `python3 tools/test.py` (all pass on `main`).
+- Python quality gate: `tools/quality.sh`.
+- Firmware build: ESP-IDF v5.5.6, esp32s3, 16 MiB flash, quad PSRAM.
+- Most features are host-tested and compile for the target in CI.
+  Nothing is accepted on real hardware yet; no live integration is on.
+- Do not flash, publish a release, enable external heartbeats, or touch
+  the existing server without the applicable acceptance step.
+
+## Work log (oldest first)
+
+The entries below are kept as written at the time. Older lines may
+describe a state that has since changed; the newest entries are at the
+end of the file.
+
 Current baseline: 0.1.0-dev, foundation. Start with the exact Git HEAD and CI status.
 Host tests: `python3 tools/test.py`.
 Firmware build: ESP-IDF v5.5.6, esp32s3, 16 MiB flash, quad PSRAM.

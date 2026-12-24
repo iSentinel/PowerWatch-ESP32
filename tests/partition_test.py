@@ -1,4 +1,5 @@
 """Validate the GEEK flash layout without a device or SDK."""
+
 import csv
 import pathlib
 import unittest
@@ -21,6 +22,7 @@ class PartitionTests(unittest.TestCase):
     """Check flash bounds, alignment, and dual-slot invariants."""
 
     def setUp(self):
+        """Load the partition table under test."""
         self.rows = read_partitions(ROOT / "partitions.csv")
 
     def test_bounds_alignment_overlap(self):
@@ -29,7 +31,9 @@ class PartitionTests(unittest.TestCase):
             with self.subTest(partition=name):
                 self.assertGreaterEqual(offset, end)
                 self.assertGreater(size, 0)
-                self.assertEqual(offset % (0x10000 if kind == "app" else 0x1000), 0)
+                self.assertEqual(
+                    offset % (0x10000 if kind == "app" else 0x1000), 0
+                )
                 self.assertEqual(size % 0x1000, 0)
                 end = offset + size
                 self.assertLessEqual(end, FLASH_BYTES)

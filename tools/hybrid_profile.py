@@ -1,4 +1,5 @@
 """Offline binary Hybrid Monitor profile encoder, no network access."""
+
 import ipaddress
 import re
 import struct
@@ -10,8 +11,11 @@ def private_ip(value):
     octets = ipaddress.IPv4Address(value).packed
     first, second, _, last = octets
     if last in (0, 255) or not (
-        first == 10 or first == 172 and 16 <= second <= 31
-        or first == 192 and second == 168
+        first == 10
+        or first == 172
+        and 16 <= second <= 31
+        or first == 192
+        and second == 168
     ):
         raise ValueError("Private unicast IPv4 required")
     return octets
