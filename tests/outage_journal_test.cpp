@@ -1,6 +1,6 @@
 // Host test for the outage journal: recording, a restart in the middle of
 // an outage, damaged records, storage and its faults, the answer
-// to /outages, and the text about the day.
+// to /outages, and the texts about the day and the week.
 #include "day_report.hpp"
 #include "journal_nvs.hpp"
 #include "kyiv_time.hpp"
@@ -200,9 +200,11 @@ Observation reading(float volts, bool valid = true) {
 
 void day_text() {
     OutageJournal journal;
-    DayVoltage voltage;
-    DayReport day;
-    const auto text = [&](std::int64_t now) { return std::string(day.text(voltage, journal, now)); };
+    VoltageWeek voltage;
+    VoltageReportText out{};
+    const auto text = [&](std::int64_t now) {
+        return std::string(day_report(voltage, journal, now, out));
+    };
     assert(text(at(12, 24, 12)).empty() && text(0).empty());
     voltage.add(reading(100), at(12, 23, 23, 59));  // yesterday
     voltage.add(reading(220), at(12, 24, 0, 1));
@@ -220,6 +222,57 @@ void day_text() {
     assert(text(at(12, 25, 7)) == "Підсумок дня 25.12\nБез світла: не було відключень");
     voltage.add(reading(230), at(12, 25, 7, 30));
     assert(text(at(12, 25, 8)).find("Напруга відома з 07:30") != std::string::npos);
+}
+
+// Seven days with one reading each, then an eighth one.
+void week_text() {
+    OutageJournal journal;
+    VoltageWeek voltage;
+    VoltageReportText out{};
+    const auto text = [&](std::int64_t now) {
+        return std::string(week_report(voltage, journal, now, out));
+    };
+    assert(text(at(12, 24, 12)).empty() && text(0).empty());
+    for (unsigned day = 17; day <= 24; ++day) voltage.add(reading(210.4F + day - 17), at(12, day, 9));
+    journal.update(off, at(12, 17, 22), at(12, 17, 22));
+    journal.update(on, 0, at(12, 18, 1));  // only one hour is inside the week
+    // The 17th is too old. The day in the middle has the values of one reading.
+    assert(text(at(12, 24, 12)) ==
+           "За 7 днів\nL1: 211–217 В, середня 214 В\nL2: 216–222 В, середня 219 В\n"
+           "L3: 206–212 В, середня 209 В\nБез світла: 1 год 0 хв, відключень: 1\n\n"
+           "По днях, усі фази разом\n24.12: 212–222 В\n23.12: 211–221 В\n22.12: 210–220 В\n"
+           "21.12: 209–219 В\n20.12: 208–218 В\n19.12: 207–217 В\n18.12: 206–216 В");
+    // After a restart the same day goes on.
+    disk.clear();
+    VoltageWeek restarted;
+    assert(!load_voltage_week(restarted) && save_voltage_week(voltage));
+    assert(load_voltage_week(restarted) && restarted.record() == voltage.record());
+    restarted.add(reading(300), at(12, 24, 13));
+    const auto* today = restarted.day(at(12, 24, 0));
+    assert(today->phases[0].count == 2 && today->phases[0].high == 3000);
+    assert(today->first == at(12, 24, 9) && !restarted.day(at(12, 17, 0)));
+    // The clock goes back over midnight for a moment: no second entry.
+    restarted.add(reading(230), at(12, 25, 0));
+    restarted.add(reading(230), at(12, 24, 23, 59));
+    assert(today->phases[0].count == 3 && restarted.day(at(12, 19, 0)));
+    assert(!restarted.day(at(12, 18, 0)));
+}
+
+void damaged_week() {
+    VoltageWeek good;
+    good.add(reading(230), at(12, 23, 9));
+    good.add(reading(230), at(12, 24, 9));
+    const auto record = good.record();
+    constexpr std::size_t day = 1 + VoltageWeek::day_size * 6;  // the newest one
+    const std::pair<std::size_t, std::uint32_t> changes[] = {
+        {0, 2}, {day, 0}, {day, record[day - VoltageWeek::day_size]}, {day + 1, 1},
+        {day + 2, 0}, {day + 2, 4001U << 16}, {day + 3, 9}, {day + 4, 0}};
+    for (const auto& [index, value] : changes) {
+        auto bad = record;
+        bad[index] = value;
+        VoltageWeek week;
+        assert(!week.restore(bad) && !week.day(at(12, 24, 0)));
+    }
 }
 
 void evening_time() {
@@ -245,6 +298,8 @@ int main() {
     answer();
     clock_change();
     day_text();
+    week_text();
+    damaged_week();
     evening_time();
-    std::puts("Outage journal: PASS (recording, restart, failed save, damaged record, days, clock change, day report)");
+    std::puts("Outage journal: PASS (recording, restart, failed save, damaged record, days, clock change, day and week report)");
 }

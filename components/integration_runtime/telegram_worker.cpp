@@ -32,7 +32,7 @@ VoltageAlert voltage_alert;
 // Used only by the Telegram task.
 StoredJournal journal;
 VoltageDay voltage_day;
-DayVoltage day_voltage;
+VoltageWeek voltage_week;
 std::int64_t reported_day=0;  // see report_due
 TelegramQualifiedGate qualified=nullptr;
 TelegramNote channel_note=nullptr;
@@ -110,8 +110,14 @@ const graphics::VoltageReport* chart_now() { return voltage_day.chart(unix_time(
 
 // Text about today, for /today and the evening message.
 std::string_view today_now() {
-    static DayReport report;
-    return report.text(day_voltage,journal.journal(),unix_time());
+    static VoltageReportText text;
+    return day_report(voltage_week,journal.journal(),unix_time(),text);
+}
+
+// Text for /week.
+std::string_view week_now() {
+    static VoltageReportText text;
+    return week_report(voltage_week,journal.journal(),unix_time(),text);
 }
 
 // The schedule at the end of the channel message, or an empty text.
@@ -121,10 +127,21 @@ std::string_view note_now() { return channel_note?channel_note():std::string_vie
 std::string_view report_now(BotCommandKind kind) {
     switch (kind) {
     case BotCommandKind::today: return today_now();
+    case BotCommandKind::week: return week_now();
     case BotCommandKind::outages: return outages_now();
     case BotCommandKind::schedule: return note_now();
     default: return {};
     }
+}
+
+// Saves the voltage of the week once an hour, so a restart loses an hour of
+// it at most and the settings memory does not wear out.
+void save_week() {
+    static std::uint64_t saved_hour=0;
+    const auto hour=uptime_ms()/3600000;
+    if (hour==saved_hour) return;
+    saved_hour=hour;
+    if (!save_voltage_week(voltage_week)) ESP_LOGW(tag,"voltage of the week was not saved");
 }
 
 // Sends the evening message once a day. The day is saved first: after a lost
@@ -154,7 +171,8 @@ VoltageProjection channel_now() {
     const auto fresh=fresh_measurement(bound.snapshot,now,network);
     if (voltage_alert.update(fresh.observation,hybrid.limits,now)) tracker.repost();
     voltage_day.add(fresh.observation,unix_time());
-    day_voltage.add(fresh.observation,unix_time());
+    voltage_week.add(fresh.observation,unix_time());
+    save_week();
     auto message=channel_projection(status,fresh,
                                     now,live(nullptr),hybrid.limits,
                                     note_now());
@@ -209,6 +227,7 @@ constexpr TickType_t cancel_check=pdMS_TO_TICKS(1000);
 
 void run(void*) {
     if (!journal.load()) ESP_LOGI(tag,"outage journal starts empty");
+    if (!load_voltage_week(voltage_week)) ESP_LOGI(tag,"voltage of the week starts empty");
     reported_day=load_report_day();
     while (run_once()==TelegramPhase::locked) {
         ESP_LOGW(tag,"locked; trying again in 30 minutes");

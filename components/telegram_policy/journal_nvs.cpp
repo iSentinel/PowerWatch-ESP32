@@ -6,6 +6,7 @@ namespace {
 constexpr char space[] = "pw_journal";
 constexpr char outages_key[] = "outages_v1";
 constexpr char report_key[] = "report_day";
+constexpr char week_key[] = "voltage_v1";
 
 template <class Value>
 bool load(const char* key, Value& out) {
@@ -54,4 +55,11 @@ std::int64_t load_report_day() {
 }
 
 bool save_report_day(std::int64_t day) { return save(report_key, day); }
+
+bool load_voltage_week(VoltageWeek& out) {
+    VoltageWeek::Record record{};
+    return load(week_key, record) && out.restore(record);
+}
+
+bool save_voltage_week(const VoltageWeek& week) { return save(week_key, week.record()); }
 }  // namespace powerwatch

@@ -1,56 +1,74 @@
 #include "day_report.hpp"
 #include "kyiv_time.hpp"
 #include "outage_report.hpp"
-#include <algorithm>
 
 namespace powerwatch {
 namespace {
 // A day counts as complete when its first reading came this soon.
 constexpr std::int64_t complete_day_s = 15 * 60;
-}  // namespace
 
-void DayVoltage::add(const Observation& reading, std::int64_t now) {
-    std::int64_t midnight = 0;
-    if (!reading.received || reading.observed_ms == last_reading_ms_ ||
-        !kyiv_midnight(now, 0, midnight))
-        return;
-    last_reading_ms_ = reading.observed_ms;
-    if (midnight != midnight_) {
-        midnight_ = midnight;
-        first_ = now;
-        phases_ = {};
-    }
-    for (std::size_t i = 0; i < phases_.size(); ++i) {
-        const float volts = reading.phases[i].volts;
-        if (!reading.phases[i].valid || !(volts >= 0 && volts <= 400)) continue;
-        auto& phase = phases_[i];
-        phase.low = phase.count ? std::min(phase.low, volts) : volts;
-        phase.high = std::max(phase.high, volts);
-        phase.sum += volts;
-        ++phase.count;
+// Whole volts from tenths of a volt.
+unsigned volts(std::uint32_t tenths) { return (tenths + 5) / 10; }
+
+void add_phases(TextWriter& out, const std::array<VoltageRange, 3>& phases) {
+    for (std::size_t i = 0; i < phases.size(); ++i) {
+        const auto& phase = phases[i];
+        if (!phase.count) continue;
+        out.add("\nL%u: %u–%u В, середня %u В", static_cast<unsigned>(i + 1), volts(phase.low),
+                volts(phase.high), volts(phase.average()));
     }
 }
 
-std::string_view DayReport::text(const DayVoltage& voltage, const OutageJournal& journal,
-                                 std::int64_t now) {
+// Adds "24.12: 214–236 В", all three phases together.
+void add_day(TextWriter& out, const VoltageDayTotal& day) {
+    VoltageRange all{};
+    for (const auto& phase : day.phases) all.add(phase);
+    schedule::KyivLocal local{};
+    if (all.count && schedule::utc_to_kyiv(day.midnight, local))
+        out.add("\n%02u.%02u: %u–%u В", local.day, local.month, volts(all.low), volts(all.high));
+}
+}  // namespace
+
+std::string_view day_report(const VoltageWeek& voltage, const OutageJournal& journal,
+                            std::int64_t now, VoltageReportText& out) {
     std::int64_t midnight = 0;
     schedule::KyivLocal local{};
     if (!kyiv_midnight(now, 0, midnight) || !schedule::utc_to_kyiv(now, local)) return {};
-    const bool measured = voltage.midnight_ == midnight;
-    if (!measured && !journal.started()) return {};
-    TextWriter out(text_.data(), text_.size());
-    out.add("Підсумок дня %02u.%02u", local.day, local.month);
-    for (std::size_t i = 0; measured && i < voltage.phases_.size(); ++i) {
-        const auto& phase = voltage.phases_[i];
-        if (!phase.count) continue;
-        out.add("\nL%zu: %.0f–%.0f В, середня %.0f В", i + 1, static_cast<double>(phase.low),
-                static_cast<double>(phase.high), phase.sum / phase.count);
+    const auto* today = voltage.day(midnight);
+    if (!today && !journal.started()) return {};
+    TextWriter text(out.data(), out.size());
+    text.add("Підсумок дня %02u.%02u", local.day, local.month);
+    if (today) add_phases(text, today->phases);
+    if (journal.started()) add_outages(text, "Без світла", journal.total(midnight, now, now));
+    if (today && today->first - midnight > complete_day_s &&
+        schedule::utc_to_kyiv(today->first, local))
+        text.add("\nНапруга відома з %02u:%02u", local.hour, local.minute);
+    return text.view();
+}
+
+std::string_view week_report(const VoltageWeek& voltage, const OutageJournal& journal,
+                             std::int64_t now, VoltageReportText& out) {
+    std::array<const VoltageDayTotal*, VoltageWeek::capacity> days{};
+    std::array<VoltageRange, 3> phases{};
+    std::int64_t midnight = 0;
+    bool any = false;
+    for (std::size_t i = 0; i < days.size(); ++i) {
+        if (!kyiv_midnight(now, static_cast<int>(i), midnight)) return {};
+        days[i] = voltage.day(midnight);
+        for (std::size_t phase = 0; days[i] && phase < phases.size(); ++phase)
+            phases[phase].add(days[i]->phases[phase]);
+        any = any || days[i];
     }
-    if (journal.started()) add_outages(out, "Без світла", journal.total(midnight, now, now));
-    if (measured && voltage.first_ - midnight > complete_day_s &&
-        schedule::utc_to_kyiv(voltage.first_, local))
-        out.add("\nНапруга відома з %02u:%02u", local.hour, local.minute);
-    return out.view();
+    if (!any && !journal.started()) return {};
+    TextWriter text(out.data(), out.size());
+    text.add("За 7 днів");
+    add_phases(text, phases);
+    // midnight is now the start of the oldest of the seven days.
+    if (journal.started()) add_outages(text, "Без світла", journal.total(midnight, now, now));
+    if (any) text.add("\n\nПо днях, усі фази разом");
+    for (const auto* day : days)
+        if (day) add_day(text, *day);
+    return text.view();
 }
 
 std::int64_t report_due(int minute, std::int64_t last_day, std::int64_t now) {

@@ -119,10 +119,10 @@ install again. `""` turns the message off:
   day_report: "21:30"
 ```
 
-The voltage is counted from midnight or from the last restart of the board;
-in the second case the message says from when. It is sent once a day and never
-repeated, so it can be missing if the connection breaks at that moment.
-`/today` shows the same text at any time.
+If the first reading of the day came later than 0:15, the message says when.
+It is sent once a day and never repeated, so it can be missing if the
+connection breaks at that moment. `/today` shows the same text at any time,
+and `/week` shows the last 7 days.
 
 ### Outage schedule
 
@@ -220,7 +220,7 @@ Not here:
 - a crash dump in flash: only the restart reason is shown;
 - the color test page and the microSD check.
 
-Not connected in either firmware yet: a voltage history longer than a day.
+Not in either firmware yet: a voltage chart longer than a day.
 The native firmware has neither the outage schedule, nor Healthchecks, nor
 quiet hours, nor the evening message.
 

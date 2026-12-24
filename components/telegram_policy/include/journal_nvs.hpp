@@ -1,6 +1,7 @@
 #pragma once
 #include "delivery_recovery.hpp"
 #include "outage_journal.hpp"
+#include "voltage_week.hpp"
 
 namespace powerwatch {
 // The outage journal together with its copy in the settings memory, so it
@@ -31,4 +32,9 @@ private:
 // 0 when there was none yet.
 std::int64_t load_report_day();
 bool save_report_day(std::int64_t day);
+
+// The voltage of the last 7 days. load: false when nothing is saved yet or it
+// is damaged.
+bool load_voltage_week(VoltageWeek& out);
+bool save_voltage_week(const VoltageWeek& week);
 }  // namespace powerwatch

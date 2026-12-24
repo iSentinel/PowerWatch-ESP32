@@ -465,6 +465,7 @@ read and skipped without an answer.
 | `/start`, `/help` | list of commands |
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
 | `/today` | voltage and time without power since midnight |
+| `/week` | voltage and time without power in 7 days, and the range of every day |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
 | `/schedule` | planned outages of today and tomorrow |
 | `/chart` | picture with the voltage of the last 24 hours |
@@ -506,10 +507,13 @@ is repeated after 1, 5 and then every 30 minutes, until it succeeds.
   came back in that time, the outage ends when the board sees it.
 - A younger journal says when it began.
 
-### Day report
-`/today` and the evening message (`day_report`) have the same text. The
-voltage comes from memory and begins again after a restart; the time without
-power comes from the journal. A phase that shows 0 V lowers the average.
+### Day and week report
+`/today` and the evening message (`day_report`) have the same text. A
+phase that shows 0 V lowers the average. `/week` shows the last 7 days.
+
+The lowest, highest and average voltage of every day (`voltage_week`) is saved
+once an hour in `pw_journal/voltage_v1`. A restart loses at most the readings
+since then. The time without power comes from the journal.
 
 The evening message is separate from the message about the power state: it is
 not edited and does not use the delivery record. Its day is saved in

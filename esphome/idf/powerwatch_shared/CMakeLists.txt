@@ -40,6 +40,7 @@ idf_component_register(
         "${shared}/telegram_policy/outage_report.cpp"
         "${shared}/telegram_policy/telegram_profile.cpp"
         "${shared}/telegram_policy/voltage_day.cpp"
+        "${shared}/telegram_policy/voltage_week.cpp"
     INCLUDE_DIRS
         "include"
         "${shared}/board_geek/include"
