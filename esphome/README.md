@@ -17,7 +17,8 @@ stays in the repository and is not changed by this build.
 
 - The board, the Wi-Fi router and the reference device on backup power.
 - A Shelly Pro 3EM fed from the watched mains, with a password set.
-- A Telegram bot that may post to your channel.
+- A Telegram bot that may post to your channel. The board needs its own bot:
+  if Shelly Voltage Telegram runs with the same token, commands fail in both.
 - A computer with Python 3.12 or newer, 3 GB of free disk space and a USB
   cable.
 
