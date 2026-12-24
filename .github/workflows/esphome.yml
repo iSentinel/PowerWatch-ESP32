@@ -3,6 +3,8 @@ name: ESPHome CI
 # for every new ESPHome version, and this build shows whether it still works.
 on:
   push:
+    branches: [main]
+    tags: ["**"]
     paths: &paths
       - .github/workflows/esphome.yml
       - components/**
@@ -11,6 +13,10 @@ on:
   pull_request:
     paths: *paths
   workflow_dispatch:
+# A new commit in a pull request stops the checks of the commit before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
