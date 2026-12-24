@@ -89,7 +89,7 @@ void normal() {
     assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==ChainResult::delivered);
     assert(d.calls==2);
     assert(chain.step(d,sample(70001,2,MainsState::absent,MainsState::present),{},70001,true)
-           ==ChainResult::acknowledged);
+           ==ChainResult::idle);
     d.now=130000;
     d.body=R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123},"photo":[{"file_id":"fixture","file_unique_id":"unique","width":720,"height":480}]}})";
     assert(chain.step(d,sample(d.now,3,MainsState::present,MainsState::absent),
@@ -103,10 +103,15 @@ void faults() {
         assert(chain.configure(ip,1,-123,1,true,0));
         store.fail=fault==0; d.complete=fault!=1; d.fail_ack=fault==2;
         if(fault==3) d.body=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
-        assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==ChainResult::locked);
+        // NVS failures lock; an unclear reply only sets a pause.
+        const bool nvs=fault==0 || fault==2;
+        const auto expected=nvs?ChainResult::locked:ChainResult::cooldown;
+        assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==expected);
         assert(d.calls==(fault?1:0));
-        if(fault) assert(store.state().pending==MessageIntent::create);
-        assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==ChainResult::locked);
+        if(fault==2) assert(store.state().pending==MessageIntent::create);
+        if(!nvs) assert(store.state().pending==MessageIntent::none);
+        const auto again=nvs?ChainResult::locked:ChainResult::idle;
+        assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==again);
     }
 }
 void rate_limit() {

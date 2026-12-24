@@ -2,7 +2,6 @@
 #include "reliability.hpp"
 #include "shelly_worker.hpp"
 #include "task_watchdog.hpp"
-#include "telegram_worker.hpp"
 #include "wifi_station.hpp"
 #include "uptime.hpp"
 #include "freertos/FreeRTOS.h"
@@ -16,7 +15,6 @@ ModuleHealth read_health() {
     ModuleHealth health;
     health.wifi_stopped = station_stopped();
     health.shelly_latched = shelly_worker_snapshot().locked;
-    health.telegram_latched = telegram_worker_phase() == TelegramPhase::locked;
     return health;
 }
 

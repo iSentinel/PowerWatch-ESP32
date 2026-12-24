@@ -11,7 +11,7 @@ enum class RestartReason : std::uint8_t {
     button_failure = 2,
     wifi_stopped = 3,
     shelly_latched = 4,
-    telegram_latched = 5,
+    telegram_latched = 5,  // no longer used; kept so saved numbers keep their meaning
 };
 
 const char* restart_reason_name(RestartReason reason);
@@ -35,7 +35,8 @@ struct RestartBudget {
 struct ModuleHealth {
     bool wifi_stopped = false;
     bool shelly_latched = false;
-    bool telegram_latched = false;
+    // Telegram is not here on purpose: a stuck bot retries by itself and
+    // must not restart the board (screen and Shelly polling still work).
 };
 
 enum class SupervisorVerdict { wait, healthy, restart };
@@ -74,7 +75,6 @@ private:
     static RestartReason first_fault(const ModuleHealth& health) {
         if (health.wifi_stopped) return RestartReason::wifi_stopped;
         if (health.shelly_latched) return RestartReason::shelly_latched;
-        if (health.telegram_latched) return RestartReason::telegram_latched;
         return RestartReason::none;
     }
 

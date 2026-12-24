@@ -1,4 +1,5 @@
 #include "telegram_runtime.hpp"
+#include "channel_state.hpp"
 #include "telegram_profile_fixture.hpp"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
@@ -43,14 +44,14 @@ void reset(std::uint32_t cooldown=0,bool pending=false) {
     if(pending) { s.pending=MessageIntent::create; s.pending_sequence=1; s.attempt=1; }
     assert(encode_delivery(s,disk));
 }
-BoundMeasurement sample() {
+// Channel message "power is on, 230 V"; not admitted while the gate is closed.
+VoltageProjection sample() {
     const auto now=static_cast<std::uint64_t>(clock_us/1000);
-    BoundMeasurement m{ip,{}};
-    m.snapshot.observation={{{{230,true},{230,true},{230,true}}},now,true};
-    m.snapshot.published_ms=now; m.snapshot.state=MainsState::present;
-    m.snapshot.last_event={{SupplyChange::baseline,MainsState::unknown,
-                            MainsState::present,now,false},1};
-    return m;
+    MeasurementSnapshot m{};
+    m.observation={{{{230,true},{230,true},{230,true}}},now,true};
+    m.published_ms=now; m.state=MainsState::present;
+    const ChannelStatus status{MainsState::present,MainsState::unknown,1,0,0};
+    return channel_projection(status,m,now,gate);
 }
 ChainResult tick(TelegramRuntime& runtime) {
     return runtime.step(sample(),live,nullptr,cancel);
@@ -162,15 +163,20 @@ void startup_faults(const TelegramProfile& profile) {
         if(fault==3) script[1]={"getChatMember",me};
         TelegramRuntime runtime(true);
         const bool ok=runtime.prepare_profile(profile,fault==1?2:1,true,0);
-        assert(ok==(fault>=2));
-        if(!ok) assert(!calls && !writes);
-        else {
-            assert(tick(runtime)==ChainResult::locked);
-            assert(calls==(fault==2?1:2));
-            assert(tick(runtime)==ChainResult::locked);
-            if(fault==2) assert(state().cooldown_seconds==120 && state().rate_failures==1 && commits==1);
-            else assert(!writes);
+        assert(ok==(fault!=1));  // wrong boot is refused before any request
+        if(!ok) { assert(!calls && !writes); continue; }
+        if(fault==0) {
+            // The unfinished send from before was closed while loading.
+            assert(state().pending==MessageIntent::none && commits==1);
+            assert(tick(runtime)==ChainResult::cooldown && !calls);
+            continue;
         }
+        // A failed startup check waits and tries again; it never locks.
+        assert(tick(runtime)==ChainResult::cooldown);
+        assert(calls==(fault==2?1:2));
+        assert(tick(runtime)==ChainResult::cooldown && calls==(fault==2?1:2));
+        if(fault==2) assert(state().cooldown_seconds==120 && state().rate_failures==1 && commits==1);
+        else assert(!writes);
     }
 }
 void delivery_faults(const TelegramProfile& profile) {
@@ -180,10 +186,18 @@ void delivery_faults(const TelegramProfile& profile) {
         assert(runtime.prepare_profile(profile,1,true,0));
         assert(tick(runtime)==ChainResult::idle && calls==2);
         fail_commit=fault==0; fail_cleanup=fault==2;
-        assert(tick(runtime)==ChainResult::locked && calls==(fault==0?2:3));
-        assert(tick(runtime)==ChainResult::locked);
+        if(fault==0) {
+            // NVS cannot store the attempt: nothing is sent, the bot locks.
+            assert(tick(runtime)==ChainResult::locked && calls==2);
+            assert(tick(runtime)==ChainResult::locked);
+            continue;
+        }
+        // No complete reply: the attempt is dropped and tried again later.
+        assert(tick(runtime)==ChainResult::cooldown && calls==3);
+        assert(state().pending==MessageIntent::none);
+        assert(state().cooldown_seconds==uncertain_create_pause);
+        assert(tick(runtime)==ChainResult::idle && calls==3);
         assert(runtime.transport_cleanup_ok()==(fault!=2));
-        if(fault) assert(state().pending==MessageIntent::create);
     }
 }
 void commands(const TelegramProfile& profile) {
@@ -215,5 +229,5 @@ int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
     normal(p); startup_faults(p); delivery_faults(p); commands(p);
-    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, failures, admin commands)");
+    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands)");
 }

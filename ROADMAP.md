@@ -198,6 +198,7 @@
 - [x] Offline boot reconciliation/confirmed floor policy, synthetic interruption and rollback matrix (host QA).
 - [x] Task watchdog, coredump to flash, app rollback and brownout settings; supervisor restarts stopped Wi-Fi/Shelly/Telegram workers with a restart budget (host QA and local ESP-IDF 5.5.6 build; hardware pending).
 - [x] Telegram bot commands /start, /help, /status for admins from NVS (PWTA v1), getUpdates polling that skips old messages (host QA and local ESP-IDF 5.5.6 build; hardware pending).
+- [x] Channel posts for power off and power on (Shelly reading or 2-minute ping check), outage length; a failed or unclear Telegram reply only sets a pause, never locks the bot or restarts the board (host QA and local ESP-IDF 5.5.6 build; hardware pending).
 - [ ] Firmware update by bot command (needs signed image source and a rollback test on the board).
 - [ ] Signed OTA, rollback, recovery, interruption/fault tests, long-running hardware QA.
 

@@ -1,0 +1,85 @@
+// Host test for the channel state: which evidence changes it, how long
+// a "probably no power" must last, and the message texts.
+#include "channel_state.hpp"
+#include <cassert>
+#include <cstdio>
+#include <string>
+using namespace powerwatch;
+
+namespace {
+using M = MainsState;
+// 2026-12-24 12:00:00 UTC = 14:00 in Kyiv (winter, UTC+2).
+constexpr std::int64_t noon = 1798113600;
+
+MeasurementSnapshot reading(M state, float volts = 230.0F) {
+    MeasurementSnapshot m{};
+    m.observation = {{{{volts, true}, {volts, true}, {volts, true}}}, 1, true};
+    m.state = state;
+    return m;
+}
+
+std::string text(const ChannelStatus& s, const MeasurementSnapshot& m) {
+    return std::string(channel_projection(s, m, 1, true).view());
+}
+
+void evidence() {
+    ChannelTracker t;
+    assert(t.update(M::unknown, false, 0, noon).sequence == 0);  // nothing yet
+    assert(t.update(M::present, false, 1000, noon).state == M::present);
+    assert(t.status().sequence == 1 && t.status().previous == M::unknown);
+    // A short gap keeps the state; so does a short ping-only outage.
+    assert(t.update(M::unknown, false, 2000, noon).state == M::present);
+    assert(t.update(M::unknown, true, 3000, noon + 60).state == M::present);
+    assert(t.update(M::unknown, true, 3000 + ChannelTracker::suspect_hold_ms - 1, noon).state ==
+           M::present);
+    // After the hold the outage counts from when Shelly went silent.
+    const auto& out = t.update(M::unknown, true, 3000 + ChannelTracker::suspect_hold_ms, noon + 200);
+    assert(out.state == M::absent && out.sequence == 2 && out.since_unix == noon + 60);
+    // Shelly is back: power on, the outage length is known.
+    const auto& back = t.update(M::present, false, 400000, noon + 60 + 2 * 3600 + 600);
+    assert(back.state == M::present && back.sequence == 3 && back.outage_seconds == 2 * 3600 + 600);
+    // A reading resets the suspicion timer.
+    t.update(M::unknown, true, 500000, noon);
+    t.update(M::present, false, 500001, noon);
+    assert(t.update(M::unknown, true, 500002 + ChannelTracker::suspect_hold_ms - 2, noon).state ==
+           M::present);
+    // A measured outage needs no hold.
+    assert(t.update(M::absent, false, 600000, noon).state == M::absent);
+    assert(t.status().sequence == 4);
+}
+
+void texts() {
+    ChannelStatus on{M::present, M::unknown, 1, noon, 0};
+    assert(text(on, reading(M::present)) ==
+           "Є світло\nНапруга\nL1: 230.0 В\nL2: 230.0 В\nL3: 230.0 В");
+    on.previous = M::absent;
+    on.outage_seconds = 2 * 3600 + 10 * 60;
+    assert(text(on, reading(M::present, 200)).rfind("Є світло\nНе було 2 год 10 хв\nНапруга\n"
+                                                    "L1: 200.0 В (низька)", 0) == 0);
+    on.outage_seconds = 59;
+    assert(text(on, reading(M::present)).find("Не було") == std::string::npos);
+    ChannelStatus off{M::absent, M::present, 2, noon, 0};
+    assert(text(off, reading(M::unknown)) == "Світла немає з 14:00");
+    off.since_unix = 0;
+    assert(text(off, {}) == "Світла немає");
+    ChannelStatus partial{M::partial, M::present, 3, noon, 0};
+    assert(text(partial, reading(M::partial)).rfind("Світло є не на всіх фазах\nНапруга", 0) == 0);
+}
+
+void no_text() {
+    ChannelStatus on{M::present, M::unknown, 1, noon, 0};
+    assert(!channel_projection(on, {}, 1, true).context.admitted);       // no fresh reading
+    assert(!channel_projection(on, reading(M::absent), 1, true).size);   // reading disagrees
+    assert(!channel_projection(on, reading(M::present), 1, false).context.admitted);
+    assert(!channel_projection(ChannelStatus{}, reading(M::present), 1, true).context.admitted);
+    const auto p = channel_projection(on, reading(M::present), 7, true);
+    assert(p.context.event.change == SupplyChange::baseline && p.context.event_sequence == 1);
+}
+}  // namespace
+
+int main() {
+    evidence();
+    texts();
+    no_text();
+    std::puts("Telegram channel state: PASS (evidence, outage hold, texts, Kyiv time)");
+}

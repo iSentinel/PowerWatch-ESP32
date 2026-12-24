@@ -24,9 +24,13 @@ Watched tasks: the main screen loop, `pw_wifi`, `pw_shelly` and
   reboot loop. The counter resets after 10 minutes of healthy work and on
   power loss.
 - The supervisor task (`main/supervisor.cpp`) checks every 5 s whether
-  Wi-Fi has stopped, or the Shelly or Telegram worker has locked itself
-  after an uncertain error. These modules do not retry by themselves. If
-  one stays stopped for 5 minutes, the supervisor restarts the device.
+  Wi-Fi has stopped or the Shelly worker has locked itself after an
+  uncertain error. These modules do not retry by themselves. If one stays
+  stopped for 5 minutes, the supervisor restarts the device.
+- Telegram never restarts the device. A failed send or startup check only
+  sets a pause (1, 5, then 30 minutes, or as long as Telegram asks). If
+  the bot locks itself (damaged record, failed NVS write), it starts again
+  by itself after 30 minutes. The screen and Shelly polling keep working.
 - After 10 minutes with every module working, the supervisor marks the
   boot healthy: the restart counter is reset and a new OTA image is
   confirmed.

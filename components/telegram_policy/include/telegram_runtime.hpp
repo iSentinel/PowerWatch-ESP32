@@ -4,6 +4,7 @@
 #include "telegram_profile.hpp"
 #include "bot_preflight.hpp"
 #include "bot_commands.hpp"
+#include "channel_state.hpp"
 
 namespace powerwatch {
 // Explicit synchronous step only. One caller and one exclusive NVS owner;
@@ -30,29 +31,30 @@ public:
         const auto token=profile.token();
         for (std::size_t i=0;i<token.size();++i) token_[i]=token[i];
         token_size_=token.size();
-        bot_=profile.bot(); chat_=profile.chat(); meter_=profile.meter(); prepared_=true;
+        bot_=profile.bot(); chat_=profile.chat(); prepared_=true;
         return true;
     }
     bool transport_cleanup_ok() const { return cleanup_ok_; }
-    ChainResult step(BoundMeasurement sample,
+    // One step: the startup check first, then the channel message.
+    ChainResult step(const VoltageProjection& projection,
                      LiveBotGate gate,void* context,const std::atomic_bool& cancel) {
         if (failed_) return ChainResult::locked;
         if (!prepared_) return ChainResult::idle;
         const std::string_view token{token_.data(),token_size_};
         BotPostDriver driver(token,gate,context,cancel);
         if (verified_) {
-            const auto result=chain_.step(driver,sample,driver.now_ms(),driver.admitted());
+            const auto result=chain_.step(driver,projection,driver.now_ms());
             cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
             return result;
         }
-        if (!chain_.preflight_ready(driver.now_ms()))
+        if (driver.now_ms()<startup_due_ || !chain_.preflight_ready(driver.now_ms()))
             return chain_.locked()?ChainResult::locked:ChainResult::cooldown;
         if (!driver.admitted()) return ChainResult::idle;
         return check_startup(gate,context,cancel);
     }
     // Answer at most one admin command. Runs only after the startup check
     // passed. A failed poll or reply is skipped and never stops channel posts.
-    void poll_commands(BoundMeasurement sample,LiveBotGate gate,void* context,
+    void poll_commands(const VoltageProjection& projection,LiveBotGate gate,void* context,
                        const std::atomic_bool& cancel,const TelegramAdmins& admins) {
         if (!verified_ || failed_ || !admins.count) return;
         BotUpdate update{};
@@ -60,8 +62,6 @@ public:
         const auto kind=classify_command(update,admins);
         if (kind==BotCommandKind::ignore) return;
         BotPostDriver driver({token_.data(),token_size_},gate,context,cancel);
-        const auto projection=voltage_projection(meter_,sample,driver.now_ms(),
-                                                 driver.admitted());
         const auto text=kind==BotCommandKind::status?status_text(projection):help_text();
         BotRequest reply{};
         if (make_private_reply(update.chat,text,reply)) driver.post(reply);
@@ -89,20 +89,31 @@ private:
             retry=preflight_retry_after(r.body,r.status,r.authenticated_complete);
             return verify(r);
         };
-        if (!bot_preflight(exchange,chat_,bot_) || cancel.load() || !gate(context)) {
-            failed_=true;
-            if (retry) chain_.preflight_rate_limit(
-                retry,static_cast<std::uint64_t>(esp_timer_get_time()/1000));
-            return ChainResult::locked;
-        }
+        const bool passed=bot_preflight(exchange,chat_,bot_);
+        if (cancel.load()) { failed_=true; return ChainResult::locked; }
+        if (!passed || !gate(context)) return startup_failed(retry);
         verified_=true;
         return ChainResult::idle; // Delivery begins only on the next step.
     }
+    // The startup check failed: wait and try again. A "too many requests"
+    // pause is stored in NVS; any other failure waits 1, 5, then 30 minutes.
+    ChainResult startup_failed(std::uint64_t retry_seconds) {
+        const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
+        if (retry_seconds) {
+            if (chain_.preflight_rate_limit(retry_seconds,now)) return ChainResult::cooldown;
+            failed_=true;
+            return ChainResult::locked;
+        }
+        if (startup_failures_<3) ++startup_failures_;
+        startup_due_=now+std::uint64_t{failure_pause(startup_failures_)}*1000;
+        return ChainResult::cooldown;
+    }
+    std::uint64_t startup_due_=0;
+    std::uint8_t startup_failures_=0;
     std::array<char,128> token_{};
     std::size_t token_size_=0;
     std::int64_t chat_=0;
     std::uint64_t bot_=0;
-    IPv4 meter_{};
     CommandPoller poller_{};
     bool cleanup_ok_=true;
     bool admitted_=false,attempted_=false,prepared_=false,verified_=false,failed_=false;

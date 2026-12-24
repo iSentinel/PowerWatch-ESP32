@@ -9,7 +9,7 @@ struct BotResponseView {
     int status=0;
     bool authenticated_complete=false;
 };
-enum class ChainResult { idle, acknowledged, delivered, cooldown, locked };
+enum class ChainResult { idle, delivered, cooldown, locked };
 
 // One synchronous caller, one exclusive Store and one transport owner.
 // Driver must recheck admission immediately before POST, never retry,
@@ -27,7 +27,7 @@ public:
         if (configured_ || locked_ || !opt_in || !private_target(meter) ||
             !boot || !bot || bot>bot_id_max || !chat || chat < -limit || chat>limit) return false;
         if (!owner_.load(now) || !owner_.scope_matches(boot,chat,bot)) { locked_=true; return false; }
-        meter_=meter; boot_=boot; chat_=chat;
+        boot_=boot; chat_=chat;
         configured_=true;
         last_=now;
         return true;
@@ -41,22 +41,21 @@ public:
     }
     bool locked() const { return locked_ || owner_.locked(); }
 
+    // projection: the message for the current channel state (see
+    // channel_projection). Without text nothing is sent this step.
     template<class Driver>
-    ChainResult step(Driver& driver,BoundMeasurement sample,
-                     std::uint64_t now,bool admitted) {
+    ChainResult step(Driver& driver,const VoltageProjection& projection,std::uint64_t now) {
         if (locked_ || owner_.locked()) return ChainResult::locked;
         if (!configured_) return ChainResult::idle;
         if (now<last_) return lock();
         last_=now;
-        const auto projection=voltage_projection(meter_,sample,now,admitted);
-        if (!projection.context.admitted) return ChainResult::idle;
-        if (projection.size && projection.context.event_sequence==sent_sequence_ &&
+        if (!projection.context.admitted || !projection.size) return ChainResult::idle;
+        if (projection.context.event_sequence==sent_sequence_ &&
             projection.view()==std::string_view(sent_.data(),sent_size_))
             return ChainResult::idle;
         const auto plan=owner_.prepare(projection.context,boot_,chat_,now);
         switch (plan.action) {
         case DeliveryAction::none: return ChainResult::idle;
-        case DeliveryAction::persist_ack: return ChainResult::acknowledged;
         case DeliveryAction::reconcile: return lock();
         case DeliveryAction::persist_then_send:
             return transmit(driver,plan.next,projection);
@@ -80,7 +79,8 @@ private:
                                           response.authenticated_complete,pending);
         if (!owner_.accept(pending.attempt,reply,now)) return lock();
         if (owner_.locked()) return lock();
-        if (reply.outcome==RetryResult::rate_limited) return ChainResult::cooldown;
+        if (reply.outcome!=RetryResult::accepted && reply.outcome!=RetryResult::unchanged)
+            return ChainResult::cooldown;  // not sent; tried again after the pause
         sent_=projection.text;
         sent_size_=projection.size;
         sent_sequence_=projection.context.event_sequence;
@@ -88,7 +88,6 @@ private:
     }
 
     DeliveryOwner<Store> owner_;
-    IPv4 meter_{};
     std::uint64_t boot_=0,last_=0,sent_sequence_=0;
     std::int64_t chat_=0;
     std::array<char,160> sent_{};

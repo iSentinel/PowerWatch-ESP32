@@ -360,8 +360,29 @@ profile is deliberately conservative: future legitimate fractional
 metadata may cause reconciliation rather than acceptance.
 
 ## Turning on the live status (`CONFIG_POWERWATCH_TELEGRAM`)
-This is the first live path: the board sends the voltage status text to
-one Telegram chat and edits it when the values change.
+The board posts the power state to one Telegram channel: a new message
+when the state changes, and edits of that message when the voltages
+change.
+
+| State | Message | Edited later |
+|-------|---------|--------------|
+| power on | «Є світло», after an outage «Не було 2 год 10 хв», voltages | yes, with new voltages |
+| some phases off | «Світло є не на всіх фазах», voltages | yes |
+| no power | «Світла немає з 14:05» (Kyiv time) | no |
+
+Where the state comes from (`components/telegram_policy/include/channel_state.hpp`):
+- a confirmed Shelly reading (three readings in a row agree);
+- the ping check: Shelly is silent while the reference device answers.
+  Shelly is fed from the checked mains, so this means "probably no
+  power". It must last 2 minutes, because a Shelly reboot or update looks
+  the same. The outage time is when Shelly went silent. This needs both
+  `--direct-mains` and `--independent-reference` in the hybrid profile.
+- With no evidence at all (Wi-Fi down, both devices silent) the last
+  state stays and nothing is posted.
+
+If several changes happen during a pause, only the latest state is posted.
+After a reboot the first state edits the last message (for "no power" a
+new message is posted).
 
 Requirements:
 - `CONFIG_POWERWATCH_LOCAL_HYBRID=y` and a hybrid profile in NVS, so the
@@ -378,14 +399,26 @@ What happens at boot (`main/telegram_start.cpp`):
 
 Before the first request the worker binds the delivery record to this
 boot (`bind_delivery_to_boot`): a new device gets a fresh record, an
-existing record moves to the new boot. If a message was half-sent when
-the board stopped, the record is not moved: the worker locks itself and
-the log says `rebind failed (1)`. Check the chat by hand, then clear the
-`pw_telegram/delivery_v1` NVS key. Turning the option on counts as the
-owner's approval for creating and moving the record.
+existing record moves to the new boot. Turning the option on counts as
+the owner's approval for creating and moving the record.
 
-If the worker locks itself, the supervisor restarts the board after
-5 minutes (`docs/reliability.md`).
+### When a send fails (`delivery_recovery.hpp`)
+Nothing here locks the bot or restarts the board:
+- Telegram says "no" (no rights, wrong chat, deleted message): the
+  attempt is dropped. A failed edit forgets the message, so the next post
+  is a new message.
+- "Message is not modified" counts as success.
+- Telegram says "too many requests": wait as long as it asks.
+- No clear answer (timeout, cut connection, the board stopped during the
+  send): the attempt is dropped. An edit is simply repeated. A create
+  waits at least 5 minutes, because in rare cases it was posted and the
+  repeat makes a second copy.
+- The pause grows with failures in a row: 1, 5, then 30 minutes. The
+  startup check (getMe, getChatMember) uses the same pauses.
+
+The bot locks itself only when the delivery record cannot be read or
+written. Then it starts again by itself after 30 minutes; the board is
+not restarted (`docs/reliability.md`).
 
 ## Bot commands for admins
 The bot answers a few commands in a private chat, only to Telegram users

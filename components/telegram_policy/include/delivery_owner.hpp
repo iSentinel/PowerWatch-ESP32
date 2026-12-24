@@ -1,6 +1,7 @@
 #pragma once
 #include "delivery_record.hpp"
 #include "bot_reply.hpp"
+#include "delivery_recovery.hpp"
 
 namespace powerwatch {
 // Store contract: exclusive ownership, read exact blob, write atomically
@@ -12,11 +13,16 @@ public:
     DeliveryOwner(const DeliveryOwner&) = delete;
     DeliveryOwner& operator=(const DeliveryOwner&) = delete;
 
+    // Read the record. An unfinished send left by a stop or reboot is
+    // closed first (see resolve_interrupted), so it never blocks the bot.
     bool load(std::uint64_t now) {
         if (loaded_ || locked_) return false;
         DeliveryRecord bytes{};
-        if (!store_.read(bytes) || !decode_delivery(bytes,state_) ||
-            state_.pending!=MessageIntent::none || state_.rate_failures>=3) return fail();
+        if (!store_.read(bytes) || !decode_delivery(bytes,state_)) return fail();
+        if (state_.pending!=MessageIntent::none) {
+            auto next=state_;
+            if (!resolve_interrupted(next) || !persist(next)) return fail();
+        }
         if (!advance(now) || !delay(now,state_.cooldown_seconds)) return fail();
         loaded_=true;
         return true;
@@ -33,16 +39,13 @@ public:
         return loaded_ && !locked_ && !active_ && advance(now) && now>=due_;
     }
 
+    // Telegram asked to slow down during the startup check.
     bool preflight_rate_limit(std::uint64_t seconds,std::uint64_t now) {
         if (!loaded_ || locked_ || active_ || !advance(now) || now<due_ ||
-            !seconds || seconds>std::numeric_limits<std::uint32_t>::max())
-            return fail();
+            !seconds || seconds>86400) return fail();
         auto next=state_;
-        next.cooldown_seconds=static_cast<std::uint32_t>(seconds>60?seconds:60);
-        ++next.rate_failures;
-        if (!delay(now,next.cooldown_seconds) || !persist(next)) return false;
-        if (next.rate_failures>=3) locked_=true;
-        return true;
+        detail::count_failure(next,static_cast<std::uint32_t>(seconds));
+        return delay(now,next.cooldown_seconds) && persist(next);
     }
 
     DeliveryPlan prepare(MessageContext context,std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
@@ -60,27 +63,14 @@ public:
         return plan;
     }
 
-    // A verified 429 is settled together with its durable cooldown.
+    // Close the active attempt with Telegram's reply and store the pause
+    // before the next one (see settle_reply). Never locks on a bad reply.
     bool accept(std::uint64_t attempt,const BotReply& reply,std::uint64_t now) {
         if (!loaded_ || locked_ || !active_ || !advance(now)) return false;
         auto next=state_;
-        if (reply.outcome==RetryResult::accepted) {
-            if (!settle_delivery(next,attempt,DeliveryOutcome::accepted,
-                                 reply.chat,reply.message)) return fail();
-            next.rate_failures=0;
-            next.cooldown_seconds=60;
-        } else if (reply.outcome==RetryResult::rate_limited) {
-            if (!reply.retry_seconds ||
-                reply.retry_seconds>std::numeric_limits<std::uint32_t>::max() ||
-                !settle_delivery(next,attempt,DeliveryOutcome::proven_rejected,0,0))
-                return fail();
-            next.cooldown_seconds=static_cast<std::uint32_t>(
-                reply.retry_seconds>60?reply.retry_seconds:60);
-            ++next.rate_failures;
-        } else return fail();
+        if (!settle_reply(next,attempt,reply)) return fail();
         if (!delay(now,next.cooldown_seconds) || !persist(next)) return false;
         active_=false;
-        if (next.rate_failures>=3) locked_=true;
         return true;
     }
     bool locked() const { return locked_; }

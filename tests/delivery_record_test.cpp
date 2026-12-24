@@ -32,8 +32,10 @@ int main() {
     assert(decode_delivery(bytes,decoded) && decoded.bot_id==1);
     s.pending=MessageIntent::edit; s.message_id=0;
     assert(!encode_delivery(s,bytes));
-    s.message_id=123; s.pending_sequence=7;
+    s.message_id=123; s.pending_sequence=3;  // below acknowledged
     assert(!encode_delivery(s,bytes));
+    s.pending_sequence=7;  // a gap is fine: only the latest state is sent
+    assert(encode_delivery(s,bytes));
     s.pending_sequence=4;
     assert(encode_delivery(s,bytes) && decode_delivery(bytes,decoded));
     assert(decoded.pending==MessageIntent::edit);

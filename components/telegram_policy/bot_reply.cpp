@@ -101,6 +101,9 @@ BotReply failure(const cJSON* root,int status) {
             seconds<=0) return {};
         return {RetryResult::rate_limited,0,0,static_cast<std::uint64_t>(seconds)};
     }
+    if (status==400 && std::strstr(field(root,"description")->valuestring,
+                                   "message is not modified"))
+        return {RetryResult::unchanged,0,0,0};
     if (status==400||status==401||status==403||status==404)
         return {RetryResult::rejected,0,0,0};
     return {};

@@ -172,6 +172,16 @@ def main():
                 "tests/voltage_text_test.cpp", "-o", str(voltage_text),
             ], cwd=ROOT, check=True)
             subprocess.run([str(voltage_text)], check=True)
+            channel_state = pathlib.Path(directory) / "channel_state_test"
+            subprocess.run([
+                args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                "-pedantic", "-Icomponents/power_core/include",
+                "-Icomponents/network_policy/include", "-Icomponents/shelly_rpc/include",
+                "-Icomponents/telegram_policy/include", "-Icomponents/energy_schedule/include",
+                "components/power_core/power_state.cpp", "components/energy_schedule/kyiv_time.cpp",
+                "tests/channel_state_test.cpp", "-o", str(channel_state),
+            ], cwd=ROOT, check=True)
+            subprocess.run([str(channel_state)], check=True)
             delivery_nvs = pathlib.Path(directory) / "delivery_nvs_test"
             subprocess.run([
                 args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror",

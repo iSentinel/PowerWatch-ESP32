@@ -11,7 +11,7 @@ namespace powerwatch {
 namespace {
 constexpr char tag[] = "pw_telegram_start";
 constexpr TickType_t poll = pdMS_TO_TICKS(1000);
-IPv4 meter_ip{};
+HybridConfig monitor{};
 
 // The delivery record is tied to one boot. A random 64-bit number is
 // enough to tell boots apart; 0 is reserved for "no boot".
@@ -38,15 +38,16 @@ void run(void*) {
     if (rc != ESP_OK) ESP_LOGE(tag, "SNTP start failed: %s", esp_err_to_name(rc));
     if (rc == ESP_OK) {
         wait_for(clock_plausible);
-        rc = start_telegram_worker(meter_ip, new_boot_id(), true, time_gate);
+        rc = start_telegram_worker(monitor, new_boot_id(), true, time_gate);
         ESP_LOGI(tag, "Telegram worker start: %s", esp_err_to_name(rc));
     }
     vTaskDelete(nullptr);
 }
 }  // namespace
 
-esp_err_t start_telegram_when_online(const IPv4& meter) {
-    meter_ip = meter;
+esp_err_t start_telegram_when_online(const HybridConfig& config) {
+    monitor = config;
+    monitor.power_check_uuid = {};  // not used by Telegram
     const auto created = xTaskCreate(run, "pw_tg_start", 3072, nullptr, 2, nullptr);
     return created == pdPASS ? ESP_OK : ESP_ERR_NO_MEM;
 }

@@ -41,17 +41,17 @@ void test_preflight_limit() {
     DeliveryOwner<Store> restarted(store);
     assert(restarted.load(10));
     assert(!restarted.preflight_ready(120009) && restarted.preflight_ready(120010));
-    assert(restarted.preflight_rate_limit(1,120010));
-    assert(restarted.preflight_ready(180010));
-    assert(restarted.preflight_rate_limit(1,180010) && restarted.locked());
-    DeliveryOwner<Store> latched(store);
-    assert(!latched.load(0));
+    assert(restarted.preflight_rate_limit(1,120010));  // second in a row: 5 minutes
+    assert(!restarted.preflight_ready(420009) && restarted.preflight_ready(420010));
+    assert(restarted.preflight_rate_limit(1,420010) && !restarted.locked());
+    DeliveryOwner<Store> reloaded(store);
+    assert(reloaded.load(0));  // three in a row no longer lock the bot
     auto broken=initial();
     DeliveryOwner<Store> failed(broken);
     assert(failed.load(0));
     broken.writable=false;
     assert(!failed.preflight_rate_limit(60,0) && failed.locked());
-    std::puts("Telegram startup cooldown: PASS (persist, restart, latch, failure)");
+    std::puts("Telegram startup cooldown: PASS (persist, restart, growing pause, failure)");
 }
 int main() {
     test_preflight_limit();
@@ -72,23 +72,25 @@ int main() {
     DeliveryState pending{};
     assert(decode_delivery(store.bytes,pending) && pending.pending==MessageIntent::create);
     assert(owner.prepare(c,9,-123,0).action==A::reconcile && store.writes==1);
-    // Simulate a power loss before acknowledgement; a new owner cannot replay.
+    // Simulate a power loss before acknowledgement: the next owner closes
+    // the unfinished create and waits before trying again.
     auto reboot=store;
     DeliveryOwner<Store> recovery(reboot);
-    assert(!recovery.load(0) && recovery.locked());
-    assert(recovery.prepare(c,9,-123,0).action==A::reconcile && reboot.writes==1);
+    assert(recovery.load(0) && !recovery.locked() && reboot.writes==2);
+    DeliveryState closed{};
+    assert(decode_delivery(reboot.bytes,closed) && closed.pending==MessageIntent::none);
+    assert(closed.cooldown_seconds==uncertain_create_pause && closed.rate_failures==1);
+    assert(recovery.prepare(c,9,-123,299999).action==A::none);
     assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
     assert(decode_delivery(store.bytes,pending) && pending.pending==MessageIntent::none);
     assert(pending.message_id==10 && pending.acknowledged==1);
     assert(store.writes==2);
+    // Power went off: a new message after the pause.
     c.current=MainsState::absent; c.event_sequence=2;
     c.event={SupplyChange::transition,MainsState::present,MainsState::absent,200,false};
-    assert(owner.prepare(c,9,-123,0).action==A::persist_ack && store.writes==3);
-    c.current=MainsState::present; c.event_sequence=3;
-    c.event={SupplyChange::transition,MainsState::absent,MainsState::present,300,false};
     assert(owner.prepare(c,9,-123,59999).action==A::none);
     plan=owner.prepare(c,9,-123,60000);
-    assert(plan.action==A::persist_then_send);
+    assert(plan.action==A::persist_then_send && plan.next.pending==MessageIntent::create);
     assert(owner.accept(plan.next.attempt,{RetryResult::rate_limited,0,0,120},60001));
     assert(!owner.locked());
     assert(decode_delivery(store.bytes,pending) && pending.pending==MessageIntent::none);
@@ -103,17 +105,42 @@ int main() {
     DeliveryOwner<Store> boot_owner(new_boot);
     assert(boot_owner.load(0));
     assert(boot_owner.prepare(c,10,-123,120000).action==A::reconcile);
+    // More failures only make the pause longer; the bot never locks.
     assert(owner.prepare(c,9,-123,180000).action==A::none);
     plan=owner.prepare(c,9,-123,180001);
-    assert(plan.action==A::persist_then_send);
     assert(owner.accept(plan.next.attempt,{RetryResult::rate_limited,0,0,1},180002));
-    plan=owner.prepare(c,9,-123,240002);
-    assert(plan.action==A::persist_then_send);
-    assert(owner.accept(plan.next.attempt,{RetryResult::rate_limited,0,0,1},240003));
-    assert(owner.locked());
-    auto stopped=store;
-    DeliveryOwner<Store> latched(stopped);
-    assert(!latched.load(0) && latched.locked());
+    assert(owner.prepare(c,9,-123,480001).action==A::none);
+    plan=owner.prepare(c,9,-123,480002);
+    assert(owner.accept(plan.next.attempt,{RetryResult::rejected,0,0,0},480003));
+    assert(!owner.locked() && decode_delivery(store.bytes,pending));
+    assert(pending.rate_failures==3 && pending.cooldown_seconds==failure_pause(3));
+    plan=owner.prepare(c,9,-123,480003+1800000);
+    assert(owner.accept(plan.next.attempt,{RetryResult::uncertain,0,0,0},2280004));
+    assert(!owner.locked() && decode_delivery(store.bytes,pending));
+    assert(pending.pending==MessageIntent::none && pending.acknowledged==1);
+    auto later=store;
+    DeliveryOwner<Store> next_boot(later);
+    assert(next_boot.load(0));
+    plan=owner.prepare(c,9,-123,2280004+1800000);
+    assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,11,0},4080005));
+    assert(decode_delivery(store.bytes,pending) && pending.rate_failures==0 &&
+           pending.message_id==11 && pending.acknowledged==2);
+    // Power is back; then a voltage edit that Telegram calls "not modified".
+    c.current=MainsState::present; c.event_sequence=3;
+    c.event={SupplyChange::transition,MainsState::absent,MainsState::present,300,false};
+    plan=owner.prepare(c,9,-123,4140005);
+    assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,12,0},4140006));
+    plan=owner.prepare(c,9,-123,4200006);
+    assert(plan.action==A::persist_then_send && plan.next.pending==MessageIntent::edit);
+    assert(owner.accept(plan.next.attempt,{RetryResult::unchanged,0,0,0},4200007));
+    assert(decode_delivery(store.bytes,pending) && pending.message_id==12 && pending.acknowledged==3);
+    // A rejected edit forgets the message, so the next post is new.
+    plan=owner.prepare(c,9,-123,4260007);
+    assert(plan.next.pending==MessageIntent::edit);
+    assert(owner.accept(plan.next.attempt,{RetryResult::rejected,0,0,0},4260008));
+    assert(decode_delivery(store.bytes,pending) && pending.message_id==0);
+    plan=owner.prepare(c,9,-123,4320008);
+    assert(plan.next.pending==MessageIntent::create);
     c.event_sequence=1;
     c.event={SupplyChange::baseline,MainsState::unknown,MainsState::present,100,false};
     for (unsigned fault=0;fault<3;++fault) {
@@ -132,5 +159,5 @@ int main() {
     assert(!guarded.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
     assert(guarded.locked());
     assert(decode_delivery(bad.bytes,pending) && pending.pending==MessageIntent::create);
-    std::puts("Telegram delivery owner: PASS (commit/readback, crash, ambiguous writes)");
+    std::puts("Telegram delivery owner: PASS (commit/readback, crash recovery, pauses, ambiguous writes)");
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "delivery_record.hpp"
+#include "delivery_recovery.hpp"
 
 namespace powerwatch {
 enum class BootRebindResult { denied, ready, manual_reconciliation };
@@ -18,8 +19,10 @@ inline BootRebindPlan plan_boot_rebind(const DeliveryRecord& current,
     DeliveryState state{};
     if (!decode_delivery(current,state) || state.chat_id!=chat ||
         state.bot_id!=bot || state.boot_id==boot) return plan;
-    if (state.pending!=MessageIntent::none || state.rate_failures>=3 ||
-        state.attempt==std::numeric_limits<std::uint64_t>::max()) {
+    // An unfinished send from the last boot is closed here as "no clear
+    // answer" (see resolve_interrupted), so it never needs a manual check.
+    if (state.attempt==std::numeric_limits<std::uint64_t>::max() ||
+        !resolve_interrupted(state)) {
         plan.result=BootRebindResult::manual_reconciliation;
         return plan;
     }

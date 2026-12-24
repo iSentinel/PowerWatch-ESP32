@@ -45,20 +45,20 @@ void latched_module_restarts_after_grace() {
 
 void recovered_module_resets_grace() {
     SupervisorPolicy policy;
-    ModuleHealth telegram;
-    telegram.telegram_latched = true;
-    const auto r = RestartReason::telegram_latched;
-    assert(step(policy, telegram, 0, r) == SupervisorVerdict::wait);
+    ModuleHealth shelly;
+    shelly.shelly_latched = true;
+    const auto r = RestartReason::shelly_latched;
+    assert(step(policy, shelly, 0, r) == SupervisorVerdict::wait);
     assert(step(policy, {}, grace / 2, RestartReason::none) ==
            SupervisorVerdict::wait);
-    assert(step(policy, telegram, grace, r) == SupervisorVerdict::wait);
-    assert(step(policy, telegram, 2 * grace, r) == SupervisorVerdict::restart);
+    assert(step(policy, shelly, grace, r) == SupervisorVerdict::wait);
+    assert(step(policy, shelly, 2 * grace, r) == SupervisorVerdict::restart);
 }
 
 void wifi_has_priority_and_no_healthy_while_faulty() {
     SupervisorPolicy policy;
     ModuleHealth all;
-    all.wifi_stopped = all.shelly_latched = all.telegram_latched = true;
+    all.wifi_stopped = all.shelly_latched = true;
     assert(step(policy, all, healthy, RestartReason::wifi_stopped) ==
            SupervisorVerdict::wait);
     assert(step(policy, all, healthy + grace, RestartReason::wifi_stopped) ==

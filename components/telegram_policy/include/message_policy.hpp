@@ -15,33 +15,24 @@ struct MessageContext {
     SupplyEvent event{};
 };
 
-// Pure planning only. Caller must persist acknowledgement and sequence;
-// no network, retry, message identity storage, or credential handling here.
+// Pure planning only: decide what to do with the channel message.
+// One message per state: a new state (power came, went, or only some
+// phases) gets a new message; later voltage changes edit it. "No power"
+// is never edited. After a reboot the first state edits the last message.
 constexpr MessageIntent message_intent(const MessageContext& c) {
     if (!c.admitted) return MessageIntent::none;
     if (c.delivery_uncertain) return MessageIntent::reconcile;
-    if (!c.observation_fresh || c.current != MainsState::present)
+    if (!c.observation_fresh || c.current == MainsState::unknown)
         return MessageIntent::none;
-    if (c.event_sequence < c.previous_sequence) return MessageIntent::reconcile;
-    if (c.event_sequence == c.previous_sequence)
-        return c.identity_known ? MessageIntent::edit : MessageIntent::none;
-    if (c.event_sequence - c.previous_sequence != 1)
+    if (c.event_sequence < c.previous_sequence || c.event.current != c.current)
         return MessageIntent::reconcile;
-    if (c.event.current != c.current || c.event.continuity_lost)
-        return MessageIntent::reconcile;
-    switch (c.event.change) {
-    case SupplyChange::baseline:
-        if (c.event.previous != MainsState::unknown)
-            return MessageIntent::reconcile;
-        return c.identity_known ? MessageIntent::edit : MessageIntent::create;
-    case SupplyChange::transition:
-        if (c.event.previous == MainsState::absent)
-            return MessageIntent::create;
-        if (c.event.previous == MainsState::partial)
-            return c.identity_known ? MessageIntent::edit : MessageIntent::reconcile;
-        return MessageIntent::reconcile;
-    default:
-        return MessageIntent::reconcile;
+    const bool absent = c.current == MainsState::absent;
+    if (c.event_sequence == c.previous_sequence) {
+        if (!c.identity_known) return MessageIntent::create;  // last message was lost
+        return absent ? MessageIntent::none : MessageIntent::edit;
     }
+    if (c.event.change == SupplyChange::baseline && c.identity_known && !absent)
+        return MessageIntent::edit;
+    return MessageIntent::create;
 }
 }

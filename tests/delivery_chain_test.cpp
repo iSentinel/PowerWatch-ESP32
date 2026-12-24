@@ -1,4 +1,5 @@
 #include "delivery_chain.hpp"
+#include "channel_state.hpp"
 #include <cassert>
 #include <cstdio>
 
@@ -44,66 +45,85 @@ struct Driver {
     }
     std::uint64_t now_ms() const { return now; }
 };
-BoundMeasurement sample(std::uint64_t now,std::uint64_t seq=1,
-                        MainsState current=MainsState::present,
-                        MainsState previous=MainsState::unknown) {
-    const float volts=current==MainsState::present?230.0F:0.0F;
-    BoundMeasurement m{ip,{}};
-    m.snapshot.observation={{{{volts,true},{volts,true},{volts,true}}},now,true};
-    m.snapshot.published_ms=now; m.snapshot.state=current;
-    m.snapshot.last_event={{seq==1?SupplyChange::baseline:SupplyChange::transition,
-                            previous,current,now,false},seq};
-    return m;
+// Channel message for a state with the given sequence; voltages 230 V.
+VoltageProjection sample(std::uint64_t now,std::uint64_t seq=1,
+                         MainsState current=MainsState::present,
+                         MainsState previous=MainsState::unknown,float volts=230.0F) {
+    MeasurementSnapshot m{};
+    m.observation={{{{volts,true},{volts,true},{volts,true}}},now,true};
+    m.published_ms=now; m.state=current;
+    ChannelStatus status{current,previous,seq,0,0};
+    return channel_projection(status,m,now,true);
 }
 void normal() {
     Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
     assert(!chain.configure(ip,1,-123,1,false,0));
     assert(chain.configure(ip,1,-123,1,true,0));
-    assert(chain.step(driver,sample(0),0,false)==ChainResult::idle);
-    assert(chain.step(driver,sample(0),0,true)==ChainResult::delivered);
+    assert(chain.step(driver,VoltageProjection{},0)==ChainResult::idle);
+    assert(chain.step(driver,sample(0),0)==ChainResult::delivered);
     assert(driver.calls==1 && store.writes==2 && store.state().message_id==10);
     driver.now=60000;
-    assert(chain.step(driver,sample(60000),60000,true)==ChainResult::idle);
-    auto changed=sample(60001); changed.snapshot.observation.phases[0].volts=231;
+    assert(chain.step(driver,sample(60000),60000)==ChainResult::idle);  // same text
     driver.now=60001;
-    assert(chain.step(driver,changed,60001,true)==ChainResult::delivered);
+    assert(chain.step(driver,sample(60001,1,MainsState::present,MainsState::unknown,231),
+                      60001)==ChainResult::delivered);  // voltage edit
     assert(driver.calls==2);
-    assert(chain.step(driver,sample(60002,2,MainsState::absent,MainsState::present),
-                      60002,true)==ChainResult::acknowledged);
+    // Power went off: a new "no power" message after the 60 s pause.
     driver.now=120001;
     driver.body=R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123}}})";
-    assert(chain.step(driver,sample(120001,3,MainsState::present,MainsState::absent),
-                      120001,true)==ChainResult::delivered);
+    assert(chain.step(driver,sample(120001,2,MainsState::absent,MainsState::present),
+                      120001)==ChainResult::delivered);
     assert(driver.calls==3 && store.state().message_id==11);
+    // Power is back: another new message.
+    driver.now=180001;
+    driver.body=R"({"ok":true,"result":{"message_id":12,"chat":{"id":-123}}})";
+    assert(chain.step(driver,sample(180001,3,MainsState::present,MainsState::absent),
+                      180001)==ChainResult::delivered);
+    assert(driver.calls==4 && store.state().message_id==12);
 }
 void faults() {
-    for (unsigned fault=0;fault<3;++fault) {
-        Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
-        assert(chain.configure(ip,1,-123,1,true,0));
-        store.fail=fault==0; driver.complete=fault!=1; driver.fail_ack=fault==2;
-        assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
-        assert(driver.calls==(fault==0?0:1));
-        assert(chain.step(driver,sample(60000),60000,true)==ChainResult::locked);
-        if (fault) {
-            assert(store.state().pending==MessageIntent::create);
-            DeliveryChain<Store> recovery(store);
-            assert(!recovery.configure(ip,1,-123,1,true,0));
-        }
-    }
+    // fault 0: NVS write fails before the send: locked, nothing sent.
+    Store broken; Driver d{broken}; DeliveryChain<Store> locked(broken);
+    assert(locked.configure(ip,1,-123,1,true,0));
+    broken.fail=true;
+    assert(locked.step(d,sample(0),0)==ChainResult::locked && !d.calls);
+    // fault 1: no complete reply: the attempt is dropped and retried later.
+    Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
+    assert(chain.configure(ip,1,-123,1,true,0));
+    driver.complete=false;
+    assert(chain.step(driver,sample(0),0)==ChainResult::cooldown && driver.calls==1);
+    assert(store.state().pending==MessageIntent::none);
+    assert(store.state().cooldown_seconds==uncertain_create_pause);
+    driver.complete=true;
+    driver.now=uncertain_create_pause*1000-1;
+    assert(chain.step(driver,sample(driver.now),driver.now)==ChainResult::idle);
+    driver.now+=1;
+    assert(chain.step(driver,sample(driver.now),driver.now)==ChainResult::delivered);
+    assert(driver.calls==2 && store.state().rate_failures==0);
+    // fault 2: the stored reply cannot be written: locked.
+    Store late; Driver ld{late}; DeliveryChain<Store> late_chain(late);
+    assert(late_chain.configure(ip,1,-123,1,true,0));
+    ld.fail_ack=true;
+    assert(late_chain.step(ld,sample(0),0)==ChainResult::locked);
+    assert(late.state().pending==MessageIntent::create);
+    DeliveryChain<Store> recovery(late);  // next start closes the unfinished send
+    late.fail=false;
+    assert(recovery.configure(ip,1,-123,1,true,0));
+    assert(late.state().pending==MessageIntent::none);
 }
 void rate_limit() {
     Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
     assert(chain.configure(ip,1,-123,1,true,0));
     driver.status=429;
     driver.body=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
-    assert(chain.step(driver,sample(0),0,true)==ChainResult::cooldown);
+    assert(chain.step(driver,sample(0),0)==ChainResult::cooldown);
     assert(store.state().cooldown_seconds==120 && store.state().pending==MessageIntent::none);
-    assert(chain.step(driver,sample(119999),119999,true)==ChainResult::idle);
+    assert(chain.step(driver,sample(119999),119999)==ChainResult::idle);
     assert(driver.calls==1);
     driver.now=120000;
     driver.status=200;
     driver.body=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
-    assert(chain.step(driver,sample(120000),120000,true)==ChainResult::delivered);
+    assert(chain.step(driver,sample(120000),120000)==ChainResult::delivered);
     assert(driver.calls==2 && store.state().rate_failures==0);
 }
 }
@@ -112,7 +132,7 @@ int main() {
         Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
         assert(!chain.configure(ip,mismatch==0?2:1,mismatch==1?-124:-123,
                                 mismatch==2?2:1,true,0));
-        assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
+        assert(chain.step(driver,sample(0),0)==ChainResult::locked);
         assert(!store.writes && !driver.calls);
     }
     {
@@ -123,9 +143,9 @@ int main() {
         Driver driver{store};
         DeliveryChain<Store> chain(store);
         assert(!chain.configure(ip,1,-123,1,true,0));
-        assert(chain.step(driver,sample(0),0,true)==ChainResult::locked);
+        assert(chain.step(driver,sample(0),0)==ChainResult::locked);
         assert(!store.writes && !driver.calls);
     }
     normal(); faults(); rate_limit();
-    std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, rotation, failure, 429)");
+    std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, outage and return, retry after failure, 429)");
 }
