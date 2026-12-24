@@ -1,6 +1,7 @@
 #pragma once
 #include "delivery_recovery.hpp"
 #include "outage_journal.hpp"
+#include "voltage_week.hpp"
 
 namespace powerwatch {
 // The outage journal together with its copy in the settings memory, so it
@@ -26,4 +27,16 @@ private:
     std::uint8_t failures_ = 0;  // failed saves in a row, up to 3
     std::uint64_t retry_ms_ = 0;
 };
+
+// Messages that are sent once. The number of the last one is saved, so a
+// restart does not repeat it: the day of the evening message and the start of
+// the announced outage. 0 when there was none yet.
+enum class OnceMessage { evening, outage };
+std::int64_t load_sent(OnceMessage kind);
+bool save_sent(OnceMessage kind, std::int64_t number);
+
+// The voltage of the last 7 days. load: false when nothing is saved yet or it
+// is damaged.
+bool load_voltage_week(VoltageWeek& out);
+bool save_voltage_week(const VoltageWeek& week);
 }  // namespace powerwatch

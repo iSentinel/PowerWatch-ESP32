@@ -4,13 +4,28 @@
 namespace powerwatch {
 namespace {
 constexpr char space[] = "pw_journal";
-constexpr char key[] = "outages_v1";
+constexpr char outages_key[] = "outages_v1";
+constexpr char week_key[] = "voltage_v1";
 
-bool save(const OutageJournal& journal) {
+constexpr const char* sent_key(OnceMessage kind) {
+    return kind == OnceMessage::evening ? "report_day" : "outage_notice";
+}
+
+template <class Value>
+bool load(const char* key, Value& out) {
+    nvs_handle_t handle{};
+    if (nvs_open(space, NVS_READONLY, &handle) != ESP_OK) return false;
+    std::size_t size = sizeof(out);
+    const auto rc = nvs_get_blob(handle, key, &out, &size);
+    nvs_close(handle);
+    return rc == ESP_OK && size == sizeof(out);
+}
+
+template <class Value>
+bool save(const char* key, const Value& value) {
     nvs_handle_t handle{};
     if (nvs_open(space, NVS_READWRITE, &handle) != ESP_OK) return false;
-    const auto record = journal.record();
-    const bool ok = nvs_set_blob(handle, key, record.data(), sizeof(record)) == ESP_OK &&
+    const bool ok = nvs_set_blob(handle, key, &value, sizeof(value)) == ESP_OK &&
                     nvs_commit(handle) == ESP_OK;
     nvs_close(handle);
     return ok;
@@ -18,13 +33,8 @@ bool save(const OutageJournal& journal) {
 }  // namespace
 
 bool StoredJournal::load() {
-    nvs_handle_t handle{};
-    if (nvs_open(space, NVS_READONLY, &handle) != ESP_OK) return false;
     OutageJournal::Record record{};
-    std::size_t size = sizeof(record);
-    const auto rc = nvs_get_blob(handle, key, record.data(), &size);
-    nvs_close(handle);
-    return rc == ESP_OK && size == sizeof(record) && journal_.restore(record);
+    return powerwatch::load(outages_key, record) && journal_.restore(record);
 }
 
 bool StoredJournal::update(MainsState state, std::int64_t since, std::int64_t unix_now,
@@ -35,10 +45,24 @@ bool StoredJournal::update(MainsState state, std::int64_t since, std::int64_t un
         retry_ms_ = now_ms;
     }
     if (!unsaved_ || now_ms < retry_ms_) return true;
-    unsaved_ = !save(journal_);
+    unsaved_ = !save(outages_key, journal_.record());
     if (!unsaved_) return true;
     if (failures_ < 3) ++failures_;
     retry_ms_ = now_ms + std::uint64_t{failure_pause(failures_)} * 1000;
     return false;
 }
+
+std::int64_t load_sent(OnceMessage kind) {
+    std::int64_t number = 0;
+    return load(sent_key(kind), number) ? number : 0;
+}
+
+bool save_sent(OnceMessage kind, std::int64_t number) { return save(sent_key(kind), number); }
+
+bool load_voltage_week(VoltageWeek& out) {
+    VoltageWeek::Record record{};
+    return load(week_key, record) && out.restore(record);
+}
+
+bool save_voltage_week(const VoltageWeek& week) { return save(week_key, week.record()); }
 }  // namespace powerwatch

@@ -42,6 +42,26 @@ inline bool append_bot_text(BotRequest& out,std::string_view text) {
     return true;
 }
 
+// Plain text for a private chat (positive ID) or a channel (negative ID).
+// silent: it arrives without a sound.
+inline bool make_text_message(std::int64_t chat,std::string_view text,BotRequest& out,
+                              bool silent=false) {
+    out={};
+    constexpr std::int64_t max_id=4503599627370495LL;
+    if (!chat || chat < -max_id || chat>max_id || text.empty() || text.size()>1024) return false;
+    const int n=std::snprintf(out.json.data(),out.json.size(),
+        "{\"chat_id\":%lld,%s\"text\":\"",static_cast<long long>(chat),
+        silent?"\"disable_notification\":true,":"");
+    if (n<=0 || static_cast<std::size_t>(n)>=out.json.size()) { out={}; return false; }
+    out.size=static_cast<std::size_t>(n);
+    if (!append_bot_text(out,text) || out.size+3>out.json.size()) { out={}; return false; }
+    out.json[out.size++]='"';
+    out.json[out.size++]='}';
+    out.json[out.size]=0;
+    out.method="sendMessage";
+    return true;
+}
+
 // silent: a new message arrives without a sound. Edits never make one.
 inline bool make_bot_request(const DeliveryState& pending,std::string_view text,
                              BotRequest& out,bool silent=false) {
@@ -51,21 +71,18 @@ inline bool make_bot_request(const DeliveryState& pending,std::string_view text,
         pending.pending==MessageIntent::none||
         pending.chat_id < -max_id || pending.chat_id>max_id ||
         pending.message_id>max_id || text.empty() || text.size()>1024) return false;
-    const bool edit=pending.pending==MessageIntent::edit;
-    const int n=edit?
-        std::snprintf(out.json.data(),out.json.size(),
-            "{\"chat_id\":%lld,\"message_id\":%lld,\"text\":\"",
-            static_cast<long long>(pending.chat_id),static_cast<long long>(pending.message_id)):
-        std::snprintf(out.json.data(),out.json.size(),"{\"chat_id\":%lld,%s\"text\":\"",
-            static_cast<long long>(pending.chat_id),
-            silent?"\"disable_notification\":true,":"");
+    if (pending.pending!=MessageIntent::edit)
+        return make_text_message(pending.chat_id,text,out,silent);
+    const int n=std::snprintf(out.json.data(),out.json.size(),
+        "{\"chat_id\":%lld,\"message_id\":%lld,\"text\":\"",
+        static_cast<long long>(pending.chat_id),static_cast<long long>(pending.message_id));
     if (n<0 || static_cast<std::size_t>(n)>=out.json.size()) { out={}; return false; }
     out.size=static_cast<std::size_t>(n);
     if (!append_bot_text(out,text)) { out={}; return false; }
     out.json[out.size++]='"';
     out.json[out.size++]='}';
     out.json[out.size]=0;
-    out.method=edit?"editMessageText":"sendMessage";
+    out.method="editMessageText";
     return true;
 }
 // Ask for at most one new message. offset -1 returns only the newest
@@ -81,20 +98,10 @@ inline bool make_get_updates(std::int64_t offset,unsigned timeout_s,BotRequest& 
     return true;
 }
 
-// Reply in a private chat (positive chat ID) with plain text.
+// Reply in a private chat. A channel is refused.
 inline bool make_private_reply(std::int64_t chat,std::string_view text,BotRequest& out) {
     out={};
-    if (chat<=0 || chat>4503599627370495LL || text.empty() || text.size()>1024) return false;
-    const int n=std::snprintf(out.json.data(),out.json.size(),
-        "{\"chat_id\":%lld,\"text\":\"",static_cast<long long>(chat));
-    if (n<=0 || static_cast<std::size_t>(n)>=out.json.size()) { out={}; return false; }
-    out.size=static_cast<std::size_t>(n);
-    if (!append_bot_text(out,text) || out.size+3>out.json.size()) { out={}; return false; }
-    out.json[out.size++]='"';
-    out.json[out.size++]='}';
-    out.json[out.size]=0;
-    out.method="sendMessage";
-    return true;
+    return chat>0 && make_text_message(chat,text,out);
 }
 
 // Fixed read-only methods, no arbitrary chat or method string.

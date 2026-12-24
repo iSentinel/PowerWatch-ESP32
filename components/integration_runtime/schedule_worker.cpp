@@ -1,6 +1,7 @@
 #include "schedule_worker.hpp"
 #include "outage_fetch.hpp"
 #include "https_turn.hpp"
+#include "uptime.hpp"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -12,9 +13,11 @@ constexpr char tag[] = "pw_schedule";
 constexpr TickType_t refresh_pause = pdMS_TO_TICKS(10 * 60 * 1000);
 constexpr TickType_t retry_pause = pdMS_TO_TICKS(60 * 1000);
 constexpr TickType_t busy_pause = pdMS_TO_TICKS(1000);
+constexpr std::uint64_t fresh_ms = 60 * 60 * 1000;  // an older schedule gives no warning
 
 std::string_view group_name;
 std::atomic_bool started{false};
+std::atomic<std::uint64_t> checked_ms{0};  // last successful check, 0: none yet
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 schedule::OutagePlan published;
 
@@ -35,6 +38,7 @@ TickType_t refresh(schedule::OutagePlan& plan, schedule::FileVersion& version) {
     portENTER_CRITICAL(&lock);
     published = plan;
     portEXIT_CRITICAL(&lock);
+    checked_ms.store(uptime_ms());
     return refresh_pause;
 }
 
@@ -64,5 +68,12 @@ std::string_view schedule_message() {
     static schedule::PlanText text;
     if (!clock_plausible()) return {};
     return schedule::plan_text(schedule_snapshot(), std::time(nullptr), text);
+}
+
+schedule::OutageNotice schedule_notice() {
+    static schedule::NoticeText text;
+    const auto checked = checked_ms.load();
+    if (!clock_plausible() || !checked || uptime_ms() - checked > fresh_ms) return {};
+    return schedule::outage_notice(schedule_snapshot(), std::time(nullptr), text);
 }
 }  // namespace powerwatch

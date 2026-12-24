@@ -40,4 +40,14 @@ std::string_view plan_line(const OutagePlan& plan, std::int64_t now, PlanLine& o
 // schedule for today.
 using PlanText = std::array<char, 480>;
 std::string_view plan_text(const OutagePlan& plan, std::int64_t now, PlanText& out);
+
+// Message shortly before a planned outage. It is found up to 30 minutes
+// ahead, because outages begin on a half hour. Outages that are only possible
+// do not count.
+struct OutageNotice {
+    std::int64_t id = 0;  // tells outages apart, 0: no outage is near
+    std::string_view text{};
+};
+using NoticeText = std::array<char, 320>;
+OutageNotice outage_notice(const OutagePlan& plan, std::int64_t now, NoticeText& out);
 }  // namespace powerwatch::schedule

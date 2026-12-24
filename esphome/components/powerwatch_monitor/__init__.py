@@ -26,6 +26,7 @@ AUTO_LOAD = ["sensor", "text_sensor"]
 
 CONF_ADMINS = "admins"
 CONF_CHAT_ID = "chat_id"
+CONF_DAY_REPORT = "day_report"
 CONF_DEVICE_ID = "device_id"
 CONF_DIRECT_MAINS_VERIFIED = "direct_mains_verified"
 CONF_HEALTHCHECKS_UUID = "healthchecks_uuid"
@@ -50,6 +51,7 @@ TOKEN_FORMAT = re.compile(r"[1-9][0-9]{0,15}:[A-Za-z0-9_-]+")
 GROUP_FORMAT = re.compile(r"[1-9][0-9]?\.[0-9]")
 QUIET_FORMAT = re.compile(r"([01]?[0-9]|2[0-3])-([01]?[0-9]|2[0-3])")
 UUID_FORMAT = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+TIME_FORMAT = re.compile(r"([01]?[0-9]|2[0-3]):[0-5][0-9]")
 SHARED_CODE = Path(__file__).parents[2] / "idf" / "powerwatch_shared"
 
 monitor_ns = cg.esphome_ns.namespace("powerwatch_monitor")
@@ -160,6 +162,9 @@ TELEGRAM_SCHEMA = cv.Schema(
             cv.Length(max=MAX_ADMINS),
         ),
         cv.Optional(CONF_QUIET_HOURS, default=""): quiet_hours,
+        cv.Optional(CONF_DAY_REPORT, default=""): empty_or(
+            TIME_FORMAT, 'a time such as "22:55"'
+        ),
     }
 )
 
@@ -205,13 +210,16 @@ def add_shared_code() -> None:
 
 
 def add_telegram(var: cg.MockObj, telegram: ConfigType) -> None:
-    """Pass on the bot, its admins and the hours without sound."""
+    """Pass on the bot, its admins and the times for messages."""
     cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))
     for admin in telegram[CONF_ADMINS]:
         cg.add(var.add_telegram_admin(admin))
     if quiet := telegram[CONF_QUIET_HOURS]:
         start, end = quiet.split("-")
         cg.add(var.set_quiet_hours(int(start), int(end)))
+    if report := telegram[CONF_DAY_REPORT]:
+        hour, minute = report.split(":")
+        cg.add(var.set_day_report(int(hour) * 60 + int(minute)))
 
 
 async def add_sensors(var: cg.MockObj, config: ConfigType) -> None:

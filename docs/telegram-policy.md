@@ -370,6 +370,14 @@ change.
 | some phases off | «Світло є не на всіх фазах», voltages | yes |
 | no power | «Світла немає з 14:05» (Kyiv time) | no |
 
+An edit makes no sound. So when a phase stays outside the voltage limits for
+15 seconds, the bot posts a new message with the voltages (`VoltageAlert`).
+The return to normal only edits that message. It counts after 30 seconds at
+least 3 V inside the limits, less when the limits are close together. A phase
+without a value does not count as normal. The next alert comes 10 minutes
+later or more. A phase without power is reported as «Світло є не на всіх
+фазах» instead.
+
 Where the state comes from (`components/telegram_policy/include/channel_state.hpp`):
 - a confirmed Shelly reading (three readings in a row agree);
 - the ping check: Shelly is silent while the reference device answers.
@@ -458,7 +466,11 @@ read and skipped without an answer.
 |---------|--------|
 | `/start`, `/help` | list of commands |
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
+| `/today` | voltage and time without power since midnight |
+| `/week` | voltage and time without power in 7 days, and the range of every day |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
+| `/schedule` | planned outages of today and tomorrow |
+| `/device` | state of the board: running time, last start, Wi-Fi, free memory |
 | `/chart` | picture with the voltage of the last 24 hours |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
 | `/resend КОД` | answer after an unclear new message: send it again |
@@ -497,6 +509,21 @@ is repeated after 1, 5 and then every 30 minutes, until it succeeds.
 - While the board itself has no power, it cannot see changes. If the power
   came back in that time, the outage ends when the board sees it.
 - A younger journal says when it began.
+
+### Day and week report
+`/today` and the evening message (`day_report`) have the same text. A
+phase that shows 0 V lowers the average. `/week` shows the last 7 days.
+
+The lowest, highest and average voltage of every day (`voltage_week`) is saved
+once an hour in `pw_journal/voltage_v1`. A restart loses at most the readings
+since then. The time without power comes from the journal.
+
+### Messages that are sent once
+The evening message and the warning before a planned outage are separate from
+the message about the power state: they are not edited and do not use the
+delivery record. The day or the start of the outage is saved in `pw_journal`
+before the message is sent, so it is never sent twice. After a failure this
+message is missing.
 
 ### Voltage chart
 `/chart` sends a picture with three phases and the time in Kyiv. Every point

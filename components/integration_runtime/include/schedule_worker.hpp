@@ -15,4 +15,8 @@ schedule::OutagePlan schedule_snapshot();
 // Schedule for a Telegram message, or an empty text. Only for the Telegram
 // task: the text is valid until its next call.
 std::string_view schedule_message();
+
+// Message before a planned outage, see outage_notice. None when the schedule
+// was not checked for an hour. The same limits as for schedule_message.
+schedule::OutageNotice schedule_notice();
 }  // namespace powerwatch

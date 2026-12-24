@@ -20,7 +20,7 @@ constexpr std::string_view accepted=R"({"ok":true,"result":{"message_id":10,"cha
 constexpr std::string_view limited=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
 struct Reply { std::string_view method,body; int status=200; bool complete=true; };
 std::array<Reply,16> script{};
-std::string last_reply,replies;
+std::string last_reply,replies,last_post;
 std::size_t photo_bytes=0;
 unsigned count=0,calls=0,writes=0,commits=0;
 std::size_t offset=0;
@@ -108,6 +108,7 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     const auto method=script[calls].method;
     const std::string_view body(data,n);
     if(method=="sendPhoto") photo_bytes+=static_cast<std::size_t>(n);
+    else if(body.find("Підсумок")!=body.npos) last_post=body;  // evening message
     else if(method=="getMe") assert(body=="{}" && state().pending==MessageIntent::none);
     else if(method=="getUpdates") assert(body.find("\"limit\":1")!=body.npos);
     else if(body.substr(0,11)=="{\"chat_id\":" && body[11]!='-') {
@@ -230,16 +231,19 @@ void commands(const TelegramProfile& profile) {
     poll();  // not an admin: read, but no reply
     assert(calls==7 && last_reply.empty());
 }
-// /outages gets the text from its source. Without a source there is no answer.
-std::string_view outages() { return "Без світла"; }
+// /outages gets the text from its source.
+std::string_view reports(BotCommandKind kind) {
+    if (kind==BotCommandKind::today) return "Підсумок дня";
+    return kind==BotCommandKind::outages?"Без світла":std::string_view{};
+}
 void outages_command(const TelegramProfile& profile) {
     reset(); setup_script();
     const auto first=update_reply(20,5,"/help"), ask=update_reply(21,5,"/outages");
     const auto again=update_reply(22,5,"/outages");
     script[2]={"getUpdates",first};
     script[3]={"getUpdates",ask}; script[4]={"sendMessage",accepted};
-    script[5]={"getUpdates",again};
-    count=6;
+    script[5]={"getUpdates",again}; script[6]={"sendMessage",accepted};
+    count=7;
     TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
     TelegramRuntime runtime(true);
     assert(runtime.prepare_profile(profile,1,true,0));
@@ -248,11 +252,43 @@ void outages_command(const TelegramProfile& profile) {
         runtime.poll_commands(sample(),live,nullptr,cancel,admins,sources);
     };
     assert(tick(runtime)==ChainResult::idle && calls==2);
-    poll({outages});
-    poll({outages});
+    poll({reports});
+    poll({reports});
     assert(calls==5 && last_reply.find("Без світла")!=last_reply.npos);
-    poll({});
-    assert(calls==6 && last_reply.empty());
+    poll({});  // no source of reports
+    assert(calls==7 && last_reply.find("ще немає")!=last_reply.npos);
+}
+// The evening message goes to the channel once and leaves the message about
+// the power state alone. /today answers with the same text in private.
+void day_report(const TelegramProfile& profile) {
+    reset(); setup_script();
+    const auto first=update_reply(20,5,"/help"), ask=update_reply(21,5,"/today");
+    const auto again=update_reply(22,5,"/schedule");
+    script[3]={"sendMessage",accepted}; script[4]={"sendMessage",limited,429};
+    script[5]={"getUpdates",first};
+    script[6]={"getUpdates",ask}; script[7]={"sendMessage",accepted};
+    script[8]={"getUpdates",again}; script[9]={"sendMessage",accepted};
+    count=10;
+    TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0));
+    const auto post=[&] { return runtime.post_once(reports(BotCommandKind::today),true,live,nullptr,cancel); };
+    assert(!runtime.can_post() && !post() && !calls);  // before the startup check
+    assert(tick(runtime)==ChainResult::idle && tick(runtime)==ChainResult::delivered && calls==3);
+    const auto before=disk;
+    last_post.clear();
+    assert(post() && calls==4);
+    assert(last_post=="{\"chat_id\":-123,\"disable_notification\":true,\"text\":\"Підсумок дня\"}");
+    assert(!post() && calls==5 && disk==before && runtime.can_post());  // refused by Telegram
+    const auto poll=[&](const ReportSources& sources) {
+        clock_us+=3000000; last_reply.clear(); last_post.clear();
+        runtime.poll_commands(sample(),live,nullptr,cancel,admins,sources);
+    };
+    poll({reports});
+    poll({reports});
+    assert(calls==8 && last_post=="{\"chat_id\":5,\"text\":\"Підсумок дня\"}");
+    poll({reports});  // /schedule without a schedule
+    assert(calls==10 && last_reply.find("ще немає")!=last_reply.npos);
 }
 // /chart sends the whole image, or a short text while there is no data.
 const graphics::VoltageReport* no_chart() { return nullptr; }
@@ -334,6 +370,6 @@ int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
     normal(p); startup_faults(p); delivery_faults(p); commands(p);
-    outages_command(p); chart_command(p); unknown_create(p);
+    outages_command(p); chart_command(p); day_report(p); unknown_create(p);
     std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks two admins, old and late answers ignored)");
 }

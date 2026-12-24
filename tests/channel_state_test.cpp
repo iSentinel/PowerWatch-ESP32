@@ -1,7 +1,8 @@
 // Host test for the channel state: which evidence changes it, how long
-// a "probably no power" must last, and the message texts.
+// a "probably no power" must last, voltage alerts, and the message texts.
 #include "channel_state.hpp"
 #include "quiet_hours.hpp"
+#include "voltage_alert.hpp"
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -91,6 +92,89 @@ void no_text() {
     assert(p.context.event.change == SupplyChange::baseline && p.context.event_sequence == 1);
 }
 
+// Readings of one phase, one second apart. Returns the number of alerts.
+unsigned feed(VoltageAlert& alert, std::uint64_t& now, float volts, unsigned seconds) {
+    unsigned alerts = 0;
+    auto o = reading(M::present).observation;
+    o.phases[1].volts = volts;
+    for (unsigned i = 0; i < seconds; ++i, now += 1000) alerts += alert.update(o, {}, now);
+    return alerts;
+}
+
+void voltage_alerts() {
+    VoltageAlert alert;
+    std::uint64_t now = 1000;
+    assert(!feed(alert, now, 200, 15) && !feed(alert, now, 230, 1));  // a short dip
+    assert(!feed(alert, now, 0, 60));                                  // no power on a phase
+    assert(feed(alert, now, 200, 60) == 1);                            // once per alert
+    // Near the limit or for a short time is not normal again.
+    assert(!feed(alert, now, 208, 700) && !feed(alert, now, 200, 60));
+    assert(!feed(alert, now, 230, 30) && !feed(alert, now, 200, 60));
+    // A high voltage right after a normal one waits for the end of the pause.
+    VoltageAlert second;
+    now = 1000;
+    assert(feed(second, now, 200, 16) == 1);
+    const auto pause_end = now - 1000 + VoltageAlert::pause_ms;
+    assert(!feed(second, now, 230, 31) && !feed(second, now, 260, 60));
+    now = pause_end - 1000;
+    assert(!feed(second, now, 260, 1) && feed(second, now, 260, 1) == 1);
+    // A gap without readings starts the count again.
+    VoltageAlert gap;
+    assert(!feed(gap, now, 200, 10) && !gap.update({}, {}, now) && !feed(gap, now, 200, 15));
+}
+
+// Limits closer together than twice the margin still tell good from bad.
+void narrow_limits() {
+    const VoltageLimits limits{30, 229, 231};
+    const auto feed_narrow = [&](VoltageAlert& alert, std::uint64_t& now, float volts) {
+        unsigned alerts = 0;
+        for (unsigned i = 0; i < 60; ++i, now += 1000)
+            alerts += alert.update(reading(M::present, volts).observation, limits, now);
+        return alerts;
+    };
+    VoltageAlert alert;
+    std::uint64_t now = 1000;
+    assert(feed_narrow(alert, now, 200) == 1);
+    now += VoltageAlert::pause_ms;  // from here a second alert would be allowed
+    assert(!feed_narrow(alert, now, 200) && !feed_narrow(alert, now, 229.2F));
+    assert(!feed_narrow(alert, now, 200));  // it is still the same alert
+    assert(!feed_narrow(alert, now, 230) && feed_narrow(alert, now, 200) == 1);
+}
+
+// A phase without a value does not prove that the voltage is normal again.
+void unreadable_phase() {
+    VoltageAlert alert;
+    std::uint64_t now = 1000;
+    assert(feed(alert, now, 200, 16) == 1);
+    now += VoltageAlert::pause_ms;
+    auto o = reading(M::present).observation;
+    o.phases[1].valid = false;
+    for (unsigned i = 0; i < 60; ++i, now += 1000) assert(!alert.update(o, {}, now));
+    assert(!feed(alert, now, 200, 60));  // still the same alert
+    // The count of normal readings starts again after such a gap.
+    assert(!feed(alert, now, 230, 20) && !alert.update(o, {}, now) && !feed(alert, now, 230, 20));
+    assert(!feed(alert, now, 200, 60));
+    assert(!feed(alert, now, 230, 31) && feed(alert, now, 200, 16) == 1);
+}
+
+// An alert makes a new message about the same state.
+void alert_message() {
+    ChannelTracker t;
+    t.repost();
+    assert(!t.status().sequence);  // nothing is known yet
+    t.update(M::absent, false, 1000, noon);
+    t.update(M::present, false, 2000, noon + 3600);
+    t.repost();
+    const auto low = channel_projection(t.status(), reading(M::present, 200), 1, true);
+    assert(low.context.event_sequence == 3 && low.context.event.change == SupplyChange::transition);
+    assert(low.view().rfind("Є світло\nНапруга\nL1: 200.0 В (низька)", 0) == 0);
+    auto context = low.context;
+    context.previous_sequence = 2;
+    context.identity_known = true;
+    assert(message_intent(context) == MessageIntent::create);
+    assert(t.update(M::present, false, 3000, noon + 3700).sequence == 3);
+}
+
 void quiet_hours() {
     const auto at = [](int hour) { return noon + (hour - 14) * 3600; };  // noon UTC is 14:00
     constexpr QuietHours night{23, 7}, day{9, 17}, off{};
@@ -105,6 +189,10 @@ int main() {
     evidence();
     texts();
     no_text();
+    voltage_alerts();
+    narrow_limits();
+    unreadable_phase();
+    alert_message();
     quiet_hours();
-    std::puts("Telegram channel state: PASS (evidence, outage hold, texts, Kyiv time, quiet hours)");
+    std::puts("Telegram channel state: PASS (evidence, outage hold, texts, Kyiv time, voltage alerts, quiet hours)");
 }

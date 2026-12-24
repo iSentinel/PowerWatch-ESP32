@@ -39,6 +39,14 @@ def read_flags(**flags: object) -> list[bool]:
     return read_settings(FLAGS, **flags)
 
 
+def read_telegram(name: str, value: str) -> str:
+    """Return one checked Telegram setting. An empty value leaves it out."""
+    telegram = {"token": "123:example", "chat_id": -100}
+    if value:
+        telegram[name] = value
+    return read_settings(("telegram",), telegram=telegram)[0][name]
+
+
 class InstallationTest(unittest.TestCase):
     """Only an explicit "true" from the owner counts."""
 
@@ -115,26 +123,33 @@ class OutageGroupTest(unittest.TestCase):
 class QuietHoursTest(unittest.TestCase):
     """Two different hours, or an empty text to keep the sound on."""
 
-    @staticmethod
-    def read(**quiet: str) -> str:
-        """Return the checked hours from the Telegram settings."""
-        telegram = {"token": "123:example", "chat_id": -100, **quiet}
-        return read_settings(("telegram",), telegram=telegram)[0][
-            "quiet_hours"
-        ]
-
     def test_hours(self) -> None:
         """Hours and an empty text are accepted; the default is empty."""
-        self.assertEqual(self.read(), "")
         for hours in ("23-7", "0-6", "09-17", ""):
             with self.subTest(hours):
-                self.assertEqual(self.read(quiet_hours=hours), hours)
+                self.assertEqual(read_telegram("quiet_hours", hours), hours)
 
     def test_wrong_hours_are_rejected(self) -> None:
         """Impossible or equal hours stop the build."""
         for hours in ("24-7", "23", "23:00-7:00", "7-7", "7-07"):
             with self.subTest(hours), self.assertRaises(cv.Invalid):
-                self.read(quiet_hours=hours)
+                read_telegram("quiet_hours", hours)
+
+
+class DayReportTest(unittest.TestCase):
+    """A time of the day, or an empty text for no evening message."""
+
+    def test_times(self) -> None:
+        """A time and an empty text are accepted; the default is empty."""
+        for time in ("22:55", "7:05", "00:00", ""):
+            with self.subTest(time):
+                self.assertEqual(read_telegram("day_report", time), time)
+
+    def test_wrong_times_are_rejected(self) -> None:
+        """Anything else stops the build."""
+        for time in ("24:00", "22:60", "22", "22:5"):
+            with self.subTest(time), self.assertRaises(cv.Invalid):
+                read_telegram("day_report", time)
 
 
 class HealthchecksTest(unittest.TestCase):

@@ -167,7 +167,8 @@ void PowerWatchMonitor::start_telegram_() {
   this->telegram_started_ = true;
   const auto result =
       powerwatch::start_telegram_worker(this->config_, new_boot_id(), true, powerwatch::clock_plausible,
-                                        powerwatch::schedule_message, this->quiet_hours_);
+                                        {powerwatch::schedule_message, powerwatch::schedule_notice},
+                                        this->channel_times_);
   if (result != ESP_OK)
     ESP_LOGE(TAG, "Telegram start failed: %s", esp_err_to_name(result));
 }

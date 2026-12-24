@@ -8,6 +8,9 @@
 #include "hybrid_monitor.hpp"
 #include "journal_nvs.hpp"
 #include "outage_report.hpp"
+#include "day_report.hpp"
+#include "device_facts.hpp"
+#include "voltage_alert.hpp"
 #include "voltage_day.hpp"
 #include "uptime.hpp"
 #include <ctime>
@@ -26,12 +29,15 @@ std::uint64_t boot=0;
 // Lives for the whole boot, so the message sequence keeps counting when
 // the bot starts again after a lock.
 ChannelTracker tracker;
+VoltageAlert voltage_alert;
 // Used only by the Telegram task.
 StoredJournal journal;
 VoltageDay voltage_day;
+VoltageWeek voltage_week;
+std::int64_t sent_evening=0, sent_outage=0;  // see OnceMessage
 TelegramQualifiedGate qualified=nullptr;
-TelegramNote channel_note=nullptr;
-QuietHours quiet_hours{};
+ScheduleSource schedule_source{};
+ChannelTimes channel_times{};
 
 constexpr char tag[]="pw_telegram";
 
@@ -94,7 +100,7 @@ void note_outage(const ChannelStatus& status) {
         ESP_LOGW(tag,"outage journal was not saved");
 }
 
-// Answer to /outages.
+// Text for /outages.
 std::string_view outages_now() {
     static OutageReport text;
     return outage_report(journal.journal(),unix_time(),text);
@@ -102,6 +108,75 @@ std::string_view outages_now() {
 
 // Answer to /chart.
 const graphics::VoltageReport* chart_now() { return voltage_day.chart(unix_time()); }
+
+// Text about today, for /today and the evening message.
+std::string_view today_now() {
+    static VoltageReportText text;
+    return day_report(voltage_week,journal.journal(),unix_time(),text);
+}
+
+// Text for /week.
+std::string_view week_now() {
+    static VoltageReportText text;
+    return week_report(voltage_week,journal.journal(),unix_time(),text);
+}
+
+// The schedule at the end of the channel message, or an empty text.
+std::string_view note_now() {
+    return schedule_source.message?schedule_source.message():std::string_view{};
+}
+
+// Text for /device.
+std::string_view device_now() {
+    static DeviceText text;
+    return device_report(device_facts(),text);
+}
+
+// Answers to the commands from is_report.
+std::string_view report_now(BotCommandKind kind) {
+    switch (kind) {
+    case BotCommandKind::today: return today_now();
+    case BotCommandKind::week: return week_now();
+    case BotCommandKind::outages: return outages_now();
+    case BotCommandKind::schedule: return note_now();
+    case BotCommandKind::device: return device_now();
+    default: return {};
+    }
+}
+
+// Saves the voltage of the week once an hour, so a restart loses an hour of
+// it at most and the settings memory does not wear out.
+void save_week() {
+    static std::uint64_t saved_hour=0;
+    const auto hour=uptime_ms()/3600000;
+    if (hour==saved_hour) return;
+    saved_hour=hour;
+    if (!save_voltage_week(voltage_week)) ESP_LOGW(tag,"voltage of the week was not saved");
+}
+
+// Sends a message to the channel once. Its number is saved first: after a
+// lost answer or a restart, a missing message is better than a second one.
+void post_once(TelegramRuntime& runtime,OnceMessage kind,std::int64_t& last,
+               std::int64_t number,std::string_view text) {
+    if (number==last || text.empty() || !runtime.can_post() || !live(nullptr)) return;
+    last=number;
+    const bool silent=channel_times.quiet.contains(unix_time());
+    if (!save_sent(kind,number) || !runtime.post_once(text,silent,live,nullptr,cancel))
+        ESP_LOGW(tag,"%s message was not sent",kind==OnceMessage::evening?"evening":"outage");
+}
+
+void post_evening_report(TelegramRuntime& runtime) {
+    if (const auto day=report_due(channel_times.report_minute,sent_evening,unix_time()))
+        post_once(runtime,OnceMessage::evening,sent_evening,day,today_now());
+}
+
+// Warns before a planned outage, but not while there is no power already.
+void post_outage_notice(TelegramRuntime& runtime) {
+    const auto state=tracker.status().state;
+    if (!schedule_source.notice || state==MainsState::unknown || state==MainsState::absent) return;
+    const auto notice=schedule_source.notice();
+    if (notice.id) post_once(runtime,OnceMessage::outage,sent_outage,notice.id,notice.text);
+}
 
 // The channel message right now, from the Shelly reading and the ping
 // check (see ChannelTracker). The wall clock is used for "з 14:05".
@@ -114,11 +189,14 @@ VoltageProjection channel_now() {
         health==ShellyHealth::suspected_outage,now,unix_time());
     note_outage(status);
     const auto fresh=fresh_measurement(bound.snapshot,now,network);
+    if (voltage_alert.update(fresh.observation,hybrid.limits,now)) tracker.repost();
     voltage_day.add(fresh.observation,unix_time());
+    voltage_week.add(fresh.observation,unix_time());
+    save_week();
     auto message=channel_projection(status,fresh,
                                     now,live(nullptr),hybrid.limits,
-                                    channel_note?channel_note():std::string_view{});
-    message.silent=quiet_hours.contains(unix_time());
+                                    note_now());
+    message.silent=channel_times.quiet.contains(unix_time());
     return message;
 }
 
@@ -139,8 +217,12 @@ struct Driver {
         if (!lease) return outbound_https.locked()?ChainResult::locked:ChainResult::idle;
         const auto projection=channel_now();
         const auto result=runtime.step(projection,live,nullptr,cancel);
-        if (result!=ChainResult::locked)
-            runtime.poll_commands(projection,live,nullptr,cancel,admins,{outages_now,chart_now});
+        if (result!=ChainResult::locked) {
+            post_evening_report(runtime);
+            post_outage_notice(runtime);
+            runtime.poll_commands(projection,live,nullptr,cancel,admins,
+                                  {report_now,chart_now});
+        }
         if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
         return result;
     }
@@ -166,6 +248,9 @@ constexpr TickType_t cancel_check=pdMS_TO_TICKS(1000);
 
 void run(void*) {
     if (!journal.load()) ESP_LOGI(tag,"outage journal starts empty");
+    sent_outage=load_sent(OnceMessage::outage);
+    if (!load_voltage_week(voltage_week)) ESP_LOGI(tag,"voltage of the week starts empty");
+    sent_evening=load_sent(OnceMessage::evening);
     while (run_once()==TelegramPhase::locked) {
         ESP_LOGW(tag,"locked; trying again in 30 minutes");
         for (TickType_t waited=0;waited<relock_pause && !cancel.load();waited+=cancel_check) {
@@ -180,8 +265,8 @@ void run(void*) {
 }
 
 esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id,
-                                bool opt_in,TelegramQualifiedGate gate,TelegramNote note,
-                                QuietHours quiet) {
+                                bool opt_in,TelegramQualifiedGate gate,const ScheduleSource& schedule,
+                                const ChannelTimes& times) {
     if (!opt_in || cancel.load()) return ESP_ERR_INVALID_STATE;
     if (!config.enabled || !private_target(config.meter) || !boot_id || !gate)
         return ESP_ERR_INVALID_ARG;
@@ -189,8 +274,8 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
     if (!reserved.compare_exchange_strong(expected,true)) return ESP_ERR_INVALID_STATE;
     hybrid=config;
     hybrid.power_check_uuid={};  // not needed here; may point to freed memory
-    meter=config.meter; boot=boot_id; qualified=gate; channel_note=note;
-    quiet_hours=quiet;
+    meter=config.meter; boot=boot_id; qualified=gate; schedule_source=schedule;
+    channel_times=times;
     progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
     if (xTaskCreate(run,"pw_telegram",16384,nullptr,3,nullptr)!=pdPASS) {

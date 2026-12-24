@@ -1,6 +1,6 @@
 // Host test for the outage schedule: reading the public file in small
 // pieces, refusing damaged files, the next change, and the texts for the
-// screen and Telegram.
+// screen and Telegram, also the one before an outage.
 #include "outage_mirror.hpp"
 #include <algorithm>
 #include <cassert>
@@ -219,6 +219,35 @@ void telegram() {
             d.slots[i] = i % 2 ? Slot::possible_off : Slot::scheduled_on;
     assert(plan_text(plan, at(9, 0), out).empty());
 }
+
+void before_outage() {
+    OutagePlan plan{};
+    NoticeText out{};
+    const auto notice = [&](std::int64_t now) { return outage_notice(plan, now, out); };
+    assert(!notice(at(11, 0)).id);  // no schedule
+    assert(read(file(today), plan));  // off 00:00-01:30 and 11:30-13:00
+    assert(!notice(at(11, 0) - 1).id && !notice(at(11, 30)).id && !notice(at(12, 0)).id);
+    const auto first = notice(at(11, 0));
+    assert(first.id == at(11, 30) && first.text ==
+           "За графіком світло вимкнуть о 11:30 і ввімкнуть о 13:00\nЦе прогноз, час може змінитися");
+    assert(notice(at(11, 30) - 1).id == first.id);
+    // Around midnight, first without and then with a schedule for tomorrow.
+    const auto late = day(midnight, "1.1", {{24, "no"}});
+    const auto next = day(midnight + day_s, "1.1", {{1, "no"}, {5, "no"}, {9, "maybe"}});
+    assert(read(file(late), plan));
+    assert(notice(at(22, 45)).text ==
+           "За графіком світло вимкнуть о 23:00\nЦе прогноз, час може змінитися");
+    assert(read(file(late + "," + next), plan));
+    plan.emergency = true;
+    assert(notice(at(22, 45)).text == "За графіком світло вимкнуть о 23:00 і ввімкнуть о 01:00\n"
+                                      "Зараз екстрені відключення, графік може не діяти");
+    assert(!notice(at(23, 45)).id && notice(at(27, 45)).id == at(28, 0));
+    assert(!notice(at(31, 45)).id);  // only possible
+    // An outage that begins at midnight is announced the evening before.
+    assert(read(file(day(midnight, "1.1", {}) + "," + next), plan));
+    assert(notice(at(23, 30)).id == at(24, 0));
+    assert(notice(at(23, 30)).text.find("о 00:00 і ввімкнуть о 01:00") != std::string_view::npos);
+}
 }  // namespace
 
 int main() {
@@ -228,5 +257,6 @@ int main() {
     allowed();
     screen();
     telegram();
-    std::puts("Outage schedule: PASS (file in pieces, bad files, next change, texts)");
+    before_outage();
+    std::puts("Outage schedule: PASS (file in pieces, bad files, next change, texts, warning)");
 }
