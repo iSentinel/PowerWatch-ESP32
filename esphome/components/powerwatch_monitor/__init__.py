@@ -28,6 +28,7 @@ CONF_CHAT_ID = "chat_id"
 CONF_DEVICE_ID = "device_id"
 CONF_DIRECT_MAINS_VERIFIED = "direct_mains_verified"
 CONF_ON_HEALTHY = "on_healthy"
+CONF_OUTAGE_GROUP = "outage_group"
 CONF_POWER_STATE = "power_state"
 CONF_REFERENCE_INDEPENDENT = "reference_independent"
 CONF_REFERENCE_IP = "reference_ip"
@@ -43,6 +44,7 @@ VOLTAGES = ("voltage_l1", "voltage_l2", "voltage_l3")
 MAX_TELEGRAM_ID = (1 << 52) - 1
 MAX_ADMINS = 4
 TOKEN_FORMAT = re.compile(r"[1-9][0-9]{0,15}:[A-Za-z0-9_-]+")
+GROUP_FORMAT = re.compile(r"[1-9][0-9]?\.[0-9]")
 SHARED_CODE = Path(__file__).parents[2] / "idf" / "powerwatch_shared"
 
 monitor_ns = cg.esphome_ns.namespace("powerwatch_monitor")
@@ -60,6 +62,14 @@ def bot_token(value: str) -> str:
 def chat_id(value: int) -> int:
     """Check a channel or group ID. Telegram makes these negative."""
     return cv.int_range(min=-MAX_TELEGRAM_ID, max=-1)(value)
+
+
+def outage_group(value: str) -> str:
+    """Check the number of an outage group. Empty text means no schedule."""
+    value = cv.string_strict(value)
+    if value and not GROUP_FORMAT.fullmatch(value):
+        raise cv.Invalid('Expected a group such as "1.1", or "" for none')
+    return value
 
 
 def different_devices(config: ConfigType) -> ConfigType:
@@ -138,6 +148,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Required(CONF_REFERENCE_IP): cv.ipv4address,
             **INSTALLATION_SCHEMA,
             **LIMITS_SCHEMA,
+            cv.Optional(CONF_OUTAGE_GROUP, default=""): outage_group,
             cv.Optional(CONF_TELEGRAM): TELEGRAM_SCHEMA,
             cv.Optional(CONF_POWER_STATE): text_sensor.text_sensor_schema(),
             cv.Optional(CONF_ON_HEALTHY): automation.validate_automation({}),
@@ -200,6 +211,7 @@ async def to_code(config: ConfigType) -> None:
             config[CONF_VOLTAGE_LOW], config[CONF_VOLTAGE_HIGH]
         )
     )
+    cg.add(var.set_outage_group(config[CONF_OUTAGE_GROUP]))
 
     if telegram := config.get(CONF_TELEGRAM):
         cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))

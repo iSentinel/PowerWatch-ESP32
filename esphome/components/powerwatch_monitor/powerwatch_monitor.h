@@ -12,6 +12,7 @@
 #include "hybrid_monitor.hpp"
 #include "monitor_model.hpp"
 #include "monitor_since.hpp"
+#include "outage_plan.hpp"
 #include "shelly_transport.hpp"
 #include "supervisor_policy.hpp"
 #include "telegram_settings.hpp"
@@ -33,6 +34,7 @@ class PowerWatchMonitor : public PollingComponent {
     this->config_.limits.low = low;
     this->config_.limits.high = high;
   }
+  void set_outage_group(const char *group) { this->outage_group_ = group; }
   void set_telegram(const char *token, int64_t chat);
   void add_telegram_admin(int64_t user);
   void set_voltage_sensor(size_t phase, sensor::Sensor *sensor) { this->voltages_[phase] = sensor; }
@@ -46,10 +48,13 @@ class PowerWatchMonitor : public PollingComponent {
 
   // What the screen shows right now.
   const powerwatch::MonitorModel &model() const { return this->model_; }
+  const char *schedule_line() const { return this->schedule_line_.data(); }
 
  protected:
   void start_monitor_();
   void start_telegram_();
+  void start_schedule_();
+  void refresh_schedule_();
   void refresh_model_(const powerwatch::BoundMeasurement &measurement);
   void publish_(const powerwatch::BoundMeasurement &measurement);
   void supervise_(const powerwatch::BoundMeasurement &measurement);
@@ -58,12 +63,14 @@ class PowerWatchMonitor : public PollingComponent {
   powerwatch::ShellyAuth auth_{};
   powerwatch::TelegramSettings telegram_{};
   powerwatch::MonitorModel model_{};
+  powerwatch::schedule::PlanLine schedule_line_{};
   powerwatch::StatusSince since_;
   powerwatch::SupervisorPolicy supervisor_;
   std::array<sensor::Sensor *, 3> voltages_{};
   text_sensor::TextSensor *power_state_{nullptr};
   LazyCallbackManager<void()> on_healthy_;
   uint64_t published_ms_{0};  // time of the last published reading, 0 = none
+  const char *outage_group_{""};
   bool monitor_started_{false};
   bool telegram_started_{false};
   bool shelly_seen_{false};

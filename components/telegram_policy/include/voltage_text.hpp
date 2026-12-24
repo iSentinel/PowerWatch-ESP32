@@ -18,7 +18,7 @@ inline const char* voltage_note(float volts, const VoltageLimits& limits = {}) {
 
 struct VoltageProjection {
     MessageContext context{};
-    std::array<char,160> text{};
+    std::array<char,672> text{};  // state, voltages and the outage schedule
     std::size_t size=0;
     std::string_view view() const { return {text.data(),size}; }
 };

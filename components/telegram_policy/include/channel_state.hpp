@@ -111,11 +111,13 @@ inline bool append_phases(VoltageProjection& out, const Observation& o,
 // Message text and delivery context for the channel. Present and partial
 // need a fresh reading for the voltages; without one there is no text and
 // nothing is sent until the reading comes back. The limits decide which
-// voltages are marked as low or high.
+// voltages are marked as low or high. The note, for example the outage
+// schedule, is added at the end; it is left out when there is no room.
 inline VoltageProjection channel_projection(const ChannelStatus& status,
                                             const MeasurementSnapshot& fresh,
                                             std::uint64_t now, bool admitted,
-                                            const VoltageLimits& limits = {}) {
+                                            const VoltageLimits& limits = {},
+                                            std::string_view note = {}) {
     VoltageProjection out{};
     if (!admitted || status.state == MainsState::unknown || !status.sequence) return out;
     out.context.admitted = true;
@@ -136,6 +138,9 @@ inline VoltageProjection channel_projection(const ChannelStatus& status,
              detail::append_phases(out, fresh.observation, limits);
     }
     if (!ok) return {};
+    if (!note.empty() && note.size() + 1 < detail::room(out))
+        detail::wrote(out, std::snprintf(detail::tail(out), detail::room(out), "\n%.*s",
+                                         static_cast<int>(note.size()), note.data()));
     return out;
 }
 }  // namespace powerwatch

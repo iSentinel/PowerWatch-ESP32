@@ -89,15 +89,19 @@ static void draw_phase(display::Display &it, const MonitorModel &model, int phas
             display::TextAlign::CENTER_RIGHT, "%.*s В", digits, volts);
 }
 
-void draw_screen(display::Display &it, const MonitorModel &model, font::Font *small_font, font::Font *large_font) {
+void draw_screen(display::Display &it, const MonitorModel &model, const char *schedule, font::Font *small_font,
+                 font::Font *large_font) {
   const int line = small_font->get_height();
-  const int phases_top = 2 * MARGIN + large_font->get_height() + line;
+  const int since_top = MARGIN + large_font->get_height() + MARGIN / 2;
+  const int schedule_height = schedule[0] == '\0' ? 0 : line;
+  const int phases_top = since_top + line + schedule_height + MARGIN / 2;
   const int footer_top = it.get_height() - MARGIN - line;
   const int row = (footer_top - phases_top) / 3;
 
   it.print(MARGIN, MARGIN, large_font, status_color(model.status), status_text(model.status));
   if (has_start_time(model))
-    it.printf(MARGIN, phases_top - line - MARGIN / 2, small_font, GREY, "з %s", model.since.data());
+    it.printf(MARGIN, since_top, small_font, GREY, "з %s", model.since.data());
+  it.print(MARGIN, since_top + line, small_font, WHITE, schedule);
   for (int phase = 0; phase < 3; phase++)
     draw_phase(it, model, phase, phases_top + phase * row, row - MARGIN, small_font, large_font);
 

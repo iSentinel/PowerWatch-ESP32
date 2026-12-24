@@ -24,6 +24,7 @@ std::uint64_t boot=0;
 // the bot starts again after a lock.
 ChannelTracker tracker;
 TelegramQualifiedGate qualified=nullptr;
+TelegramNote channel_note=nullptr;
 
 constexpr char tag[]="pw_telegram";
 
@@ -87,7 +88,8 @@ VoltageProjection channel_now() {
     const auto& status=tracker.update(measured_state(health),
         health==ShellyHealth::suspected_outage,now,unix_now);
     return channel_projection(status,fresh_measurement(bound.snapshot,now,network),
-                              now,live(nullptr),hybrid.limits);
+                              now,live(nullptr),hybrid.limits,
+                              channel_note?channel_note():std::string_view{});
 }
 
 struct Driver {
@@ -147,7 +149,7 @@ void run(void*) {
 }
 
 esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id,
-                                bool opt_in,TelegramQualifiedGate gate) {
+                                bool opt_in,TelegramQualifiedGate gate,TelegramNote note) {
     if (!opt_in || cancel.load()) return ESP_ERR_INVALID_STATE;
     if (!config.enabled || !private_target(config.meter) || !boot_id || !gate)
         return ESP_ERR_INVALID_ARG;
@@ -155,10 +157,10 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
     if (!reserved.compare_exchange_strong(expected,true)) return ESP_ERR_INVALID_STATE;
     hybrid=config;
     hybrid.power_check_uuid={};  // not needed here; may point to freed memory
-    meter=config.meter; boot=boot_id; qualified=gate;
+    meter=config.meter; boot=boot_id; qualified=gate; channel_note=note;
     progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
-    if (xTaskCreate(run,"pw_telegram",12288,nullptr,3,nullptr)!=pdPASS) {
+    if (xTaskCreate(run,"pw_telegram",14336,nullptr,3,nullptr)!=pdPASS) {
         phase.store(TelegramPhase::locked);
         return ESP_ERR_NO_MEM;
     }

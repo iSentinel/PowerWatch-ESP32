@@ -67,6 +67,7 @@ after the change.
   (green: working, amber: waiting, red: stopped). «Нема світла?» means that
   Shelly is silent while the reference device answers.
   An amber voltage is too low or too high, see "Voltage limits".
+  The white line is the next planned change, see "Outage schedule".
 - **BOOT button:** turns the screen light on and off.
 - **Web page:** `http://powerwatch-geek.local`, user `admin`.
 - **Telegram:** the same messages and commands as in
@@ -90,6 +91,36 @@ and install again:
 
 The limits only mark the voltage. They do not change when the board reports
 a power cut.
+
+### Outage schedule
+
+Works for Kyiv. Find the group of your address on the
+[DTEK page](https://www.dtek-kem.com.ua/ua/shutdowns), write it in
+`secrets.yaml` in quotes and install again:
+
+```yaml
+outage_group: "1.1"
+```
+
+If your `secrets.yaml` is older than this setting, add the line yourself.
+Write `""` if you do not need the schedule.
+
+| Screen | Meaning |
+|---|---|
+| `Вимк. з 11:30` | the next planned outage begins at 11:30 |
+| `Увімк. з 21:00` | the planned outage ends at 21:00 |
+| `Вимк.? з 20:00` | an outage is possible from 20:00 |
+| `Екстрені вимк.` | emergency outages, the schedule may not apply |
+| no line | no change is planned, or there is no schedule for today |
+
+The Telegram message lists the hours for today and, when it is published,
+for tomorrow. During emergency outages it says so and still shows the hours.
+
+The schedule is a forecast. The board reports a power cut only from its own
+measurements. The board asks every 10 minutes for a
+[public copy of the DTEK schedule](https://github.com/Baskerville42/outage-data-ua),
+which volunteers keep and which can be late. If the download fails, the
+last schedule stays until its day is over.
 
 ## Updates and recovery
 
@@ -134,8 +165,8 @@ Not here:
 - a crash dump in flash: only the restart reason is shown;
 - the color test page and the microSD check.
 
-Not connected in either firmware yet: Healthchecks, outage schedules
-(YASNO), PNG charts and history.
+Not connected in either firmware yet: Healthchecks, PNG charts and history.
+The native firmware does not show the outage schedule.
 
 Switching between the two firmwares needs USB, because they divide the flash
 memory differently. Settings and the last Telegram message are not carried

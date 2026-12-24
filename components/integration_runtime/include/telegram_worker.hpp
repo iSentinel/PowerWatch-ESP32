@@ -2,16 +2,21 @@
 #include "telegram_lifecycle.hpp"
 #include "hybrid_monitor.hpp"
 #include "esp_err.h"
+#include <string_view>
 
 namespace powerwatch {
 // Must be a boot-lifetime, thread-safe, nonblocking function. Its result
 // attests local runtime, independent time trust and transport qualification.
 // No callback or credentials are stored in NVS here.
 using TelegramQualifiedGate=bool (*)();
+// Text added at the end of the channel message, or an empty text. Called by
+// the Telegram task before every step, so it must not block.
+using TelegramNote=std::string_view (*)();
 // Caller must exclude maintenance/other delivery and transport owners.
 // config: the running local monitor (meter, reference, wiring flags).
 esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot,
-                                bool opt_in,TelegramQualifiedGate gate);
+                                bool opt_in,TelegramQualifiedGate gate,
+                                TelegramNote note=nullptr);
 void request_telegram_stop();
 TelegramPhase telegram_worker_phase();
 // One loop pass takes well under a minute (each request has a 10 s

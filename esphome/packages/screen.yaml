@@ -22,7 +22,8 @@ display:
     id: screen
     update_interval: 1s
     lambda: |-
-      powerwatch_monitor::draw_screen(it, id(monitor).model(), id(font_small), id(font_large));
+      powerwatch_monitor::draw_screen(it, id(monitor).model(), id(monitor).schedule_line(), id(font_small),
+                                      id(font_large));
 
 output:
   - platform: ledc

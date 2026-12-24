@@ -89,5 +89,28 @@ class VoltageLimitsTest(unittest.TestCase):
                 read_settings(LIMITS, **wrong)
 
 
+class OutageGroupTest(unittest.TestCase):
+    """The group is written as on the operator's page, or left empty."""
+
+    def test_no_group_by_default(self) -> None:
+        """Without the setting there is no schedule."""
+        self.assertEqual(read_settings(("outage_group",)), [""])
+
+    def test_groups(self) -> None:
+        """A group number and an empty text are accepted."""
+        for group in ("1.1", "60.1", ""):
+            with self.subTest(group):
+                self.assertEqual(
+                    read_settings(("outage_group",), outage_group=group),
+                    [group],
+                )
+
+    def test_wrong_groups_are_rejected(self) -> None:
+        """Anything else stops the build, also a number without quotes."""
+        for group in ("GPV1.1", "1", "0.1", "1.1 ", 1.1):
+            with self.subTest(group), self.assertRaises(cv.Invalid):
+                read_settings(("outage_group",), outage_group=group)
+
+
 if __name__ == "__main__":
     unittest.main()

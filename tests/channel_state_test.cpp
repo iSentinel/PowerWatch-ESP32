@@ -63,6 +63,13 @@ void texts() {
     };
     assert(marked(200).find("(") == std::string::npos);
     assert(marked(230).find("L1: 230.0 В (висока)") != std::string::npos);
+    // A note goes to the end of every message. One that does not fit is left out.
+    const auto noted = [](const ChannelStatus& s, const MeasurementSnapshot& m, const std::string& note) {
+        return std::string(channel_projection(s, m, 1, true, {}, note).view());
+    };
+    assert(noted(on, reading(M::present), "Графік") == text(on, reading(M::present)) + "\nГрафік");
+    assert(noted({M::absent, M::present, 2, noon, 0}, {}, "Графік") == "Світла немає з 14:00\nГрафік");
+    assert(noted(on, reading(M::present), std::string(600, 'x')) == text(on, reading(M::present)));
     on.outage_seconds = 59;
     assert(text(on, reading(M::present)).find("Не було") == std::string::npos);
     ChannelStatus off{M::absent, M::present, 2, noon, 0};
