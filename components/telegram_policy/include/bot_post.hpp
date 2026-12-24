@@ -31,7 +31,7 @@ struct BotUpload {
 BotPostResult bot_post(const BotRequest& request,std::string_view token,
                        char* body,std::size_t capacity,bool network,bool time,
                        const std::atomic_bool& cancel);
-// The same for a photo, with more time for the larger body.
+// The same for a photo or a file, with more time for the larger body.
 BotPostResult bot_upload(const BotUpload& upload,std::string_view token,
                          char* body,std::size_t capacity,bool network,bool time,
                          const std::atomic_bool& cancel);

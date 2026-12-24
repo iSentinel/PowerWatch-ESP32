@@ -109,6 +109,9 @@ std::string_view outages_now() {
 // Answer to /chart.
 const graphics::VoltageReport* chart_now() { return voltage_day.chart(unix_time()); }
 
+// Answer to /export.
+VoltageCsv table_now() { return voltage_table(voltage_day,unix_time()); }
+
 // Text about today, for /today and the evening message.
 std::string_view today_now() {
     static VoltageReportText text;
@@ -221,7 +224,7 @@ struct Driver {
             post_evening_report(runtime);
             post_outage_notice(runtime);
             runtime.poll_commands(projection,live,nullptr,cancel,admins,
-                                  {report_now,chart_now});
+                                  {report_now,chart_now,table_now});
         }
         if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
         return result;

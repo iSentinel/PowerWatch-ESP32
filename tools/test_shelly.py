@@ -99,6 +99,7 @@ CJSON_TESTS = (
             "bot_commands_test",
             includes=(
                 CJSON,
+                "pw_common",
                 "power_core",
                 "network_policy",
                 "shelly_rpc",
@@ -147,6 +148,8 @@ CJSON_TESTS = (
                 "components/telegram_policy/bot_post.cpp",
                 "components/telegram_policy/delivery_nvs.cpp",
                 "components/telegram_policy/telegram_profile.cpp",
+                "components/telegram_policy/voltage_csv.cpp",
+                "components/telegram_policy/voltage_day.cpp",
             ),
             timeout=10,
         ),

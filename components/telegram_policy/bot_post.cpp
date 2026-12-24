@@ -18,7 +18,7 @@ bool request_valid(const BotRequest& r) {
            std::memchr(r.json.data(),0,r.size)==nullptr;
 }
 bool upload_valid(const BotUpload& u) {
-    return u.method=="sendPhoto" && u.content_type && u.size && u.size<=bot_upload_limit && u.write;
+    return (u.method=="sendPhoto"||u.method=="sendDocument") && u.content_type && u.size && u.size<=bot_upload_limit && u.write;
 }
 bool write_json(const void* source,BotSink sink,void* context) {
     const auto& r=*static_cast<const BotRequest*>(source);

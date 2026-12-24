@@ -464,7 +464,7 @@ read and skipped without an answer.
 
 | Command | Answer |
 |---------|--------|
-| `/start`, `/help` | list of commands |
+| `/start`, `/help` | list of commands, and buttons for them under the input field |
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
 | `/today` | voltage and time without power since midnight |
 | `/week` | voltage and time without power in 7 days, and the range of every day |
@@ -472,6 +472,7 @@ read and skipped without an answer.
 | `/schedule` | planned outages of today and tomorrow |
 | `/device` | state of the board: running time, last start, Wi-Fi, free memory |
 | `/chart` | picture with the voltage of the last 24 hours |
+| `/export` | the same points as a table, file `voltage.csv` |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
 | `/resend КОД` | answer after an unclear new message: send it again |
 
@@ -534,3 +535,7 @@ An empty place means no readings, for example a power cut. The scale is
 The points are kept in memory only: after a restart the chart begins again.
 The picture is about 180 KB and is drawn while it is sent. The channel message
 waits for that time, up to 40 seconds.
+
+`/export` sends the same points as `voltage.csv`: the start of every point in
+UTC seconds and in Kyiv time, and the voltage of three phases. An empty cell
+means no readings.

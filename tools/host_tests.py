@@ -381,7 +381,11 @@ HOST_CHECKS = (
     CppTest(
         "voltage_day_test",
         includes=(
+            "tests/mock_sdk",
+            "pw_common",
             "power_core",
+            "network_policy",
+            "shelly_rpc",
             "energy_schedule",
             "report_graphics",
             "telegram_policy",
@@ -391,6 +395,7 @@ HOST_CHECKS = (
             "components/report_graphics/indexed_png.cpp",
             "components/report_graphics/report_font.cpp",
             "components/report_graphics/voltage_report.cpp",
+            "components/telegram_policy/voltage_csv.cpp",
             "components/telegram_policy/voltage_day.cpp",
         ),
     ),
