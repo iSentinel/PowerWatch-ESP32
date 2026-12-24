@@ -47,6 +47,9 @@ BoardSettings in_use{};  // settings.now() after the last change
 std::atomic<std::uint32_t> shared_limits{0};
 
 constexpr char tag[]="pw_telegram";
+// Bytes. Up to 9 KB are used by our own code at the start, and the rest is
+// for the secure connection. /device shows how much was never used.
+constexpr std::uint32_t stack_size=20480;
 
 // Bind the stored delivery record to this boot before any delivery.
 // A new device gets a fresh record; an existing one is moved to the new
@@ -336,7 +339,7 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
     firmware_settings={config.limits,times};
     progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
-    if (xTaskCreate(run,"pw_telegram",16384,nullptr,3,nullptr)!=pdPASS) {
+    if (xTaskCreate(run,"pw_telegram",stack_size,nullptr,3,nullptr)!=pdPASS) {
         phase.store(TelegramPhase::locked);
         return ESP_ERR_NO_MEM;
     }

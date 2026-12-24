@@ -472,7 +472,7 @@ read and skipped without an answer.
 | `/events` | the last 10 times when the voltage was outside the limits |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
 | `/schedule` | planned outages of today and tomorrow |
-| `/device` | state of the board: running time, last start, Wi-Fi, free memory |
+| `/device` | state of the board: running time, last start, Wi-Fi, free memory inside the chip |
 | `/chart` | picture with the voltage of the last 24 hours |
 | `/export` | the same points as a table, file `voltage.csv` |
 | `/settings` | settings that can be changed here, and how to change them |
