@@ -101,9 +101,9 @@ bool refuse(void*, const std::uint8_t*, std::size_t) { return false; }
 void table() {
     VoltageDay day;
     BotUpload upload;
-    assert(!make_csv_upload({5, {day.chart(noon), VoltageDay::first_point(noon)}}, upload));
+    assert(!make_csv_upload({5, voltage_table(day, noon)}, upload));
     day.add(reading(220, 401, 9.9f), noon);
-    const CsvMessage message{5, {day.chart(noon), VoltageDay::first_point(noon)}};
+    const CsvMessage message{5, voltage_table(day, noon)};
     assert(make_csv_upload(message, upload) && upload.method == "sendDocument");
     std::string body;
     assert(upload.write(upload.source, collect, &body) && body.size() == upload.size);
@@ -117,6 +117,23 @@ void table() {
     assert(!upload.write(upload.source, refuse, nullptr));
     assert(!make_csv_upload({-5, message.csv}, upload) && !upload.write);  // not for a channel
 }
+
+// The reading of 12:00 keeps its time in the last second of its point and in
+// the first second of the next one.
+void table_at_boundary() {
+    VoltageDay day;
+    day.add(reading(220), noon);
+    const std::int64_t next = noon + point_s;
+    for (const auto now : {noon, next - 1, next, next + 1}) {
+        const CsvMessage message{5, voltage_table(day, now)};
+        BotUpload upload;
+        std::string body;
+        assert(make_csv_upload(message, upload) && upload.write(upload.source, collect, &body));
+        assert(body.find("\r\n1798106400,2026-12-24 12:00,220.0,230.0,230.0\r\n") != body.npos);
+        const bool new_point = body.find("\r\n1798107120,2026-12-24 12:12,,,\r\n") != body.npos;
+        assert(new_point == (now >= next));
+    }
+}
 }  // namespace
 
 int main() {
@@ -126,5 +143,6 @@ int main() {
     chart_settings();
     drawing();
     table();
+    table_at_boundary();
     std::puts("Voltage chart of a day: PASS (averages, gaps, old points, clock, scale, table)");
 }

@@ -110,7 +110,7 @@ std::string_view outages_now() {
 const graphics::VoltageReport* chart_now() { return voltage_day.chart(unix_time()); }
 
 // Answer to /export.
-VoltageCsv table_now() { return {chart_now(),VoltageDay::first_point(unix_time())}; }
+VoltageCsv table_now() { return voltage_table(voltage_day,unix_time()); }
 
 // Text about today, for /today and the evening message.
 std::string_view today_now() {

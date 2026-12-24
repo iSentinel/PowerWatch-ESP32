@@ -62,6 +62,10 @@ bool count_bytes(void* total, const std::uint8_t*, std::size_t size) {
 }
 }  // namespace
 
+VoltageCsv voltage_table(VoltageDay& day, std::int64_t now) {
+    return {day.chart(now), VoltageDay::first_point(now)};
+}
+
 bool make_csv_upload(const CsvMessage& message, BotUpload& out) {
     out = {};
     const auto* report = message.csv.report;
