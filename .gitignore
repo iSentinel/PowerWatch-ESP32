@@ -1,4 +1,5 @@
 build/
+.esphome/
 sdkconfig
 sdkconfig.old
 managed_components/
@@ -6,6 +7,7 @@ dependencies.lock
 __pycache__/
 .env
 secrets.*
+!esphome/secrets.example.yaml
 *.pem
 *.key
 

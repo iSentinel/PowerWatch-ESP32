@@ -1,0 +1,21 @@
+# Waveshare ESP32-S3-GEEK: screen 135x240, 2 MB PSRAM.
+substitutions:
+  name: powerwatch-geek
+  friendly_name: PowerWatch GEEK
+  lcd_clk_pin: GPIO12
+  lcd_mosi_pin: GPIO11
+  lcd_backlight_pin: GPIO7
+  font_small_size: "16"
+  font_large_size: "20"
+
+packages:
+  core: !include packages/core.yaml
+  screen: !include packages/screen.yaml
+
+psram:
+  mode: quad
+  speed: 40MHz
+
+display:
+  - id: !extend screen
+    model: WAVESHARE-ESP32-S3-GEEK

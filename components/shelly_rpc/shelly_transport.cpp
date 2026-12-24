@@ -1,6 +1,11 @@
 #include "shelly_transport.hpp"
 #include "shelly_digest.hpp"
+#if __has_include("mbedtls/sha256.h")
 #include "mbedtls/sha256.h"
+#else
+// ESP-IDF 6 (used by the ESPHome build) hides the old call; PSA replaces it.
+#include "psa/crypto.h"
+#endif
 #include "esp_random.h"
 #include <cstring>
 #include <strings.h>
@@ -43,8 +48,14 @@ esp_err_t capture(esp_http_client_event_t* event) {
 
 bool sha256(std::string_view text, DigestHex& out) {
     unsigned char bytes[32]{};
-    const auto rc = mbedtls_sha256(reinterpret_cast<const unsigned char*>(text.data()),
-                                  text.size(), bytes, 0);
+    const auto* input = reinterpret_cast<const unsigned char*>(text.data());
+#if __has_include("mbedtls/sha256.h")
+    const auto rc = mbedtls_sha256(input, text.size(), bytes, 0);
+#else
+    std::size_t length = 0;
+    const auto rc = psa_hash_compute(PSA_ALG_SHA_256, input, text.size(),
+                                     bytes, sizeof(bytes), &length);
+#endif
     if (rc == 0)
         for (unsigned i=0; i<32; ++i)
             std::snprintf(out.data()+i*2, 3, "%02x", bytes[i]);

@@ -1,0 +1,108 @@
+# PowerWatch on ESPHome
+
+Firmware for the same boards, built with [ESPHome](https://esphome.io)
+instead of our own ESP-IDF project. It reads a Shelly Pro 3EM, shows the
+voltages on the screen and posts power changes to a Telegram channel.
+
+**Status:** both firmwares build and the shared code passes its tests. The
+firmware has not run on a real board yet. The native firmware in `main/`
+stays in the repository and is not changed by this build.
+
+| Board | File |
+|---|---|
+| Waveshare ESP32-S3-GEEK, 135x240 | `powerwatch-geek.yaml` |
+| Waveshare ESP32-S3-LCD-1.47 (no touch), 172x320 | `powerwatch-lcd147.yaml` |
+
+## What you need
+
+- The board, the Wi-Fi router and the reference device on backup power.
+- A Shelly Pro 3EM fed from the watched mains, with a password set.
+- A Telegram bot that may post to your channel.
+- A computer with Python 3.12 or newer, 3 GB of free disk space and a USB
+  cable.
+
+## Install
+
+Run everything in this folder:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp secrets.example.yaml secrets.yaml    # then put your values there
+.venv/bin/esphome run powerwatch-geek.yaml
+```
+
+On Windows use `.venv\Scripts\pip` and `.venv\Scripts\esphome`. For the
+other board use its file name. The first build downloads the compiler and
+takes several minutes.
+
+Before the first flash save the old contents of the board, see
+[hardware acceptance](../docs/hardware-acceptance.md). The first
+installation needs USB; later `esphome run` offers to update over Wi-Fi.
+
+`secrets.yaml` and the built firmware contain your passwords. Do not send
+them to anyone. To change a password, edit the file and install again.
+
+## What you see
+
+- **Screen:** power state, when it began, three voltages, Wi-Fi and `TG`
+  (green: working, amber: waiting, red: stopped). «Нема світла?» means that
+  Shelly is silent while the reference device answers.
+- **BOOT button:** turns the screen light on and off.
+- **Web page:** `http://powerwatch-geek.local`, user `admin`.
+- **Telegram:** the same messages and commands as in
+  [the Telegram description](../docs/telegram-policy.md).
+- **Log:** `esphome logs powerwatch-geek.yaml`.
+- **Home Assistant:** finds the board by itself; it is not required.
+
+Without the home Wi-Fi the board opens its own network with a settings page.
+
+## Updates and recovery
+
+New firmware is kept only after 10 minutes of work with at least one good
+Shelly reading. If the board restarts before that, the previous version
+comes back. After 10 unfinished starts in a row ESPHome opens a safe mode
+in which only Wi-Fi and updates work.
+
+### New ESPHome versions
+
+`requirements.txt` holds the exact version. Dependabot checks for a new one
+every working day and opens a pull request, and GitHub builds both boards
+with it. If the build passes, read the "breaking changes" of that version
+in the [ESPHome changelog](https://esphome.io/changelog/), merge, then run
+`git pull`, the `pip install` command above and `esphome run`.
+
+A passed build does not prove that the board works, so nothing is merged or
+installed without you.
+
+## How it is made
+
+| Part | Where it comes from |
+|---|---|
+| Wi-Fi, updates, web page, clock, screen driver, log | ESPHome |
+| Shelly password check, outage rules, ping check, Telegram | `../components`, shared with the native firmware |
+| Connection between the two, screen layout | `components/powerwatch_monitor` |
+| Replacements for native Wi-Fi, clock and settings code | `idf/powerwatch_shared` |
+
+ESPHome can send web requests, but it has no Digest login, which Shelly
+needs, and no protection against duplicate Telegram messages. That is why
+this code is shared and not replaced.
+
+## Differences from the native firmware
+
+New here: updates over Wi-Fi, a web page, Home Assistant, the own network
+for recovery and the LCD-1.47 board.
+
+Not here:
+
+- passwords in a separate settings image: here they are part of the
+  firmware, so changing one needs a new installation;
+- a crash dump in flash: only the restart reason is shown;
+- the color test page and the microSD check.
+
+Not connected in either firmware yet: Healthchecks, outage schedules
+(YASNO), PNG charts and history.
+
+Switching between the two firmwares needs USB, because they divide the flash
+memory differently. Settings and the last Telegram message are not carried
+over.

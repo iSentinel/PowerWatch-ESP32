@@ -107,7 +107,24 @@ HOST_CHECKS = (
             "network_policy",
             "telegram_policy",
         ),
-        sources=("components/telegram_policy/telegram_profile.cpp",),
+        sources=(
+            "components/telegram_policy/telegram_profile.cpp",
+            "components/telegram_policy/telegram_profile_nvs.cpp",
+        ),
+    ),
+    CppTest(
+        "telegram_settings_test",
+        includes=(
+            "pw_common",
+            "power_core",
+            "network_policy",
+            "telegram_policy",
+            "esphome/idf/powerwatch_shared/include",
+        ),
+        sources=(
+            "components/telegram_policy/telegram_profile.cpp",
+            "esphome/idf/powerwatch_shared/telegram_settings.cpp",
+        ),
     ),
     PythonCheck("tests/telegram_provision_test.py"),
     CppTest(

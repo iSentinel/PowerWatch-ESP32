@@ -1,0 +1,37 @@
+name: ESPHome CI
+# Builds the ESPHome firmware for both boards. Dependabot opens a pull request
+# for every new ESPHome version, and this build shows whether it still works.
+on:
+  push:
+    paths: &paths
+      - .github/workflows/esphome.yml
+      - components/**
+      - esphome/**
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [geek, lcd147]
+    defaults:
+      run:
+        working-directory: esphome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/esphome
+          key: esphome-${{ hashFiles('esphome/requirements.txt') }}
+      - run: pip install --quiet -r requirements.txt
+      # Example values only: this firmware is a build check, not for flashing.
+      - run: cp secrets.example.yaml secrets.yaml
+      - run: esphome compile powerwatch-${{ matrix.board }}.yaml

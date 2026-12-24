@@ -1,0 +1,63 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+
+#include "esphome/components/sensor/sensor.h"
+#include "esphome/components/text_sensor/text_sensor.h"
+#include "esphome/core/component.h"
+#include "esphome/core/helpers.h"
+
+// Shared modules of the native firmware (esphome/idf/powerwatch_shared).
+#include "hybrid_monitor.hpp"
+#include "monitor_model.hpp"
+#include "monitor_since.hpp"
+#include "shelly_transport.hpp"
+#include "supervisor_policy.hpp"
+#include "telegram_settings.hpp"
+
+namespace esphome::powerwatch_monitor {
+
+// Connects the shared modules to ESPHome. Shelly, ping and Telegram each run
+// in their own task, so a silent Shelly never blocks the screen or updates.
+class PowerWatchMonitor : public PollingComponent {
+ public:
+  void set_shelly(const powerwatch::IPv4 &ip, const char *device_id, const char *password);
+  void set_reference(const powerwatch::IPv4 &ip) { this->config_.reference = ip; }
+  void set_telegram(const char *token, int64_t chat);
+  void add_telegram_admin(int64_t user);
+  void set_voltage_sensor(size_t phase, sensor::Sensor *sensor) { this->voltages_[phase] = sensor; }
+  void set_power_state_sensor(text_sensor::TextSensor *sensor) { this->power_state_ = sensor; }
+  template<typename F> void add_on_healthy_callback(F &&callback) { this->on_healthy_.add(std::forward<F>(callback)); }
+
+  void setup() override;
+  void update() override;
+  void dump_config() override;
+  float get_setup_priority() const override { return setup_priority::AFTER_WIFI; }
+
+  // What the screen shows right now.
+  const powerwatch::MonitorModel &model() const { return this->model_; }
+
+ protected:
+  void start_monitor_();
+  void start_telegram_();
+  void refresh_model_(const powerwatch::BoundMeasurement &measurement);
+  void publish_(const powerwatch::BoundMeasurement &measurement);
+  void supervise_(const powerwatch::BoundMeasurement &measurement);
+
+  powerwatch::HybridConfig config_{};
+  powerwatch::ShellyAuth auth_{};
+  powerwatch::TelegramSettings telegram_{};
+  powerwatch::MonitorModel model_{};
+  powerwatch::StatusSince since_;
+  powerwatch::SupervisorPolicy supervisor_;
+  std::array<sensor::Sensor *, 3> voltages_{};
+  text_sensor::TextSensor *power_state_{nullptr};
+  LazyCallbackManager<void()> on_healthy_;
+  uint64_t published_ms_{0};  // time of the last published reading, 0 = none
+  bool monitor_started_{false};
+  bool telegram_started_{false};
+  bool shelly_seen_{false};
+};
+
+}  // namespace esphome::powerwatch_monitor

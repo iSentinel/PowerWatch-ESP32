@@ -28,10 +28,10 @@ def parse_args() -> argparse.Namespace:
 
 
 def python_files(root: Path) -> list[Path]:
-    """Return the project's Python files from tools/ and tests/."""
+    """Return the project's Python files."""
     files: list[Path] = []
-    for folder in (root / "tools", root / "tests"):
-        files.extend(sorted(folder.glob("*.py")))
+    for folder in ("tools", "tests", "esphome/components"):
+        files.extend(sorted((root / folder).rglob("*.py")))
     return [path for path in files if path.is_file()]
 
 
