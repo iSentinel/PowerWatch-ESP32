@@ -1,4 +1,5 @@
 """Qualify synthetic host mTLS evidence in memory, without opening sockets."""
+
 import hashlib
 import pathlib
 import ssl
@@ -6,24 +7,37 @@ import subprocess
 import tempfile
 import unittest
 
+# OpenSSL options for a new unencrypted P-256 key.
+NEW_EC_KEY = (
+    "-newkey",
+    "ec",
+    "-pkeyopt",
+    "ec_paramgen_curve:prime256v1",
+    "-nodes",
+)
+
 
 def openssl(*args):
     """Run OpenSSL without emitting certificate or key material."""
-    subprocess.run(["openssl", *map(str, args)], check=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                   timeout=15)
+    subprocess.run(
+        ["openssl", *map(str, args)],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        timeout=15,
+    )
 
 
 def ca(folder, name):
     """Generate a disposable CA for the isolated fixture."""
     key = folder / (name + ".key")
     cert = folder / (name + ".pem")
-    openssl("req", "-x509", "-newkey", "ec", "-pkeyopt",
-            "ec_paramgen_curve:prime256v1", "-nodes", "-days", "1",
-            "-subj", "/CN=" + name, "-addext",
-            "basicConstraints=critical,CA:TRUE", "-addext",
-            "keyUsage=critical,keyCertSign,cRLSign",
-            "-keyout", key, "-out", cert)
+    openssl(
+        *("req", "-x509", *NEW_EC_KEY, "-days", "1", "-subj", "/CN=" + name),
+        *("-addext", "basicConstraints=critical,CA:TRUE"),
+        *("-addext", "keyUsage=critical,keyCertSign,cRLSign"),
+        *("-keyout", key, "-out", cert),
+    )
     return cert, key
 
 
@@ -33,17 +47,22 @@ def leaf(folder, name, issuer, usage, common_name):
     cert = folder / (name + ".pem")
     csr = folder / (name + ".csr")
     ext = folder / (name + ".ext")
-    ext.write_text("basicConstraints=critical,CA:FALSE\n"
-                   "keyUsage=critical,digitalSignature\n"
-                   f"extendedKeyUsage={usage}\n"
-                   "subjectAltName=DNS:powerwatch.invalid\n",
-                   encoding="ascii")
-    openssl("req", "-new", "-newkey", "ec", "-pkeyopt",
-            "ec_paramgen_curve:prime256v1", "-nodes",
-            "-subj", "/CN=" + common_name, "-keyout", key, "-out", csr)
-    openssl("x509", "-req", "-in", csr, "-CA", issuer[0],
-            "-CAkey", issuer[1], "-CAcreateserial", "-days", "1",
-            "-extfile", ext, "-out", cert)
+    ext.write_text(
+        "basicConstraints=critical,CA:FALSE\n"
+        "keyUsage=critical,digitalSignature\n"
+        f"extendedKeyUsage={usage}\n"
+        "subjectAltName=DNS:powerwatch.invalid\n",
+        encoding="ascii",
+    )
+    openssl(
+        *("req", "-new", *NEW_EC_KEY, "-subj", "/CN=" + common_name),
+        *("-keyout", key, "-out", csr),
+    )
+    openssl(
+        *("x509", "-req", "-in", csr),
+        *("-CA", issuer[0], "-CAkey", issuer[1], "-CAcreateserial"),
+        *("-days", "1", "-extfile", ext, "-out", cert),
+    )
     return cert, key
 
 
@@ -58,8 +77,9 @@ def handshake(server_context, client_context, hostname):
     server_in, server_out = ssl.MemoryBIO(), ssl.MemoryBIO()
     client_in, client_out = ssl.MemoryBIO(), ssl.MemoryBIO()
     server = server_context.wrap_bio(server_in, server_out, server_side=True)
-    client = client_context.wrap_bio(client_in, client_out,
-                                     server_hostname=hostname)
+    client = client_context.wrap_bio(
+        client_in, client_out, server_hostname=hostname
+    )
     completed = [False, False]
     for _ in range(64):
         for index, peer in enumerate((client, server)):
@@ -81,6 +101,7 @@ class MutualTlsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        """Create the disposable CA and certificates once for all tests."""
         cls.temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.temp.cleanup)
         folder = pathlib.Path(cls.temp.name)
@@ -88,11 +109,19 @@ class MutualTlsTests(unittest.TestCase):
         other = ca(folder, "other-ca")
         cls.trust = trusted[0]
         cls.other_trust = other[0]
-        cls.server_cert = leaf(folder, "server", trusted, "serverAuth", "server")
+        cls.server_cert = leaf(
+            folder, "server", trusted, "serverAuth", "server"
+        )
         cls.reader = leaf(folder, "reader", trusted, "clientAuth", "reader")
-        cls.same_name = leaf(folder, "unlisted", trusted, "clientAuth", "reader")
-        cls.untrusted = leaf(folder, "untrusted", other, "clientAuth", "reader")
-        cls.wrong_usage = leaf(folder, "wrong", trusted, "serverAuth", "reader")
+        cls.same_name = leaf(
+            folder, "unlisted", trusted, "clientAuth", "reader"
+        )
+        cls.untrusted = leaf(
+            folder, "untrusted", other, "clientAuth", "reader"
+        )
+        cls.wrong_usage = leaf(
+            folder, "wrong", trusted, "serverAuth", "reader"
+        )
         cls.allowed = fingerprint(cls.reader[0])
 
     def connect(self, credential, hostname="powerwatch.invalid", trust=None):
@@ -121,8 +150,10 @@ class MutualTlsTests(unittest.TestCase):
 
     def test_trusted_but_unlisted(self):
         server, _, _, _ = self.connect(self.same_name)
-        self.assertNotEqual(hashlib.sha256(
-            server.getpeercert(binary_form=True)).digest(), self.allowed)
+        self.assertNotEqual(
+            hashlib.sha256(server.getpeercert(binary_form=True)).digest(),
+            self.allowed,
+        )
 
     def test_missing_certificate(self):
         with self.assertRaises(ssl.SSLError):

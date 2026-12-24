@@ -1,12 +1,25 @@
-"""Check the GEEK board header, SDK defaults and partition capacity together."""
+"""Check the GEEK board header, SDK defaults and partition capacity
+together.
+"""
+
 import argparse
 import csv
 import pathlib
 import subprocess
+import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from host_build import CppTest, build_program  # noqa: E402
+
 MIB = 1024 * 1024
+
+
+FIXTURE = CppTest(
+    "board_profile_fixture",
+    includes=("boards/waveshare_s3_geek",),
+)
 
 
 def memory_pin_compatible(pins, octal):
@@ -29,7 +42,7 @@ def octal_candidate_fixture():
         assert not memory_pin_compatible((invalid,), octal=True)
     for i, _ in enumerate(pins):
         for reserved in range(33, 38):
-            altered = pins[:i] + (reserved,) + pins[i + 1:]
+            altered = pins[:i] + (reserved,) + pins[i + 1 :]
             assert not memory_pin_compatible(altered, octal=True)
     assert not memory_pin_compatible(pins + (pins[0],), octal=True)
     print("Octal PSRAM candidate pin conflict fixtures: PASS")
@@ -39,20 +52,20 @@ def board(cxx):
     """Compile the actual board constants, rather than parse C++ source."""
     with tempfile.TemporaryDirectory() as directory:
         exe = pathlib.Path(directory) / "fixture"
-        subprocess.run([
-            cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
-            "-Iboards/waveshare_s3_geek", "tests/board_profile_fixture.cpp",
-            "-o", str(exe),
-        ], cwd=ROOT, check=True)
+        build_program(cxx, FIXTURE, exe)
         identity, pins = subprocess.check_output(
-            [str(exe)], text=True).splitlines()
+            [str(exe)], text=True
+        ).splitlines()
     name, flash, psram, width, height = identity.split()
     assert name == "waveshare_s3_geek"
     assert (int(flash), int(psram), int(width), int(height)) == (
-        16 * MIB, 2 * MIB, 135, 240)
+        16 * MIB,
+        2 * MIB,
+        135,
+        240,
+    )
     actual_pins = tuple(map(int, pins.split()))
-    assert actual_pins == (
-        12, 11, 10, 8, 9, 7, 0, 36, 35, 37, 33, 38, 34)
+    assert actual_pins == (12, 11, 10, 8, 9, 7, 0, 36, 35, 37, 33, 38, 34)
     assert memory_pin_compatible(actual_pins, octal=False)
     assert not memory_pin_compatible(actual_pins, octal=True)
     return int(flash)
@@ -60,22 +73,36 @@ def board(cxx):
 
 def sdk_defaults():
     """Validate the current single-board compile-time memory selection."""
-    values = dict(line.split("=", 1) for line in
-                  (ROOT / "sdkconfig.defaults").read_text().splitlines()
-                  if line.startswith("CONFIG_") and "=" in line)
-    for key in ("ESPTOOLPY_FLASHSIZE_16MB", "PARTITION_TABLE_CUSTOM",
-                "SPIRAM", "SPIRAM_MODE_QUAD", "SPIRAM_SPEED_40M",
-                "SPIRAM_USE_MALLOC"):
+    values = dict(
+        line.split("=", 1)
+        for line in (ROOT / "sdkconfig.defaults").read_text().splitlines()
+        if line.startswith("CONFIG_") and "=" in line
+    )
+    for key in (
+        "ESPTOOLPY_FLASHSIZE_16MB",
+        "PARTITION_TABLE_CUSTOM",
+        "SPIRAM",
+        "SPIRAM_MODE_QUAD",
+        "SPIRAM_SPEED_40M",
+        "SPIRAM_USE_MALLOC",
+    ):
         assert values["CONFIG_" + key] == "y"
-    assert values["CONFIG_PARTITION_TABLE_CUSTOM_FILENAME"] == '"partitions.csv"'
+    assert (
+        values["CONFIG_PARTITION_TABLE_CUSTOM_FILENAME"] == '"partitions.csv"'
+    )
     assert values.get("CONFIG_SPIRAM_MODE_OCT") != "y"
 
 
 def partition_capacity(flash):
     """Check exact OTA symmetry and all declared regions against flash."""
     with (ROOT / "partitions.csv").open(newline="") as stream:
-        rows = list(csv.reader(line for line in stream
-                               if line.strip() and not line.lstrip().startswith("#")))
+        rows = list(
+            csv.reader(
+                line
+                for line in stream
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+        )
     regions = {}
     for name, kind, subtype, offset, size, flags in rows:
         assert name not in regions
@@ -98,7 +125,10 @@ def main():
     sdk_defaults()
     partition_capacity(flash)
     octal_candidate_fixture()
-    print("GEEK board profile: PASS (pins, 16 MiB flash, 2 MiB PSRAM, LCD, symmetric OTA)")
+    print(
+        "GEEK board profile: PASS (pins, 16 MiB flash, 2 MiB PSRAM, LCD, "
+        "symmetric OTA)"
+    )
 
 
 if __name__ == "__main__":

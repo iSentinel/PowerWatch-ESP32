@@ -1,13 +1,27 @@
 """Independent decode and semantic checks for the provisional V5 report."""
+
 import argparse
 import hashlib
 import pathlib
 import struct
 import subprocess
+import sys
 import tempfile
 import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from host_build import CppTest, build_program  # noqa: E402
+
+FIXTURE = CppTest(
+    "voltage_report_fixture",
+    includes=("report_graphics",),
+    sources=(
+        "components/report_graphics/indexed_png.cpp",
+        "components/report_graphics/report_font.cpp",
+        "components/report_graphics/voltage_report.cpp",
+    ),
+)
 
 
 def decode(data):
@@ -16,19 +30,22 @@ def decode(data):
     cursor, compressed = 8, bytearray()
     while cursor < len(data):
         n, kind = struct.unpack_from(">I4s", data, cursor)
-        body = data[cursor + 8:cursor + 8 + n]
-        assert zlib.crc32(kind + body) == struct.unpack_from(">I", data, cursor+8+n)[0]
+        body = data[cursor + 8 : cursor + 8 + n]
+        assert (
+            zlib.crc32(kind + body)
+            == struct.unpack_from(">I", data, cursor + 8 + n)[0]
+        )
         if kind == b"IHDR":
             assert struct.unpack(">IIBBBBB", body) == (720, 480, 4, 3, 0, 0, 0)
         if kind == b"IDAT":
             compressed.extend(body)
-        cursor += 12+n
+        cursor += 12 + n
     assert cursor == len(data)
     raw = zlib.decompress(compressed)
-    assert len(raw) == 361*480
+    assert len(raw) == 361 * 480
     rows = []
     for y in range(480):
-        row = raw[y*361:(y+1)*361]
+        row = raw[y * 361 : (y + 1) * 361]
         assert row[0] == 0
         rows.append(bytes(v for b in row[1:] for v in (b >> 4, b & 15)))
     return rows
@@ -42,11 +59,16 @@ def verify(rows):
     assert all(rows[y][259] != 6 for y in range(240, 305))
     assert rows[430][116] == 7  # real zero
     assert rows[366][402] == 7  # real 400 V
-    assert all(rows[y][x] != 6 for y in range(114, 179) for x in range(116,689))
+    assert all(
+        rows[y][x] != 6 for y in range(114, 179) for x in range(116, 689)
+    )
     assert any(3 in row[20:220] for row in rows[13:41])
     assert any(4 in row[558:630] for row in rows[210:224])  # missing latest L2
     digest = hashlib.sha256(b"".join(rows)).hexdigest()
-    assert digest == "a0e483502f093d1ceee5d2f2ace0eaaa5e04851d99cb3aeee6812c541155300c"
+    assert (
+        digest
+        == "a0e483502f093d1ceee5d2f2ace0eaaa5e04851d99cb3aeee6812c541155300c"
+    )
     print("Golden pixel SHA256:", digest)
 
 
@@ -56,13 +78,16 @@ def verify_timed(rows):
     assert rows[138][127] == 5
     assert rows[136][630] == 5
     assert rows[135][688] == 5
-    assert all(rows[y][400] < 5 for y in range(114,179))
+    assert all(rows[y][400] < 5 for y in range(114, 179))
     assert rows[430][116] == 7 and rows[366][116] == 7
-    assert all(rows[y][400] < 5 for y in range(366,431))
+    assert all(rows[y][400] < 5 for y in range(366, 431))
     assert any(4 in row[116:212] for row in rows[457:471])
     assert any(4 in row[592:688] for row in rows[457:471])
     digest = hashlib.sha256(b"".join(rows)).hexdigest()
-    assert digest == "3cad066935702bbcc3382fc26c24381fba6a6f7a2b4b88ae0cf0332992ae17f8"
+    assert (
+        digest
+        == "3cad066935702bbcc3382fc26c24381fba6a6f7a2b4b88ae0cf0332992ae17f8"
+    )
     print("Timed golden pixel SHA256:", digest)
 
 
@@ -74,14 +99,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         exe = pathlib.Path(tmp) / "report"
         png = pathlib.Path(tmp) / "report.png"
-        subprocess.run([
-            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
-            "-Icomponents/report_graphics/include",
-            "components/report_graphics/indexed_png.cpp",
-            "components/report_graphics/report_font.cpp",
-            "components/report_graphics/voltage_report.cpp",
-            "tests/voltage_report_fixture.cpp", "-o", str(exe),
-        ], cwd=ROOT, check=True)
+        build_program(args.cxx, FIXTURE, exe)
         timed = pathlib.Path(tmp) / "timed.png"
         subprocess.run([str(exe), str(png), str(timed)], check=True)
         data = png.read_bytes()

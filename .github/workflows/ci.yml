@@ -10,6 +10,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Python quality gate
+        run: |
+          python3 -m venv /tmp/quality
+          /tmp/quality/bin/pip install --quiet ruff==0.14.2
+          PATH="/tmp/quality/bin:$PATH" tools/quality.sh
       - run: python3 tools/test.py
   firmware:
     runs-on: ubuntu-24.04

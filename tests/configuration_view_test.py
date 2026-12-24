@@ -1,12 +1,41 @@
 """Independent JSON check for a non-secret configuration inventory."""
+
 import argparse
 import json
 import pathlib
 import subprocess
+import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from host_build import CppTest, build_program  # noqa: E402
+
 KEYS = ("wifi", "shelly", "telegram", "healthchecks", "schedule")
+
+
+FIXTURE = CppTest(
+    "configuration_view_fixture",
+    includes=("local_management",),
+    sources=("components/local_management/configuration_view.cpp",),
+)
+UNKNOWN = {"intent": "unknown", "profile": "unknown"}
+# Expected (intent, profile) for each key of the valid snapshot.
+VALID_STATES = (
+    ("enabled", "configured"),
+    ("enabled", "missing"),
+    ("disabled", "invalid"),
+    ("unknown", "disabled"),
+    ("disabled", "configured"),
+)
+
+
+def check_shape(item):
+    """Check the fixed schema of one configuration snapshot."""
+    assert set(item) == {"schema", "configuration"} and item["schema"] == 1
+    assert tuple(item["configuration"]) == KEYS
+    for entry in item["configuration"].values():
+        assert set(entry) == {"intent", "profile"}
 
 
 def main():
@@ -16,28 +45,20 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         exe = pathlib.Path(directory) / "fixture"
-        subprocess.run([
-            args.cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-pedantic",
-            "-Icomponents/local_management/include",
-            "components/local_management/configuration_view.cpp",
-            "tests/configuration_view_fixture.cpp", "-o", str(exe),
-        ], cwd=ROOT, check=True)
+        build_program(args.cxx, FIXTURE, exe)
         lines = subprocess.check_output([str(exe)], text=True).splitlines()
     blank, valid, stale = map(json.loads, lines)
     for item in (blank, valid, stale):
-        assert set(item) == {"schema", "configuration"} and item["schema"] == 1
-        assert tuple(item["configuration"]) == KEYS
-        for entry in item["configuration"].values():
-            assert set(entry) == {"intent", "profile"}
+        check_shape(item)
     assert blank == stale
-    assert all(v == {"intent": "unknown", "profile": "unknown"}
-               for v in blank["configuration"].values())
-    expected = (("enabled", "configured"), ("enabled", "missing"),
-                ("disabled", "invalid"), ("unknown", "disabled"),
-                ("disabled", "configured"))
-    for key, (intent, profile) in zip(KEYS, expected):
-        assert valid["configuration"][key] == {"intent": intent, "profile": profile}
-    print("Configuration inventory: PASS (fixed schema, independent states, freshness, capacity)")
+    assert all(v == UNKNOWN for v in blank["configuration"].values())
+    for key, (intent, profile) in zip(KEYS, VALID_STATES, strict=True):
+        expected = {"intent": intent, "profile": profile}
+        assert valid["configuration"][key] == expected
+    print(
+        "Configuration inventory: PASS (fixed schema, independent states, "
+        "freshness, capacity)"
+    )
 
 
 if __name__ == "__main__":
