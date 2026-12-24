@@ -28,15 +28,15 @@ class ArtifactTests(unittest.TestCase):
         self.partition = self.root / "partition_table/partition-table.bin"
         # Independent literal fixture, not constructed from verifier constants.
         records = (
-            (1, 2, 69632, 24576, b"nvs"),
-            (1, 0, 94208, 8192, b"otadata"),
-            (1, 1, 102400, 4096, b"phy_init"),
-            (0, 16, 131072, 6291456, b"ota_0"),
-            (0, 17, 6422528, 6291456, b"ota_1"),
-            (1, 3, 12713984, 131072, b"coredump"),
+            (1, 2, 69632, 24576, b"nvs", 0),
+            (1, 0, 94208, 8192, b"otadata", 0),
+            (1, 1, 102400, 4096, b"phy_init", 0),
+            (0, 16, 131072, 6291456, b"ota_0", 0),
+            (0, 17, 6422528, 6291456, b"ota_1", 0),
+            (1, 3, 12713984, 131072, b"coredump", 1),  # encrypted
         )
-        self.entries = b"".join(struct.pack("<HBBII16sI", 0x50aa,
-                                            *entry, 0) for entry in records)
+        self.entries = b"".join(struct.pack("<HBBII16sI", 0x50aa, *entry)
+                                for entry in records)
         self.write_partition(self.entries)
         (self.root / "SOURCE_COMMIT").write_text(COMMIT + "\n")
         self.args = {

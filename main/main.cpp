@@ -241,19 +241,23 @@ void start_display() {
 #endif
 }
 
-void configure_hybrid(powerwatch::LocalHybrid& local,
+// Start the local monitor when its profile is stored. True if it runs.
+bool configure_hybrid(powerwatch::LocalHybrid& local,
                       const powerwatch::SettingsProbe& settings, esp_err_t wifi) {
 #if defined(CONFIG_POWERWATCH_LOCAL_HYBRID) && CONFIG_POWERWATCH_LOCAL_HYBRID
     powerwatch::HybridProfile profile{};
     if (settings.state == powerwatch::SettingsState::supported &&
         wifi == ESP_OK && powerwatch::load_hybrid_profile(true, profile) &&
-        local.configure(profile, true))
+        local.configure(profile, true)) {
         start_telegram(local.config());
+        return true;
+    }
 #else
     (void)local;
     (void)settings;
     (void)wifi;
 #endif
+    return false;
 }
 }  // namespace
 
@@ -264,9 +268,9 @@ extern "C" void app_main() {
     start_display();
     const auto wifi = powerwatch::start_station_if_configured(settings.state);
     if (wifi != ESP_OK) ESP_LOGW(tag, "STA configuration rejected: %s", esp_err_to_name(wifi));
-    if (powerwatch::start_supervisor() != ESP_OK)
-        ESP_LOGE(tag, "Supervisor not started: out of memory");
     powerwatch::LocalHybrid local;
-    configure_hybrid(local, settings, wifi);
+    const bool monitor = configure_hybrid(local, settings, wifi);
+    if (powerwatch::start_supervisor(monitor) != ESP_OK)
+        ESP_LOGE(tag, "Supervisor not started: out of memory");
     monitor_loop(local);
 }

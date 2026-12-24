@@ -33,6 +33,30 @@ void healthy_boot_is_reported_once() {
            SupervisorVerdict::wait);
 }
 
+// The boot is confirmed only after the first good Shelly reading.
+void healthy_waits_for_shelly() {
+    SupervisorPolicy policy;
+    ModuleHealth waiting;
+    waiting.shelly_seen = false;
+    assert(step(policy, waiting, healthy, RestartReason::none) ==
+           SupervisorVerdict::wait);
+    assert(step(policy, waiting, 10 * healthy, RestartReason::none) ==
+           SupervisorVerdict::wait);  // never a restart, only no confirmation
+    assert(step(policy, {}, 10 * healthy + 1, RestartReason::none) ==
+           SupervisorVerdict::healthy);
+}
+
+// A frozen Telegram task restarts the board after the grace period.
+void stuck_telegram_restarts() {
+    SupervisorPolicy policy;
+    ModuleHealth stuck;
+    stuck.telegram_stuck = true;
+    const auto r = RestartReason::telegram_stuck;
+    assert(step(policy, stuck, 0, r) == SupervisorVerdict::wait);
+    assert(step(policy, stuck, grace, r) == SupervisorVerdict::restart);
+    assert(std::strcmp(powerwatch::restart_reason_name(r), "telegram_stuck") == 0);
+}
+
 void latched_module_restarts_after_grace() {
     SupervisorPolicy policy;
     ModuleHealth shelly;
@@ -94,11 +118,13 @@ void reason_names_are_stable() {
 
 int main() {
     healthy_boot_is_reported_once();
+    healthy_waits_for_shelly();
+    stuck_telegram_restarts();
     latched_module_restarts_after_grace();
     recovered_module_resets_grace();
     wifi_has_priority_and_no_healthy_while_faulty();
     clock_going_back_never_restarts();
     restart_budget_slows_down();
     reason_names_are_stable();
-    std::puts("Supervisor policy: PASS (7 groups)");
+    std::puts("Supervisor policy: PASS (9 groups)");
 }

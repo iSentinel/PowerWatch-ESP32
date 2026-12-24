@@ -43,6 +43,24 @@ const char* reset_name(esp_reset_reason_t reason) {
     default: return "other";
     }
 }
+// A crash or a watchdog reset is an unplanned restart.
+bool crashed(esp_reset_reason_t reset) {
+    return reset == ESP_RST_PANIC || reset == ESP_RST_INT_WDT ||
+           reset == ESP_RST_TASK_WDT || reset == ESP_RST_WDT;
+}
+
+// Crashes count like planned restarts, so a crash loop also slows down:
+// the first few boots go on at once, later ones wait (see RestartBudget).
+void slow_down_crash_loop() {
+    const auto delay = RestartBudget::delay_ms(record.restarts_in_a_row);
+    if (record.restarts_in_a_row < UINT32_MAX) ++record.restarts_in_a_row;
+    if (delay <= RestartBudget::quick_delay_ms) return;
+    ESP_LOGE(tag, "crash %lu in a row; waiting %lu ms before starting",
+             static_cast<unsigned long>(record.restarts_in_a_row),
+             static_cast<unsigned long>(delay));
+    esp_task_wdt_delete(nullptr);
+    vTaskDelay(pdMS_TO_TICKS(delay));
+}
 }  // namespace
 
 void boot_report() {
@@ -54,6 +72,7 @@ void boot_report() {
              reset_name(reset), restart_reason_name(saved),
              static_cast<unsigned long>(record.restarts_in_a_row));
     record.last_reason = static_cast<std::uint8_t>(RestartReason::none);
+    if (crashed(reset)) slow_down_crash_loop();
 }
 
 void restart_for(RestartReason reason) {

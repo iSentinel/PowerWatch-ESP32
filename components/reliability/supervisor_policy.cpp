@@ -10,6 +10,7 @@ const char* restart_reason_name(RestartReason reason) {
     case RestartReason::wifi_stopped: return "wifi_stopped";
     case RestartReason::shelly_latched: return "shelly_latched";
     case RestartReason::telegram_latched: return "telegram_latched";
+    case RestartReason::telegram_stuck: return "telegram_stuck";
     }
     return "unknown";
 }

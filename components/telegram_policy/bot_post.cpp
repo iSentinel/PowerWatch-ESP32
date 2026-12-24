@@ -126,7 +126,7 @@ BotPostResult bot_post(const BotRequest& request,std::string_view token,
     cfg.crt_bundle_attach=esp_crt_bundle_attach;
     cfg.skip_cert_common_name_check=false;
     cfg.disable_auto_redirect=true; cfg.max_authorization_retries=-1;
-    cfg.timeout_ms=1000; cfg.buffer_size=1024; cfg.buffer_size_tx=1024;
+    cfg.timeout_ms=5000;  // per socket wait; whole request stays within budget_us cfg.buffer_size=1024; cfg.buffer_size_tx=1024;
     cfg.event_handler=capture_header; cfg.user_data=&framing;
     auto client=esp_http_client_init(&cfg);
     if (client) {

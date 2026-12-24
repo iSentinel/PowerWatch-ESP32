@@ -1,9 +1,11 @@
 # Partition table at 0x10000 (CONFIG_PARTITION_TABLE_OFFSET): a release
 # bootloader with Secure Boot and flash encryption is larger than 32 KiB.
+# coredump is "encrypted": with flash encryption on (release builds) a crash
+# dump holds Wi-Fi and bot secrets. Without flash encryption the flag does nothing.
 # Name, Type, SubType, Offset, Size, Flags
 nvs,data,nvs,0x11000,0x6000,
 otadata,data,ota,0x17000,0x2000,
 phy_init,data,phy,0x19000,0x1000,
 ota_0,app,ota_0,0x20000,0x600000,
 ota_1,app,ota_1,0x620000,0x600000,
-coredump,data,coredump,0xc20000,0x20000,
+coredump,data,coredump,0xc20000,0x20000,encrypted

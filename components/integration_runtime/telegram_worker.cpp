@@ -16,6 +16,7 @@ namespace powerwatch {
 namespace {
 std::atomic_bool reserved{false}, cancel{false};
 std::atomic<TelegramPhase> phase{TelegramPhase::disabled};
+std::atomic<std::uint64_t> progress_ms{0};  // last loop pass, for the supervisor
 HybridConfig hybrid{};  // meter, reference and wiring flags
 IPv4 meter{};
 std::uint64_t boot=0;
@@ -119,6 +120,7 @@ TelegramPhase run_once() {
     TelegramLifecycle lifecycle;
     lifecycle.arm(true);
     while (!lifecycle.terminal()) {
+        progress_ms.store(uptime_ms());
         phase.store(lifecycle.step(driver,live(nullptr),cancel.load()));
         if (!lifecycle.terminal()) vTaskDelay(pdMS_TO_TICKS(250));
     }
@@ -133,8 +135,10 @@ constexpr TickType_t cancel_check=pdMS_TO_TICKS(1000);
 void run(void*) {
     while (run_once()==TelegramPhase::locked) {
         ESP_LOGW(tag,"locked; trying again in 30 minutes");
-        for (TickType_t waited=0;waited<relock_pause && !cancel.load();waited+=cancel_check)
+        for (TickType_t waited=0;waited<relock_pause && !cancel.load();waited+=cancel_check) {
+            progress_ms.store(uptime_ms());
             vTaskDelay(cancel_check);
+        }
         if (cancel.load()) { phase.store(TelegramPhase::stopped); break; }
         phase.store(TelegramPhase::waiting);
     }
@@ -152,6 +156,7 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
     hybrid=config;
     hybrid.power_check_uuid={};  // not needed here; may point to freed memory
     meter=config.meter; boot=boot_id; qualified=gate;
+    progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
     if (xTaskCreate(run,"pw_telegram",12288,nullptr,3,nullptr)!=pdPASS) {
         phase.store(TelegramPhase::locked);
@@ -161,4 +166,10 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
 }
 void request_telegram_stop() { cancel.store(true); }
 TelegramPhase telegram_worker_phase() { return phase.load(); }
+bool telegram_worker_stuck(std::uint64_t now) {
+    const auto p=phase.load();
+    if (p==TelegramPhase::disabled || p==TelegramPhase::stopped) return false;
+    const auto last=progress_ms.load();
+    return now>last && now-last>telegram_stuck_ms;
+}
 }

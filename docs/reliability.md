@@ -33,7 +33,15 @@ Watched tasks: the main screen loop, `pw_wifi`, `pw_shelly` and
   by itself after 30 minutes. The screen and Shelly polling keep working.
 - After 10 minutes with every module working, the supervisor marks the
   boot healthy: the restart counter is reset and a new OTA image is
-  confirmed.
+  confirmed. When the local monitor runs, it also waits for the first good
+  Shelly reading (this proves Wi-Fi works too), so a new firmware that
+  cannot reach Shelly is never confirmed and is rolled back.
+- Crashes and watchdog resets count like planned restarts: after 5 in a
+  row the board waits 1 hour before starting again, so a crash loop does
+  not spin.
+- If the Telegram task makes no progress for 5 minutes (frozen inside a
+  network call), the supervisor treats it like a stopped module and
+  restarts the board after the 5-minute grace (`telegram_stuck`).
 - LCD and button faults also restart the device. A wrong board (memory
   size mismatch) or a failed offline check does not: a restart cannot fix
   those, so the boot just stops with an error in the log.

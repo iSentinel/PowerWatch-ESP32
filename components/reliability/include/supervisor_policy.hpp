@@ -12,6 +12,7 @@ enum class RestartReason : std::uint8_t {
     wifi_stopped = 3,
     shelly_latched = 4,
     telegram_latched = 5,  // no longer used; kept so saved numbers keep their meaning
+    telegram_stuck = 6,
 };
 
 const char* restart_reason_name(RestartReason reason);
@@ -35,8 +36,14 @@ struct RestartBudget {
 struct ModuleHealth {
     bool wifi_stopped = false;
     bool shelly_latched = false;
-    // Telegram is not here on purpose: a stuck bot retries by itself and
-    // must not restart the board (screen and Shelly polling still work).
+    // False until the first good Shelly reading, when the local monitor
+    // runs. Until then the boot is not confirmed as healthy, so a new
+    // firmware that cannot reach Wi-Fi or Shelly is rolled back.
+    bool shelly_seen = true;
+    // The Telegram task made no progress for a long time (frozen inside a
+    // network call). Telegram errors are not here on purpose: they only
+    // pause the bot. A frozen task cannot recover without a restart.
+    bool telegram_stuck = false;
 };
 
 enum class SupervisorVerdict { wait, healthy, restart };
@@ -49,7 +56,8 @@ public:
     // log lines can be read on the serial console.
     static constexpr std::uint64_t grace_ms = 5U * 60U * 1000U;
     // After this much uptime with every module working, the boot counts
-    // as healthy (quick restart counter reset, OTA image confirmed).
+    // as healthy (quick restart counter reset, OTA image confirmed),
+    // once the expected Shelly reading has been seen.
     static constexpr std::uint64_t healthy_after_ms = 10U * 60U * 1000U;
 
     SupervisorVerdict step(const ModuleHealth& health, std::uint64_t now,
@@ -57,7 +65,7 @@ public:
         reason = first_fault(health);
         if (reason == RestartReason::none) {
             faulty_ = false;
-            if (healthy_reported_ || now < healthy_after_ms)
+            if (healthy_reported_ || now < healthy_after_ms || !health.shelly_seen)
                 return SupervisorVerdict::wait;
             healthy_reported_ = true;
             return SupervisorVerdict::healthy;
@@ -75,6 +83,7 @@ private:
     static RestartReason first_fault(const ModuleHealth& health) {
         if (health.wifi_stopped) return RestartReason::wifi_stopped;
         if (health.shelly_latched) return RestartReason::shelly_latched;
+        if (health.telegram_stuck) return RestartReason::telegram_stuck;
         return RestartReason::none;
     }
 
