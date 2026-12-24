@@ -6,6 +6,9 @@
 #include "shelly_worker.hpp"
 #include "ping_worker.hpp"
 #include "hybrid_monitor.hpp"
+#include "journal_nvs.hpp"
+#include "outage_report.hpp"
+#include "voltage_day.hpp"
 #include "uptime.hpp"
 #include <ctime>
 #include "freertos/FreeRTOS.h"
@@ -23,7 +26,12 @@ std::uint64_t boot=0;
 // Lives for the whole boot, so the message sequence keeps counting when
 // the bot starts again after a lock.
 ChannelTracker tracker;
+// Used only by the Telegram task.
+StoredJournal journal;
+VoltageDay voltage_day;
 TelegramQualifiedGate qualified=nullptr;
+TelegramNote channel_note=nullptr;
+QuietHours quiet_hours{};
 
 constexpr char tag[]="pw_telegram";
 
@@ -76,6 +84,25 @@ MainsState measured_state(ShellyHealth health) {
     }
 }
 
+std::int64_t unix_time() {
+    return clock_plausible()?static_cast<std::int64_t>(std::time(nullptr)):0;
+}
+
+// Writes a power cut or its end to the journal, and repeats a failed save.
+void note_outage(const ChannelStatus& status) {
+    if (!journal.update(status.state,status.since_unix,unix_time(),uptime_ms()))
+        ESP_LOGW(tag,"outage journal was not saved");
+}
+
+// Answer to /outages.
+std::string_view outages_now() {
+    static OutageReport text;
+    return outage_report(journal.journal(),unix_time(),text);
+}
+
+// Answer to /chart.
+const graphics::VoltageReport* chart_now() { return voltage_day.chart(unix_time()); }
+
 // The channel message right now, from the Shelly reading and the ping
 // check (see ChannelTracker). The wall clock is used for "з 14:05".
 VoltageProjection channel_now() {
@@ -83,11 +110,16 @@ VoltageProjection channel_now() {
     const bool network=station_ready();
     const auto bound=bound_shelly_snapshot();
     const auto health=hybrid_health(hybrid,bound,paired_ping_snapshot(),now,network);
-    const std::int64_t unix_now=clock_plausible()?static_cast<std::int64_t>(std::time(nullptr)):0;
     const auto& status=tracker.update(measured_state(health),
-        health==ShellyHealth::suspected_outage,now,unix_now);
-    return channel_projection(status,fresh_measurement(bound.snapshot,now,network),
-                              now,live(nullptr));
+        health==ShellyHealth::suspected_outage,now,unix_time());
+    note_outage(status);
+    const auto fresh=fresh_measurement(bound.snapshot,now,network);
+    voltage_day.add(fresh.observation,unix_time());
+    auto message=channel_projection(status,fresh,
+                                    now,live(nullptr),hybrid.limits,
+                                    channel_note?channel_note():std::string_view{});
+    message.silent=quiet_hours.contains(unix_time());
+    return message;
 }
 
 struct Driver {
@@ -108,7 +140,7 @@ struct Driver {
         const auto projection=channel_now();
         const auto result=runtime.step(projection,live,nullptr,cancel);
         if (result!=ChainResult::locked)
-            runtime.poll_commands(projection,live,nullptr,cancel,admins);
+            runtime.poll_commands(projection,live,nullptr,cancel,admins,{outages_now,chart_now});
         if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
         return result;
     }
@@ -133,6 +165,7 @@ constexpr TickType_t relock_pause=pdMS_TO_TICKS(30*60*1000);
 constexpr TickType_t cancel_check=pdMS_TO_TICKS(1000);
 
 void run(void*) {
+    if (!journal.load()) ESP_LOGI(tag,"outage journal starts empty");
     while (run_once()==TelegramPhase::locked) {
         ESP_LOGW(tag,"locked; trying again in 30 minutes");
         for (TickType_t waited=0;waited<relock_pause && !cancel.load();waited+=cancel_check) {
@@ -147,7 +180,8 @@ void run(void*) {
 }
 
 esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id,
-                                bool opt_in,TelegramQualifiedGate gate) {
+                                bool opt_in,TelegramQualifiedGate gate,TelegramNote note,
+                                QuietHours quiet) {
     if (!opt_in || cancel.load()) return ESP_ERR_INVALID_STATE;
     if (!config.enabled || !private_target(config.meter) || !boot_id || !gate)
         return ESP_ERR_INVALID_ARG;
@@ -155,10 +189,11 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
     if (!reserved.compare_exchange_strong(expected,true)) return ESP_ERR_INVALID_STATE;
     hybrid=config;
     hybrid.power_check_uuid={};  // not needed here; may point to freed memory
-    meter=config.meter; boot=boot_id; qualified=gate;
+    meter=config.meter; boot=boot_id; qualified=gate; channel_note=note;
+    quiet_hours=quiet;
     progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
-    if (xTaskCreate(run,"pw_telegram",12288,nullptr,3,nullptr)!=pdPASS) {
+    if (xTaskCreate(run,"pw_telegram",16384,nullptr,3,nullptr)!=pdPASS) {
         phase.store(TelegramPhase::locked);
         return ESP_ERR_NO_MEM;
     }

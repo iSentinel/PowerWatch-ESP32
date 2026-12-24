@@ -17,7 +17,8 @@ stays in the repository and is not changed by this build.
 
 - The board, the Wi-Fi router and the reference device on backup power.
 - A Shelly Pro 3EM fed from the watched mains, with a password set.
-- A Telegram bot that may post to your channel.
+- A Telegram bot that may post to your channel. The board needs its own bot:
+  if Shelly Voltage Telegram runs with the same token, commands fail in both.
 - A computer with Python 3.12 or newer, 3 GB of free disk space and a USB
   cable.
 
@@ -66,14 +67,95 @@ after the change.
 - **Screen:** power state, when it began, three voltages, Wi-Fi and `TG`
   (green: working, amber: waiting, red: stopped). «Нема світла?» means that
   Shelly is silent while the reference device answers.
+  An amber voltage is too low or too high, see "Voltage limits".
+  The white line is the next planned change, see "Outage schedule".
 - **BOOT button:** turns the screen light on and off.
 - **Web page:** `http://powerwatch-geek.local`, user `admin`.
 - **Telegram:** the same messages and commands as in
-  [the Telegram description](../docs/telegram-policy.md).
+  [the Telegram description](../docs/telegram-policy.md). The command
+  `/outages` shows how long there was no power today, yesterday and in 7 days,
+  and `/chart` sends a picture with the voltage of the last 24 hours.
 - **Log:** `esphome logs powerwatch-geek.yaml`.
 - **Home Assistant:** finds the board by itself; it is not required.
 
 Without the home Wi-Fi the board opens its own network with a settings page.
+
+### Voltage limits
+
+Voltage below 207 V is marked as low and above 253 V as high: in amber on
+the screen and with a word in Telegram. These are 230 V plus or minus 10 %.
+For other limits add two lines to `substitutions` in the file of your board
+and install again:
+
+```yaml
+  voltage_low: "198"
+  voltage_high: "242"
+```
+
+The limits only mark the voltage. They do not change when the board reports
+a power cut.
+
+### Quiet hours
+
+From 23:00 to 7:00 in Kyiv new channel messages arrive without a sound, also
+the ones about a power cut. For other hours add a line to `substitutions` in
+the file of your board and install again. `""` keeps the sound on all day:
+
+```yaml
+  quiet_hours: "22-8"
+```
+
+### Outage schedule
+
+Works for Kyiv. Find the group of your address on the
+[DTEK page](https://www.dtek-kem.com.ua/ua/shutdowns), write it in
+`secrets.yaml` in quotes and install again:
+
+```yaml
+outage_group: "1.1"
+```
+
+If your `secrets.yaml` is older than this setting, add the line yourself.
+Write `""` if you do not need the schedule.
+
+| Screen | Meaning |
+|---|---|
+| `Вимк. з 11:30` | the next planned outage begins at 11:30 |
+| `Увімк. з 21:00` | the planned outage ends at 21:00 |
+| `Вимк.? з 20:00` | an outage is possible from 20:00 |
+| `Екстрені вимк.` | emergency outages, the schedule may not apply |
+| no line | no change is planned, or there is no schedule for today |
+
+The Telegram message lists the hours for today and, when it is published,
+for tomorrow. During emergency outages it says so and still shows the hours.
+
+The schedule is a forecast. The board reports a power cut only from its own
+measurements. The board asks every 10 minutes for a
+[public copy of the DTEK schedule](https://github.com/uapowerguardkit/outage-data-ua),
+which volunteers keep and which can be late. If the download fails, the
+last schedule stays until its day is over.
+
+### Healthchecks
+
+If the board loses its power or internet, it cannot tell you. The free
+service [Healthchecks.io](https://healthchecks.io) can: the board sends it a
+signal every 5 minutes, and the service warns you when the signal stops.
+
+1. Create a check there with the period 5 minutes and the grace time
+   10 minutes, and choose how it warns you.
+2. Copy the last part of its ping address to `secrets.yaml` and install again:
+
+```yaml
+healthchecks_uuid: "01234567-89ab-cdef-0123-456789abcdef"
+```
+
+If your `secrets.yaml` is older than this setting, add the line yourself.
+Write `""` if you do not need it.
+
+A power cut at home is not a fault, so the signal goes on while the board and
+the Wi-Fi have power. If the Telegram bot is turned on but has stopped, or has
+not started within 10 minutes, the board reports a fault. The service learns only that the board works, not the
+voltage or the power state.
 
 ## Updates and recovery
 
@@ -118,8 +200,8 @@ Not here:
 - a crash dump in flash: only the restart reason is shown;
 - the color test page and the microSD check.
 
-Not connected in either firmware yet: Healthchecks, outage schedules
-(YASNO), PNG charts and history.
+Not connected in either firmware yet: a voltage history longer than a day.
+The native firmware has neither the outage schedule, nor Healthchecks, nor quiet hours.
 
 Switching between the two firmwares needs USB, because they divide the flash
 memory differently. Settings and the last Telegram message are not carried

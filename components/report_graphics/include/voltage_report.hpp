@@ -17,6 +17,12 @@ struct VoltageReport {
     std::size_t count=0;
     const std::uint32_t* elapsed_s=nullptr;
     std::uint32_t max_gap_s=0;
+    // Voltage scale in tenths of a volt. A value outside is drawn at its edge.
+    std::uint16_t low=0,high=4000;
+    // Clock time under the chart, only without elapsed_s: minutes from
+    // midnight to the first sample (-1: no clock) and between two samples.
+    int start_minute=-1;
+    int point_minutes=0;
 };
 bool valid_voltage_report(const VoltageReport& report);
 bool render_voltage_row(void* report,unsigned y,std::uint8_t* pixels,std::size_t width);

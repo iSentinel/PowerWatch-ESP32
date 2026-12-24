@@ -31,6 +31,15 @@ int main() {
     assert(hybrid_display_model(c,m,p,100,true).status==MonitorStatus::pending);
     m.snapshot.state=MainsState::present;
     assert(hybrid_display_model(c,m,p,100,true).status==MonitorStatus::present);
+    // Each phase is marked with the limits from the settings.
+    using L=VoltageLevel;
+    m.snapshot.observation.phases={{{200,true},{230,true},{260,true}}};
+    model=hybrid_display_model(c,m,p,100,true);
+    assert(model.level[0]==L::low && model.level[1]==L::normal && model.level[2]==L::high);
+    c.limits={30,190,220};
+    model=hybrid_display_model(c,m,p,100,true);
+    assert(model.level[0]==L::normal && model.level[1]==L::high);
+    assert(hybrid_display_model(c,m,p,60000,true).level[0]==L::invalid);
     c.enabled=false;
     assert(hybrid_display_model(c,m,p,100,true).status==MonitorStatus::unknown);
     std::puts("Hybrid display: PASS (inferred/confirmed separation, stale, pending, identity)");

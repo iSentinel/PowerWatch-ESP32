@@ -1,3 +1,3 @@
-idf_component_register(SRCS "bot_reply.cpp" "delivery_nvs.cpp" "bot_post.cpp" "telegram_profile.cpp" "telegram_profile_nvs.cpp" INCLUDE_DIRS "include"
-    REQUIRES pw_common energy_schedule shelly_rpc power_core json nvs_flash esp_http_client mbedtls esp_timer)
+idf_component_register(SRCS "bot_reply.cpp" "delivery_nvs.cpp" "bot_post.cpp" "telegram_profile.cpp" "telegram_profile_nvs.cpp" "journal_nvs.cpp" "outage_report.cpp" "voltage_day.cpp" INCLUDE_DIRS "include"
+    REQUIRES pw_common report_graphics energy_schedule shelly_rpc power_core json nvs_flash esp_http_client mbedtls esp_timer)
 target_compile_features(${COMPONENT_LIB} PRIVATE cxx_std_17)

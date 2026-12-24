@@ -7,8 +7,11 @@
 #include "esphome/core/log.h"
 
 #include "clock_service.hpp"
+#include "health_ping.hpp"
+#include "health_worker.hpp"
 #include "hybrid_display.hpp"
 #include "ping_worker.hpp"
+#include "schedule_worker.hpp"
 #include "screen.h"
 #include "shelly_worker.hpp"
 #include "telegram_worker.hpp"
@@ -32,6 +35,17 @@ powerwatch::TelegramBadge telegram_badge() {
     default:
       return powerwatch::TelegramBadge::off;
   }
+}
+
+// Set once before the Healthchecks task starts: the owner wants the bot.
+bool telegram_expected = false;
+
+// Called only by the Healthchecks task.
+powerwatch::HealthSignal board_health() {
+  static powerwatch::TelegramHealth telegram;
+  const auto now = powerwatch::uptime_ms();
+  return telegram.update(telegram_expected, powerwatch::telegram_worker_phase(),
+                         powerwatch::telegram_worker_stuck(now), now);
 }
 
 // A new number for every boot. Telegram delivery uses it to tell boots
@@ -62,6 +76,8 @@ void PowerWatchMonitor::add_telegram_admin(int64_t user) {
 void PowerWatchMonitor::setup() {
   this->config_.enabled = true;
   powerwatch::set_telegram_settings(this->telegram_);
+  this->start_schedule_();
+  this->start_healthchecks_();
 }
 
 void PowerWatchMonitor::dump_config() {
@@ -71,8 +87,13 @@ void PowerWatchMonitor::dump_config() {
                 "PowerWatch monitor:\n"
                 "  Shelly: %u.%u.%u.%u\n"
                 "  Reference device: %u.%u.%u.%u\n"
+                "  Normal voltage: %.0f-%.0f V\n"
+                "  Outage group: %s\n"
+                "  Healthchecks: %s\n"
                 "  Telegram: %s, admins: %u",
                 shelly[0], shelly[1], shelly[2], shelly[3], reference[0], reference[1], reference[2], reference[3],
+                this->config_.limits.low, this->config_.limits.high,
+                this->outage_group_[0] ? this->outage_group_ : "none", this->healthchecks_uuid_[0] ? "on" : "off",
                 this->telegram_.token.empty() ? "off" : "on", static_cast<unsigned>(this->telegram_.admins.count));
   if (!powerwatch::installation_confirmed(this->config_))
     ESP_LOGW(TAG, "Installation is not confirmed: power cut detection and Telegram are off");
@@ -85,6 +106,7 @@ void PowerWatchMonitor::update() {
     this->start_telegram_();
   const auto measurement = powerwatch::bound_shelly_snapshot();
   this->refresh_model_(measurement);
+  this->refresh_schedule_();
   this->publish_(measurement);
   this->supervise_(measurement);
 }
@@ -108,16 +130,44 @@ void PowerWatchMonitor::start_monitor_() {
   }
 }
 
-// Nothing is posted until the owner has confirmed the installation. Telegram
-// also needs the real time: secure connections check certificate dates.
-void PowerWatchMonitor::start_telegram_() {
-  if (!powerwatch::installation_confirmed(this->config_))
+// The schedule is a forecast from the internet. It is only shown, and never
+// changes the power state.
+void PowerWatchMonitor::start_schedule_() {
+  if (this->outage_group_[0] == '\0')
     return;
-  if (this->telegram_.token.empty() || !powerwatch::clock_plausible())
+  const auto result = powerwatch::start_schedule_worker(this->outage_group_);
+  if (result != ESP_OK)
+    ESP_LOGE(TAG, "Schedule start failed: %s", esp_err_to_name(result));
+}
+
+void PowerWatchMonitor::start_healthchecks_() {
+  if (this->healthchecks_uuid_[0] == '\0')
+    return;
+  telegram_expected = this->telegram_wanted_();
+  const auto result = powerwatch::start_health_worker(this->healthchecks_uuid_, board_health);
+  if (result != ESP_OK)
+    ESP_LOGE(TAG, "Healthchecks start failed: %s", esp_err_to_name(result));
+}
+
+void PowerWatchMonitor::refresh_schedule_() {
+  this->schedule_line_.fill('\0');
+  if (powerwatch::clock_plausible())
+    powerwatch::schedule::plan_line(powerwatch::schedule_snapshot(), std::time(nullptr), this->schedule_line_);
+}
+
+// Nothing is posted until the owner has confirmed the installation.
+bool PowerWatchMonitor::telegram_wanted_() const {
+  return powerwatch::installation_confirmed(this->config_) && !this->telegram_.token.empty();
+}
+
+// Telegram needs the real time: secure connections check certificate dates.
+void PowerWatchMonitor::start_telegram_() {
+  if (!this->telegram_wanted_() || !powerwatch::clock_plausible())
     return;
   this->telegram_started_ = true;
   const auto result =
-      powerwatch::start_telegram_worker(this->config_, new_boot_id(), true, powerwatch::clock_plausible);
+      powerwatch::start_telegram_worker(this->config_, new_boot_id(), true, powerwatch::clock_plausible,
+                                        powerwatch::schedule_message, this->quiet_hours_);
   if (result != ESP_OK)
     ESP_LOGE(TAG, "Telegram start failed: %s", esp_err_to_name(result));
 }

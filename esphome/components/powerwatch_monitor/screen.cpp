@@ -7,6 +7,7 @@ namespace esphome::powerwatch_monitor {
 using powerwatch::MonitorModel;
 using powerwatch::MonitorStatus;
 using powerwatch::TelegramBadge;
+using powerwatch::VoltageLevel;
 
 static const Color WHITE(255, 255, 255);
 static const Color GREY(150, 155, 160);
@@ -57,6 +58,21 @@ static Color telegram_color(TelegramBadge badge) {
   }
 }
 
+// Low and high voltage stand out; a missing reading is grey.
+static Color voltage_color(VoltageLevel level) {
+  switch (level) {
+    case VoltageLevel::normal:
+      return WHITE;
+    case VoltageLevel::low:
+    case VoltageLevel::high:
+      return AMBER;
+    case VoltageLevel::absent:
+      return RED;
+    default:
+      return GREY;
+  }
+}
+
 // The start time is shown only for a known power state.
 static bool has_start_time(const MonitorModel &model) {
   return model.since[0] != '\0' && model.status != MonitorStatus::unknown && model.status != MonitorStatus::pending;
@@ -69,19 +85,23 @@ static void draw_phase(display::Display &it, const MonitorModel &model, int phas
   const int digits = static_cast<int>(strcspn(volts, " "));  // without the Latin "V"
   it.filled_rectangle(MARGIN, top, it.get_width() - 2 * MARGIN, height, PANEL);
   it.printf(2 * MARGIN, middle, small_font, GREY, display::TextAlign::CENTER_LEFT, "L%d", phase + 1);
-  it.printf(it.get_width() - 2 * MARGIN, middle, large_font, volts[0] == '-' ? GREY : WHITE,
+  it.printf(it.get_width() - 2 * MARGIN, middle, large_font, voltage_color(model.level[phase]),
             display::TextAlign::CENTER_RIGHT, "%.*s В", digits, volts);
 }
 
-void draw_screen(display::Display &it, const MonitorModel &model, font::Font *small_font, font::Font *large_font) {
+void draw_screen(display::Display &it, const MonitorModel &model, const char *schedule, font::Font *small_font,
+                 font::Font *large_font) {
   const int line = small_font->get_height();
-  const int phases_top = 2 * MARGIN + large_font->get_height() + line;
+  const int since_top = MARGIN + large_font->get_height() + MARGIN / 2;
+  const int schedule_height = schedule[0] == '\0' ? 0 : line;
+  const int phases_top = since_top + line + schedule_height + MARGIN / 2;
   const int footer_top = it.get_height() - MARGIN - line;
   const int row = (footer_top - phases_top) / 3;
 
   it.print(MARGIN, MARGIN, large_font, status_color(model.status), status_text(model.status));
   if (has_start_time(model))
-    it.printf(MARGIN, phases_top - line - MARGIN / 2, small_font, GREY, "з %s", model.since.data());
+    it.printf(MARGIN, since_top, small_font, GREY, "з %s", model.since.data());
+  it.print(MARGIN, since_top + line, small_font, WHITE, schedule);
   for (int phase = 0; phase < 3; phase++)
     draw_phase(it, model, phase, phases_top + phase * row, row - MARGIN, small_font, large_font);
 

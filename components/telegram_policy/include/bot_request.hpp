@@ -42,8 +42,9 @@ inline bool append_bot_text(BotRequest& out,std::string_view text) {
     return true;
 }
 
+// silent: a new message arrives without a sound. Edits never make one.
 inline bool make_bot_request(const DeliveryState& pending,std::string_view text,
-                             BotRequest& out) {
+                             BotRequest& out,bool silent=false) {
     out={};
     constexpr std::int64_t max_id=4503599627370495LL;
     if (!delivery_valid(pending)||pending.kind!=DeliveryKind::text||
@@ -55,8 +56,9 @@ inline bool make_bot_request(const DeliveryState& pending,std::string_view text,
         std::snprintf(out.json.data(),out.json.size(),
             "{\"chat_id\":%lld,\"message_id\":%lld,\"text\":\"",
             static_cast<long long>(pending.chat_id),static_cast<long long>(pending.message_id)):
-        std::snprintf(out.json.data(),out.json.size(),"{\"chat_id\":%lld,\"text\":\"",
-            static_cast<long long>(pending.chat_id));
+        std::snprintf(out.json.data(),out.json.size(),"{\"chat_id\":%lld,%s\"text\":\"",
+            static_cast<long long>(pending.chat_id),
+            silent?"\"disable_notification\":true,":"");
     if (n<0 || static_cast<std::size_t>(n)>=out.json.size()) { out={}; return false; }
     out.size=static_cast<std::size_t>(n);
     if (!append_bot_text(out,text)) { out={}; return false; }

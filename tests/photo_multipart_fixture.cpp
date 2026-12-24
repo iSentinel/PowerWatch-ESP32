@@ -33,7 +33,7 @@ int main(int argc,char** argv) {
     c={0,0};
     assert(!stream_photo_body(chat,report,limited,&c) && !c.total);
     c={0,size};
-    assert(!stream_photo_body(123,report,limited,&c) && !c.total);
+    assert(!stream_photo_body(0,report,limited,&c) && !c.total);
     assert(!stream_photo_body(chat,{},limited,&c) && !c.total);
     assert(!photo_body_size(0) && !photo_body_size(-4503599627370496LL));
     const auto edit_size=photo_body_size(chat,42);

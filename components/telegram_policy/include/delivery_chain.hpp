@@ -82,7 +82,7 @@ private:
     ChainResult transmit(Driver& driver,const DeliveryState& pending,
                          const VoltageProjection& projection) {
         BotRequest request{};
-        if (!make_bot_request(pending,projection.view(),request)) return lock();
+        if (!make_bot_request(pending,projection.view(),request,projection.silent)) return lock();
         const auto response=driver.post(request);
         const auto now=driver.now_ms();
         if (now<last_) return lock();
@@ -103,7 +103,7 @@ private:
     DeliveryOwner<Store> owner_;
     std::uint64_t boot_=0,last_=0,sent_sequence_=0;
     std::int64_t chat_=0;
-    std::array<char,160> sent_{};
+    decltype(VoltageProjection::text) sent_{};
     std::size_t sent_size_=0;
     bool configured_=false,locked_=false;
 };

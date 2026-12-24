@@ -25,14 +25,19 @@ public:
 
     bool cleanup_ok() const { return cleanup_ok_; }
 
-    BotResponseView post(const BotRequest& request) {
+    BotResponseView post(const BotRequest& request) { return exchange(request,bot_post); }
+    BotResponseView post(const BotUpload& upload) { return exchange(upload,bot_upload); }
+
+private:
+    template<class Request,class Send>
+    BotResponseView exchange(const Request& request,Send send) {
         if (used_) { clear(); return {}; }
         used_=true;
         if (!admitted()) return {};
         body_.reset(new (std::nothrow) char[bot_body_limit]{});
         if (!body_ || !admitted()) { clear(); return {}; }
-        const auto result=bot_post(request,token_,body_.get(),bot_body_limit,
-                                   true,true,cancel_);
+        const auto result=send(request,token_,body_.get(),bot_body_limit,
+                               true,true,cancel_);
         cleanup_ok_=result.cleanup_ok;
         if (!result.authenticated_complete || !admitted()) {
             clear();
@@ -41,7 +46,6 @@ public:
         return {{body_.get(),result.size},result.status,true};
     }
 
-private:
     void clear() {
         if (!body_) return;
         auto* bytes=static_cast<volatile char*>(body_.get());

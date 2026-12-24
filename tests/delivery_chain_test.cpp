@@ -31,7 +31,7 @@ struct Driver {
     Store& store;
     unsigned calls=0;
     std::uint64_t now=0;
-    bool complete=true, fail_ack=false;
+    bool complete=true, fail_ack=false, silent=false;
     int status=200;
     std::string_view body=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
     BotResponseView post(const BotRequest& request) {
@@ -40,6 +40,8 @@ struct Driver {
         assert(s.pending!=MessageIntent::none);
         assert(request.method==(s.pending==MessageIntent::create?"sendMessage":"editMessageText"));
         assert(request.size && request.json[request.size]==0);
+        silent=std::string_view(request.json.data(),request.size).find("disable_notification")!=
+               std::string_view::npos;
         if (fail_ack) store.fail=true;
         return {body,status,complete};
     }
@@ -63,7 +65,9 @@ void normal() {
     assert(chain.step(driver,sample(0),0)==ChainResult::delivered);
     assert(driver.calls==1 && store.writes==2 && store.state().message_id==10);
     driver.now=60000;
-    assert(chain.step(driver,sample(60000),60000)==ChainResult::idle);  // same text
+    auto same=sample(60000);
+    same.silent=true;  // quiet hours began: not a reason to send again
+    assert(chain.step(driver,same,60000)==ChainResult::idle && !driver.silent);
     driver.now=60001;
     assert(chain.step(driver,sample(60001,1,MainsState::present,MainsState::unknown,231),
                       60001)==ChainResult::delivered);  // voltage edit
@@ -71,8 +75,9 @@ void normal() {
     // Power went off: a new "no power" message after the 60 s pause.
     driver.now=120001;
     driver.body=R"({"ok":true,"result":{"message_id":11,"chat":{"id":-123}}})";
-    assert(chain.step(driver,sample(120001,2,MainsState::absent,MainsState::present),
-                      120001)==ChainResult::delivered);
+    auto off=sample(120001,2,MainsState::absent,MainsState::present);
+    off.silent=true;
+    assert(chain.step(driver,off,120001)==ChainResult::delivered && driver.silent);
     assert(driver.calls==3 && store.state().message_id==11);
     // Power is back: another new message.
     driver.now=180001;

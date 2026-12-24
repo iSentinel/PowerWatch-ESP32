@@ -1,0 +1,29 @@
+#pragma once
+#include "delivery_recovery.hpp"
+#include "outage_journal.hpp"
+
+namespace powerwatch {
+// The outage journal together with its copy in the settings memory, so it
+// survives a restart. It is saved when the power goes off or comes back. A
+// failed save is repeated after 1, 5 and then every 30 minutes, also when
+// nothing changes: otherwise a restart could bring back an outage that has
+// already ended.
+class StoredJournal {
+public:
+    // False when there is no saved journal yet or it is damaged.
+    bool load();
+
+    // state, since, unix_now: see OutageJournal::update.
+    // now_ms: time since the start of the board, for the pauses.
+    // Returns false when a save has failed just now.
+    bool update(MainsState state, std::int64_t since, std::int64_t unix_now, std::uint64_t now_ms);
+
+    const OutageJournal& journal() const { return journal_; }
+
+private:
+    OutageJournal journal_{};
+    bool unsaved_ = false;
+    std::uint8_t failures_ = 0;  // failed saves in a row, up to 3
+    std::uint64_t retry_ms_ = 0;
+};
+}  // namespace powerwatch

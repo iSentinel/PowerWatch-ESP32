@@ -16,6 +16,8 @@ jobs:
           /tmp/quality/bin/pip install --quiet ruff==0.14.2
           PATH="/tmp/quality/bin:$PATH" tools/quality.sh
       - run: python3 tools/test.py
+      - name: Memory and undefined behaviour checks
+        run: python3 tools/test.py --cxx "$PWD/tools/sanitize_cxx.sh"
   firmware:
     runs-on: ubuntu-24.04
     container: espressif/idf:v5.5.6
@@ -27,6 +29,7 @@ jobs:
           . /opt/esp/idf/export.sh
           python3 tests/sdk_provision_fixture.py
           python3 tools/test_shelly.py --cjson-dir "$IDF_PATH/components/json/cJSON"
+          python3 tools/test_shelly.py --cjson-dir "$IDF_PATH/components/json/cJSON" --cxx "$PWD/tools/sanitize_cxx.sh"
           idf.py set-target esp32s3
           idf.py build
           grep -qx '# CONFIG_POWERWATCH_LOCAL_HYBRID is not set' sdkconfig

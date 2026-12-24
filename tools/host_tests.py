@@ -212,6 +212,18 @@ HOST_CHECKS = (
         includes=("network_policy",),
     ),
     CppTest(
+        "health_ping_test",
+        includes=(
+            "energy_schedule",
+            "integration_policy",
+            "integration_runtime",
+            "network_policy",
+            "power_core",
+            "shelly_rpc",
+            "telegram_policy",
+        ),
+    ),
+    CppTest(
         "https_adapter_test",
         includes=(
             "tests/mock_sdk",
@@ -366,6 +378,58 @@ HOST_CHECKS = (
         ),
     ),
     PythonCheck("tests/kyiv_time_test.py", pass_cxx=True),
+    CppTest(
+        "voltage_day_test",
+        includes=(
+            "power_core",
+            "energy_schedule",
+            "report_graphics",
+            "telegram_policy",
+        ),
+        sources=(
+            "components/energy_schedule/kyiv_time.cpp",
+            "components/report_graphics/indexed_png.cpp",
+            "components/report_graphics/report_font.cpp",
+            "components/report_graphics/voltage_report.cpp",
+            "components/telegram_policy/voltage_day.cpp",
+        ),
+    ),
+    CppTest(
+        "outage_journal_test",
+        includes=(
+            "tests/mock_sdk",
+            "pw_common",
+            "power_core",
+            "energy_schedule",
+            "telegram_policy",
+        ),
+        sources=(
+            "components/energy_schedule/kyiv_time.cpp",
+            "components/power_core/outage_journal.cpp",
+            "components/telegram_policy/journal_nvs.cpp",
+            "components/telegram_policy/outage_report.cpp",
+        ),
+    ),
+    CppTest(
+        "outage_plan_test",
+        includes=("pw_common", "energy_schedule"),
+        sources=(
+            "components/energy_schedule/json_stream.cpp",
+            "components/energy_schedule/kyiv_time.cpp",
+            "components/energy_schedule/outage_mirror.cpp",
+            "components/energy_schedule/outage_plan.cpp",
+        ),
+    ),
+    CppTest(
+        "outage_fetch_test",
+        includes=("tests/mock_sdk", "energy_schedule"),
+        sources=(
+            "components/energy_schedule/json_stream.cpp",
+            "components/energy_schedule/kyiv_time.cpp",
+            "components/energy_schedule/outage_fetch.cpp",
+            "components/energy_schedule/outage_mirror.cpp",
+        ),
+    ),
     CppTest(
         "local_schedule_test",
         includes=("network_policy", "energy_schedule"),

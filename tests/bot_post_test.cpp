@@ -15,9 +15,10 @@ int status=200;
 bool partial=false,chunked=false,complete=true,cleanup=true,late=false;
 std::string_view response=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
 std::size_t offset=0;
+std::string sent_photo;
 bool explicit_chunk=false, both=false, duplicate=false, missing_header=false;
 esp_http_client_config_t config{};
-std::string_view expected_method="sendMessage";
+std::string_view expected_method="sendMessage",expected_type="application/json";
 void reset() {
     opens=writes=cleanups=inits=0; expected_method="sendMessage";
     clock_us=0; length=static_cast<std::int64_t>(response.size());
@@ -36,7 +37,7 @@ esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* cf
     return &client;
 }
 esp_err_t esp_http_client_set_header(esp_http_client_handle_t,const char* key,const char* val) {
-    assert(std::string_view(key)=="Content-Type" && std::string_view(val)=="application/json");
+    assert(std::string_view(key)=="Content-Type" && std::string_view(val)==expected_type);
     return ESP_OK;
 }
 esp_err_t esp_http_client_open(esp_http_client_handle_t,int n) {
@@ -47,6 +48,7 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     if (expected_method=="getMe") assert(std::string_view(data,n)=="{}");
     else if (expected_method=="getChatMember")
         assert(std::string_view(data,n)=="{\"chat_id\":-123,\"user_id\":1}");
+    else if (expected_method=="sendPhoto") sent_photo.append(data,n);
     else assert(std::string_view(data,n).find("chat_id")!=std::string_view::npos);
     return partial?n-1:n;
 }
@@ -76,7 +78,35 @@ bool esp_http_client_is_complete_data_received(esp_http_client_handle_t) { retur
 esp_err_t esp_http_client_cleanup(esp_http_client_handle_t) {
     ++cleanups; return cleanup?ESP_OK:ESP_FAIL;
 }
+// A body in three pieces. "source" is the number of pieces that are given.
+bool write_pieces(const void* source,BotSink sink,void* context) {
+    for (int i=0;i<*static_cast<const int*>(source);++i)
+        if (!sink(context,reinterpret_cast<const std::uint8_t*>("piece"),5)) return false;
+    return true;
+}
+void photo() {
+    char body[512]{};
+    std::atomic_bool cancel{false};
+    int pieces=3;
+    BotUpload upload{"sendPhoto","image/test",15,write_pieces,&pieces};
+    const auto send=[&] {
+        reset(); expected_method="sendPhoto"; expected_type="image/test"; sent_photo.clear();
+        return bot_upload(upload,"1:fixture",body,sizeof(body),true,true,cancel);
+    };
+    assert(send().authenticated_complete && sent_photo=="piecepiecepiece" && writes==3);
+    pieces=2;  // too short: the answer is not even read
+    assert(!send().authenticated_complete && cleanups==1);
+    pieces=4;  // too long: the extra piece is not sent
+    assert(!send().authenticated_complete && writes==3 && cleanups==1);
+    pieces=3;
+    upload.size=bot_upload_limit+1;
+    assert(!send().authenticated_complete && !inits);
+    upload.size=15; upload.method="sendMessage";
+    assert(!send().authenticated_complete && !inits);
+    expected_type="application/json";
+}
 int main() {
+    photo();
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1; s.attempt=1;
     s.pending=MessageIntent::create; s.pending_sequence=1;
@@ -166,5 +196,5 @@ int main() {
     assert(make_get_member(-123,1,member));
     assert(bot_post(member,"1:fixture",body,sizeof(body),true,true,cancel).authenticated_complete);
     assert(writes==1 && cleanups==1);
-    std::puts("Telegram POST adapter mock QA: PASS (TLS config, one write, bounds, uncertainty)");
+    std::puts("Telegram POST adapter mock QA: PASS (TLS config, one write, bounds, uncertainty, photo in pieces)");
 }

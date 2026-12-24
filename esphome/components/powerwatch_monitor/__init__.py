@@ -5,6 +5,7 @@ this repository. This file checks the YAML settings and passes them on.
 """
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import esphome.codegen as cg
@@ -27,20 +28,28 @@ CONF_ADMINS = "admins"
 CONF_CHAT_ID = "chat_id"
 CONF_DEVICE_ID = "device_id"
 CONF_DIRECT_MAINS_VERIFIED = "direct_mains_verified"
+CONF_HEALTHCHECKS_UUID = "healthchecks_uuid"
 CONF_ON_HEALTHY = "on_healthy"
+CONF_OUTAGE_GROUP = "outage_group"
 CONF_POWER_STATE = "power_state"
+CONF_QUIET_HOURS = "quiet_hours"
 CONF_REFERENCE_INDEPENDENT = "reference_independent"
 CONF_REFERENCE_IP = "reference_ip"
 CONF_SHELLY = "shelly"
 CONF_SHELLY_IP = "ip"
 CONF_TELEGRAM = "telegram"
 CONF_TOKEN = "token"
+CONF_VOLTAGE_HIGH = "voltage_high"
+CONF_VOLTAGE_LOW = "voltage_low"
 VOLTAGES = ("voltage_l1", "voltage_l2", "voltage_l3")
 
 # Same limits as in tools/telegram_profile.py.
 MAX_TELEGRAM_ID = (1 << 52) - 1
 MAX_ADMINS = 4
 TOKEN_FORMAT = re.compile(r"[1-9][0-9]{0,15}:[A-Za-z0-9_-]+")
+GROUP_FORMAT = re.compile(r"[1-9][0-9]?\.[0-9]")
+QUIET_FORMAT = re.compile(r"([01]?[0-9]|2[0-3])-([01]?[0-9]|2[0-3])")
+UUID_FORMAT = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 SHARED_CODE = Path(__file__).parents[2] / "idf" / "powerwatch_shared"
 
 monitor_ns = cg.esphome_ns.namespace("powerwatch_monitor")
@@ -60,6 +69,19 @@ def chat_id(value: int) -> int:
     return cv.int_range(min=-MAX_TELEGRAM_ID, max=-1)(value)
 
 
+def empty_or(pattern: re.Pattern, expected: str) -> Callable[[str], str]:
+    """Return a check for a text that may be empty to turn a feature off."""
+
+    def check(value: str) -> str:
+        """Return the text, or stop the build when it looks wrong."""
+        value = cv.string_strict(value)
+        if value and not pattern.fullmatch(value):
+            raise cv.Invalid(f'Expected {expected}, or "" for none')
+        return value
+
+    return check
+
+
 def different_devices(config: ConfigType) -> ConfigType:
     """Reject the Shelly itself as the reference device."""
     if config[CONF_SHELLY][CONF_SHELLY_IP] == config[CONF_REFERENCE_IP]:
@@ -70,12 +92,52 @@ def different_devices(config: ConfigType) -> ConfigType:
     return config
 
 
+def low_below_high(config: ConfigType) -> ConfigType:
+    """Reject limits that leave no normal voltage between them."""
+    if config[CONF_VOLTAGE_LOW] >= config[CONF_VOLTAGE_HIGH]:
+        raise cv.Invalid(
+            "voltage_low must be below voltage_high", [CONF_VOLTAGE_LOW]
+        )
+    return config
+
+
 # Facts about the installation that only the owner can check. The firmware
 # cannot detect them, so both are "false" until the owner says otherwise.
 INSTALLATION_SCHEMA = {
     cv.Optional(CONF_DIRECT_MAINS_VERIFIED, default=False): cv.boolean,
     cv.Optional(CONF_REFERENCE_INDEPENDENT, default=False): cv.boolean,
 }
+
+# Voltage outside these limits is marked as low or high. The defaults are
+# 230 V plus or minus 10 %. Below 30 V a phase counts as having no power,
+# and above 400 V a reading counts as an error.
+LIMITS_SCHEMA = {
+    cv.Optional(CONF_VOLTAGE_LOW, default="207V"): cv.All(
+        cv.voltage, cv.Range(min=30, min_included=False)
+    ),
+    cv.Optional(CONF_VOLTAGE_HIGH, default="253V"): cv.All(
+        cv.voltage, cv.Range(max=400)
+    ),
+}
+
+# Internet services that the board can do without. Empty means off.
+SERVICES_SCHEMA = {
+    cv.Optional(CONF_OUTAGE_GROUP, default=""): empty_or(
+        GROUP_FORMAT, 'a group such as "1.1"'
+    ),
+    cv.Optional(CONF_HEALTHCHECKS_UUID, default=""): cv.sensitive(
+        empty_or(UUID_FORMAT, "the UUID of a check")
+    ),
+}
+
+
+def quiet_hours(value: str) -> str:
+    """Check the hours without sound, for example "23-7"."""
+    value = empty_or(QUIET_FORMAT, 'hours such as "23-7"')(value)
+    if value and len({int(hour) for hour in value.split("-")}) == 1:
+        raise cv.Invalid("The first and the last hour must differ")
+    return value
+
 
 SHELLY_SCHEMA = cv.Schema(
     {
@@ -97,6 +159,7 @@ TELEGRAM_SCHEMA = cv.Schema(
             cv.ensure_list(cv.int_range(min=1, max=MAX_TELEGRAM_ID)),
             cv.Length(max=MAX_ADMINS),
         ),
+        cv.Optional(CONF_QUIET_HOURS, default=""): quiet_hours,
     }
 )
 
@@ -114,6 +177,8 @@ CONFIG_SCHEMA = cv.All(
             cv.Required(CONF_SHELLY): SHELLY_SCHEMA,
             cv.Required(CONF_REFERENCE_IP): cv.ipv4address,
             **INSTALLATION_SCHEMA,
+            **LIMITS_SCHEMA,
+            **SERVICES_SCHEMA,
             cv.Optional(CONF_TELEGRAM): TELEGRAM_SCHEMA,
             cv.Optional(CONF_POWER_STATE): text_sensor.text_sensor_schema(),
             cv.Optional(CONF_ON_HEALTHY): automation.validate_automation({}),
@@ -121,6 +186,7 @@ CONFIG_SCHEMA = cv.All(
         }
     ).extend(cv.polling_component_schema("1s")),
     different_devices,
+    low_below_high,
 )
 
 
@@ -136,6 +202,27 @@ def add_shared_code() -> None:
     esp32.add_idf_component(name="powerwatch_shared", path=str(SHARED_CODE))
     esp32.request_http_client()
     esp32.require_certificate_bundle()
+
+
+def add_telegram(var: cg.MockObj, telegram: ConfigType) -> None:
+    """Pass on the bot, its admins and the hours without sound."""
+    cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))
+    for admin in telegram[CONF_ADMINS]:
+        cg.add(var.add_telegram_admin(admin))
+    if quiet := telegram[CONF_QUIET_HOURS]:
+        start, end = quiet.split("-")
+        cg.add(var.set_quiet_hours(int(start), int(end)))
+
+
+async def add_sensors(var: cg.MockObj, config: ConfigType) -> None:
+    """Create the voltage and power state sensors named in the settings."""
+    for index, key in enumerate(VOLTAGES):
+        if key in config:
+            voltage = await sensor.new_sensor(config[key])
+            cg.add(var.set_voltage_sensor(index, voltage))
+    if CONF_POWER_STATE in config:
+        state = await text_sensor.new_text_sensor(config[CONF_POWER_STATE])
+        cg.add(var.set_power_state_sensor(state))
 
 
 async def to_code(config: ConfigType) -> None:
@@ -159,20 +246,18 @@ async def to_code(config: ConfigType) -> None:
             config[CONF_REFERENCE_INDEPENDENT],
         )
     )
+    cg.add(
+        var.set_voltage_limits(
+            config[CONF_VOLTAGE_LOW], config[CONF_VOLTAGE_HIGH]
+        )
+    )
+    cg.add(var.set_outage_group(config[CONF_OUTAGE_GROUP]))
+    cg.add(var.set_healthchecks(config[CONF_HEALTHCHECKS_UUID]))
 
-    if telegram := config.get(CONF_TELEGRAM):
-        cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))
-        for admin in telegram[CONF_ADMINS]:
-            cg.add(var.add_telegram_admin(admin))
+    if CONF_TELEGRAM in config:
+        add_telegram(var, config[CONF_TELEGRAM])
 
-    for index, key in enumerate(VOLTAGES):
-        if key in config:
-            voltage = await sensor.new_sensor(config[key])
-            cg.add(var.set_voltage_sensor(index, voltage))
-    if CONF_POWER_STATE in config:
-        state = await text_sensor.new_text_sensor(config[CONF_POWER_STATE])
-        cg.add(var.set_power_state_sensor(state))
-
+    await add_sensors(var, config)
     for conf in config.get(CONF_ON_HEALTHY, []):
         await automation.build_callback_automation(
             var, "add_on_healthy_callback", [], conf

@@ -1,6 +1,7 @@
 // Host test for the channel state: which evidence changes it, how long
 // a "probably no power" must last, and the message texts.
 #include "channel_state.hpp"
+#include "quiet_hours.hpp"
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -56,6 +57,20 @@ void texts() {
     on.outage_seconds = 2 * 3600 + 10 * 60;
     assert(text(on, reading(M::present, 200)).rfind("Є світло\nНе було 2 год 10 хв\nНапруга\n"
                                                     "L1: 200.0 В (низька)", 0) == 0);
+    // Own limits: 200 V is normal and 230 V is high.
+    const VoltageLimits own{30, 190, 220};
+    const auto marked = [&](float volts) {
+        return std::string(channel_projection(on, reading(M::present, volts), 1, true, own).view());
+    };
+    assert(marked(200).find("(") == std::string::npos);
+    assert(marked(230).find("L1: 230.0 В (висока)") != std::string::npos);
+    // A note goes to the end of every message. One that does not fit is left out.
+    const auto noted = [](const ChannelStatus& s, const MeasurementSnapshot& m, const std::string& note) {
+        return std::string(channel_projection(s, m, 1, true, {}, note).view());
+    };
+    assert(noted(on, reading(M::present), "Графік") == text(on, reading(M::present)) + "\nГрафік");
+    assert(noted({M::absent, M::present, 2, noon, 0}, {}, "Графік") == "Світла немає з 14:00\nГрафік");
+    assert(noted(on, reading(M::present), std::string(600, 'x')) == text(on, reading(M::present)));
     on.outage_seconds = 59;
     assert(text(on, reading(M::present)).find("Не було") == std::string::npos);
     ChannelStatus off{M::absent, M::present, 2, noon, 0};
@@ -75,11 +90,21 @@ void no_text() {
     const auto p = channel_projection(on, reading(M::present), 7, true);
     assert(p.context.event.change == SupplyChange::baseline && p.context.event_sequence == 1);
 }
+
+void quiet_hours() {
+    const auto at = [](int hour) { return noon + (hour - 14) * 3600; };  // noon UTC is 14:00
+    constexpr QuietHours night{23, 7}, day{9, 17}, off{};
+    assert(night.contains(at(23)) && night.contains(at(0)) && night.contains(at(7) - 1));
+    assert(!night.contains(at(23) - 1) && !night.contains(at(7)) && !night.contains(at(14)));
+    assert(day.contains(at(9)) && !day.contains(at(17)) && !day.contains(at(8)));
+    assert(!off.contains(at(0)) && !night.contains(0));  // turned off, unknown time
+}
 }  // namespace
 
 int main() {
     evidence();
     texts();
     no_text();
-    std::puts("Telegram channel state: PASS (evidence, outage hold, texts, Kyiv time)");
+    quiet_hours();
+    std::puts("Telegram channel state: PASS (evidence, outage hold, texts, Kyiv time, quiet hours)");
 }

@@ -12,6 +12,7 @@ struct HybridConfig {
     bool reference_independent = false;
     IPv4 meter{}, reference{};
     std::string_view power_check_uuid{};
+    VoltageLimits limits{};  // only marks low and high voltage
 };
 
 // True when the owner has confirmed both facts about the installation.

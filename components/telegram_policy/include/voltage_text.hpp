@@ -8,8 +8,8 @@
 
 namespace powerwatch {
 // Short Ukrainian note after a phase value outside the normal band.
-inline const char* voltage_note(float volts) {
-    switch (voltage_level(volts, true)) {
+inline const char* voltage_note(float volts, const VoltageLimits& limits = {}) {
+    switch (voltage_level(volts, true, limits)) {
     case VoltageLevel::low: return " (низька)";
     case VoltageLevel::high: return " (висока)";
     default: return "";
@@ -18,8 +18,9 @@ inline const char* voltage_note(float volts) {
 
 struct VoltageProjection {
     MessageContext context{};
-    std::array<char,160> text{};
+    std::array<char,672> text{};  // state, voltages and the outage schedule
     std::size_t size=0;
+    bool silent=false;  // a new message makes no sound, see QuietHours
     std::string_view view() const { return {text.data(),size}; }
 };
 

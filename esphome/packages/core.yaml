@@ -1,5 +1,13 @@
 # Everything that is the same on both boards: network, updates, web page,
 # Shelly polling and Telegram.
+substitutions:
+  # Voltage outside these limits, in volts, is marked as low or high.
+  # To change them, set the same names in the file of your board.
+  voltage_low: "207"
+  voltage_high: "253"
+  # Kyiv hours when new Telegram messages make no sound, "" for none.
+  quiet_hours: "23-7"
+
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
@@ -80,10 +88,15 @@ powerwatch_monitor:
   # Confirmed by the owner, see "Confirm the installation" in README.md.
   direct_mains_verified: !secret direct_mains_verified
   reference_independent: !secret reference_independent
+  voltage_low: ${voltage_low}V
+  voltage_high: ${voltage_high}V
+  outage_group: !secret outage_group
+  healthchecks_uuid: !secret healthchecks_uuid
   telegram:
     token: !secret telegram_token
     chat_id: !secret telegram_chat_id
     admins: !secret telegram_admins
+    quiet_hours: ${quiet_hours}
   voltage_l1:
     name: Напруга L1
   voltage_l2:
