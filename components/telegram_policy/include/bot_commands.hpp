@@ -26,7 +26,7 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
     return BotCommandKind::ignore;
 }
 
-// The word after the command, for example the code in "/sent 17-a3f9".
+// The word after the command, for example the code in "/sent 17-1a2b3c4d".
 inline std::string_view command_argument(const BotUpdate& update) {
     std::string_view text(update.text.data());
     const auto space = text.find(' ');
