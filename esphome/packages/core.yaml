@@ -77,6 +77,9 @@ powerwatch_monitor:
     password: !secret shelly_password
   # A device that stays on during an outage, usually the router.
   reference_ip: !secret reference_ip
+  # Confirmed by the owner, see "Confirm the installation" in README.md.
+  direct_mains_verified: !secret direct_mains_verified
+  reference_independent: !secret reference_independent
   telegram:
     token: !secret telegram_token
     chat_id: !secret telegram_chat_id

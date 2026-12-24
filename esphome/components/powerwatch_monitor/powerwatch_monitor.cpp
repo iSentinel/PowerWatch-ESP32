@@ -61,10 +61,6 @@ void PowerWatchMonitor::add_telegram_admin(int64_t user) {
 
 void PowerWatchMonitor::setup() {
   this->config_.enabled = true;
-  // The README requires both: Shelly is fed from the watched mains, and the
-  // reference device is on backup power.
-  this->config_.direct_mains_verified = true;
-  this->config_.reference_independent = true;
   powerwatch::set_telegram_settings(this->telegram_);
 }
 
@@ -78,6 +74,8 @@ void PowerWatchMonitor::dump_config() {
                 "  Telegram: %s, admins: %u",
                 shelly[0], shelly[1], shelly[2], shelly[3], reference[0], reference[1], reference[2], reference[3],
                 this->telegram_.token.empty() ? "off" : "on", static_cast<unsigned>(this->telegram_.admins.count));
+  if (!powerwatch::installation_confirmed(this->config_))
+    ESP_LOGW(TAG, "Installation is not confirmed: power cut detection and Telegram are off");
 }
 
 void PowerWatchMonitor::update() {
@@ -110,8 +108,11 @@ void PowerWatchMonitor::start_monitor_() {
   }
 }
 
-// Telegram needs the real time: secure connections check certificate dates.
+// Nothing is posted until the owner has confirmed the installation. Telegram
+// also needs the real time: secure connections check certificate dates.
 void PowerWatchMonitor::start_telegram_() {
+  if (!powerwatch::installation_confirmed(this->config_))
+    return;
   if (this->telegram_.token.empty() || !powerwatch::clock_plausible())
     return;
   this->telegram_started_ = true;

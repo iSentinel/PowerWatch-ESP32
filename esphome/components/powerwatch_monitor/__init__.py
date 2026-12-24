@@ -26,8 +26,10 @@ AUTO_LOAD = ["sensor", "text_sensor"]
 CONF_ADMINS = "admins"
 CONF_CHAT_ID = "chat_id"
 CONF_DEVICE_ID = "device_id"
+CONF_DIRECT_MAINS_VERIFIED = "direct_mains_verified"
 CONF_ON_HEALTHY = "on_healthy"
 CONF_POWER_STATE = "power_state"
+CONF_REFERENCE_INDEPENDENT = "reference_independent"
 CONF_REFERENCE_IP = "reference_ip"
 CONF_SHELLY = "shelly"
 CONF_SHELLY_IP = "ip"
@@ -68,6 +70,13 @@ def different_devices(config: ConfigType) -> ConfigType:
     return config
 
 
+# Facts about the installation that only the owner can check. The firmware
+# cannot detect them, so both are "false" until the owner says otherwise.
+INSTALLATION_SCHEMA = {
+    cv.Optional(CONF_DIRECT_MAINS_VERIFIED, default=False): cv.boolean,
+    cv.Optional(CONF_REFERENCE_INDEPENDENT, default=False): cv.boolean,
+}
+
 SHELLY_SCHEMA = cv.Schema(
     {
         cv.Required(CONF_SHELLY_IP): cv.ipv4address,
@@ -104,6 +113,7 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(): cv.declare_id(PowerWatchMonitor),
             cv.Required(CONF_SHELLY): SHELLY_SCHEMA,
             cv.Required(CONF_REFERENCE_IP): cv.ipv4address,
+            **INSTALLATION_SCHEMA,
             cv.Optional(CONF_TELEGRAM): TELEGRAM_SCHEMA,
             cv.Optional(CONF_POWER_STATE): text_sensor.text_sensor_schema(),
             cv.Optional(CONF_ON_HEALTHY): automation.validate_automation({}),
@@ -143,6 +153,12 @@ async def to_code(config: ConfigType) -> None:
         )
     )
     cg.add(var.set_reference(ip_bytes(config[CONF_REFERENCE_IP])))
+    cg.add(
+        var.set_installation(
+            config[CONF_DIRECT_MAINS_VERIFIED],
+            config[CONF_REFERENCE_INDEPENDENT],
+        )
+    )
 
     if telegram := config.get(CONF_TELEGRAM):
         cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))

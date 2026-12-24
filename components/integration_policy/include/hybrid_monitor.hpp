@@ -14,6 +14,12 @@ struct HybridConfig {
     std::string_view power_check_uuid{};
 };
 
+// True when the owner has confirmed both facts about the installation.
+// Without them a silent Shelly says nothing about the mains.
+inline bool installation_confirmed(const HybridConfig& c) {
+    return c.direct_mains_verified && c.reference_independent;
+}
+
 inline ShellyHealth hybrid_health(const HybridConfig& c, BoundMeasurement meter,
                                   PairedPingSnapshot pair,std::uint64_t now,
                                   bool network) {

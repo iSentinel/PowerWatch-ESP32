@@ -24,6 +24,11 @@ class PowerWatchMonitor : public PollingComponent {
  public:
   void set_shelly(const powerwatch::IPv4 &ip, const char *device_id, const char *password);
   void set_reference(const powerwatch::IPv4 &ip) { this->config_.reference = ip; }
+  // What the owner has confirmed about the installation, see the README.
+  void set_installation(bool direct_mains_verified, bool reference_independent) {
+    this->config_.direct_mains_verified = direct_mains_verified;
+    this->config_.reference_independent = reference_independent;
+  }
   void set_telegram(const char *token, int64_t chat);
   void add_telegram_admin(int64_t user);
   void set_voltage_sensor(size_t phase, sensor::Sensor *sensor) { this->voltages_[phase] = sensor; }

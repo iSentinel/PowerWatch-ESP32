@@ -26,6 +26,14 @@ int main() {
     c.direct_mains_verified=false;
     assert(hybrid_health(c,m,p,100,true)==H::unknown);
     c.direct_mains_verified=true;
+    c.reference_independent=false;
+    assert(hybrid_health(c,m,p,100,true)==H::unknown);
+    c.reference_independent=true;
+    // Nothing is confirmed until the owner sets both flags.
+    assert(!installation_confirmed(HybridConfig{}));
+    assert(!installation_confirmed({true,true,false,ip,router,{}}));
+    assert(!installation_confirmed({true,false,true,ip,router,{}}));
+    assert(installation_confirmed({true,true,true,ip,router,{}}));
     m.snapshot.observation={{{{230,true},{230,true},{230,true}}},100,true};
     m.snapshot.published_ms=100;
     assert(hybrid_health(c,m,p,100,true)==H::unknown);

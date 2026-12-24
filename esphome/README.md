@@ -43,6 +43,24 @@ installation needs USB; later `esphome run` offers to update over Wi-Fi.
 `secrets.yaml` and the built firmware contain your passwords. Do not send
 them to anyone. To change a password, edit the file and install again.
 
+### Confirm the installation
+
+The board cannot check how the devices are powered, so you have to. In
+`secrets.yaml` both answers are `false` at first. Set each to `true` only
+after you have checked it:
+
+| Setting | Write `true` when |
+|---|---|
+| `direct_mains_verified` | Shelly gets power directly from the watched mains, without a UPS or battery |
+| `reference_independent` | the reference device and the Wi-Fi keep working during a power cut |
+
+A simple check: switch off the power that feeds Shelly. Shelly must
+disappear from the network, and the reference device must still answer.
+
+Until both are `true`, the screen shows the voltages, but the board does not
+report «Нема світла?» and does not use Telegram. Install the firmware again
+after the change.
+
 ## What you see
 
 - **Screen:** power state, when it began, three voltages, Wi-Fi and `TG`
