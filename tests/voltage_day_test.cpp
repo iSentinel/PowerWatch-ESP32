@@ -1,10 +1,12 @@
 // Host test for the 24-hour voltage chart: averages, gaps, old points, the
 // clock under the chart and its scale.
 #include "kyiv_time.hpp"
+#include "voltage_csv.hpp"
 #include "voltage_day.hpp"
 #include <cassert>
 #include <cstdio>
 #include <limits>
+#include <string>
 using namespace powerwatch;
 using graphics::missing_voltage;
 
@@ -88,6 +90,33 @@ void drawing() {
     assert(graphics::render_voltage_row(&chart, 114, row.data(), row.size()));
     assert(row[688] == first_phase);
 }
+
+// The body of /export: chat, header, a row for every point, empty cells.
+bool collect(void* out, const std::uint8_t* data, std::size_t size) {
+    static_cast<std::string*>(out)->append(reinterpret_cast<const char*>(data), size);
+    return true;
+}
+bool refuse(void*, const std::uint8_t*, std::size_t) { return false; }
+
+void table() {
+    VoltageDay day;
+    BotUpload upload;
+    assert(!make_csv_upload({5, {day.chart(noon), VoltageDay::first_point(noon)}}, upload));
+    day.add(reading(220, 401, 9.9f), noon);
+    const CsvMessage message{5, {day.chart(noon), VoltageDay::first_point(noon)}};
+    assert(make_csv_upload(message, upload) && upload.method == "sendDocument");
+    std::string body;
+    assert(upload.write(upload.source, collect, &body) && body.size() == upload.size);
+    assert(body.find("name=\"chat_id\"\r\n\r\n5\r\n--") != body.npos);
+    assert(body.find("timestamp,time_kyiv,l1_v,l2_v,l3_v\r\n"
+                     "1798020720,2026-12-23 12:12,,,\r\n") != body.npos);
+    assert(body.find("\r\n1798106400,2026-12-24 12:00,220.0,,9.9\r\n\r\n--") != body.npos);
+    std::size_t rows = 0;
+    for (auto at = body.find(",2026-"); at != body.npos; at = body.find(",2026-", at + 1)) ++rows;
+    assert(rows == VoltageDay::points);
+    assert(!upload.write(upload.source, refuse, nullptr));
+    assert(!make_csv_upload({-5, message.csv}, upload) && !upload.write);  // not for a channel
+}
 }  // namespace
 
 int main() {
@@ -96,5 +125,6 @@ int main() {
     old_points();
     chart_settings();
     drawing();
-    std::puts("Voltage chart of a day: PASS (averages, gaps, old points, clock, scale)");
+    table();
+    std::puts("Voltage chart of a day: PASS (averages, gaps, old points, clock, scale, table)");
 }

@@ -24,7 +24,7 @@ void VoltageDay::add(const Observation& reading, std::int64_t now) {
 }
 
 const graphics::VoltageReport* VoltageDay::chart(std::int64_t now) {
-    const auto first = now / point_s - static_cast<std::int64_t>(points) + 1;
+    const auto first = first_point(now) / point_s;
     schedule::KyivLocal start{};
     if (now <= 0 || !schedule::utc_to_kyiv(first * point_s, start)) return nullptr;
     bool any = false;

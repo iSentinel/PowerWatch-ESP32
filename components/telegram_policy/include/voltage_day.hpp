@@ -15,6 +15,11 @@ public:
     // now: UTC seconds, 0 when the clock is not set.
     void add(const Observation& reading, std::int64_t now);
 
+    // Start of the oldest point that chart() shows, UTC seconds.
+    static constexpr std::int64_t first_point(std::int64_t now) {
+        return (now / point_s - static_cast<std::int64_t>(points) + 1) * point_s;
+    }
+
     // Chart that ends now, or nullptr when there is nothing to show. It is
     // valid until the next call.
     const graphics::VoltageReport* chart(std::int64_t now);

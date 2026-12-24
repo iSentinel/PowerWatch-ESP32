@@ -21,7 +21,7 @@ constexpr std::string_view limited=R"({"ok":false,"error_code":429,"description"
 struct Reply { std::string_view method,body; int status=200; bool complete=true; };
 std::array<Reply,16> script{};
 std::string last_reply,replies,last_post;
-std::size_t photo_bytes=0;
+std::size_t file_bytes=0;
 unsigned count=0,calls=0,writes=0,commits=0;
 std::size_t offset=0;
 std::int64_t clock_us=0;
@@ -107,7 +107,7 @@ esp_err_t esp_http_client_open(esp_http_client_handle_t,int n) { assert(n>0); re
 int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     const auto method=script[calls].method;
     const std::string_view body(data,n);
-    if(method=="sendPhoto") photo_bytes+=static_cast<std::size_t>(n);
+    if(method=="sendPhoto" || method=="sendDocument") file_bytes+=static_cast<std::size_t>(n);
     else if(body.find("Підсумок")!=body.npos) last_post=body;  // evening message
     else if(method=="getMe") assert(body=="{}" && state().pending==MessageIntent::none);
     else if(method=="getUpdates") assert(body.find("\"limit\":1")!=body.npos);
@@ -290,34 +290,48 @@ void day_report(const TelegramProfile& profile) {
     poll({reports});  // /schedule without a schedule
     assert(calls==10 && last_reply.find("ще немає")!=last_reply.npos);
 }
-// /chart sends the whole image, or a short text while there is no data.
+// /chart and /export send the whole file, or a short text while there is no data.
 const graphics::VoltageReport* no_chart() { return nullptr; }
 const graphics::VoltageReport* chart() {
     static const graphics::VoltageSample samples[]={{2300,2300,2300},{2310,2310,2310}};
-    static const graphics::VoltageReport report{samples,2};
+    static const graphics::VoltageReport report=[] {
+        graphics::VoltageReport r{samples,2};
+        r.start_minute=0; r.point_minutes=12;
+        return r;
+    }();
     return &report;
 }
-void chart_command(const TelegramProfile& profile) {
+VoltageCsv no_table() { return {}; }
+VoltageCsv table() { return {chart(),1798106400}; }
+void file_command(const TelegramProfile& profile,const char* command,const char* method,
+                  std::size_t size) {
     reset(); setup_script();
-    const auto first=update_reply(20,5,"/help"), ask=update_reply(21,5,"/chart");
-    const auto again=update_reply(22,5,"/chart");
+    const auto first=update_reply(20,5,"/help"), ask=update_reply(21,5,command);
+    const auto again=update_reply(22,5,command);
     script[2]={"getUpdates",first};
-    script[3]={"getUpdates",ask}; script[4]={"sendPhoto",accepted};
+    script[3]={"getUpdates",ask}; script[4]={method,accepted};
     script[5]={"getUpdates",again}; script[6]={"sendMessage",accepted};
     count=7;
     TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
     TelegramRuntime runtime(true);
     assert(runtime.prepare_profile(profile,1,true,0));
     const auto poll=[&](const ReportSources& sources) {
-        clock_us+=3000000; last_reply.clear(); photo_bytes=0;
+        clock_us+=3000000; last_reply.clear(); file_bytes=0;
         runtime.poll_commands(sample(),live,nullptr,cancel,admins,sources);
     };
     assert(tick(runtime)==ChainResult::idle && calls==2);
     poll({});
-    poll({nullptr,chart});
-    assert(calls==5 && photo_bytes==graphics::photo_body_size(5) && last_reply.empty());
-    poll({nullptr,no_chart});
-    assert(calls==7 && !photo_bytes && last_reply.find("ще немає")!=last_reply.npos);
+    poll({nullptr,chart,table});
+    assert(calls==5 && file_bytes==size && last_reply.empty());
+    poll({nullptr,no_chart,no_table});
+    assert(calls==7 && !file_bytes && last_reply.find("ще немає")!=last_reply.npos);
+}
+void file_commands(const TelegramProfile& profile) {
+    const CsvMessage message{5,table()};
+    BotUpload upload;
+    assert(make_csv_upload(message,upload));
+    file_command(profile,"/chart","sendPhoto",graphics::photo_body_size(5));
+    file_command(profile,"/export","sendDocument",upload.size);
 }
 // A new message without a reply. Both admins are asked once in private
 // with the code. An answer with an old code, a bare /sent and a late
@@ -370,6 +384,6 @@ int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
     normal(p); startup_faults(p); delivery_faults(p); commands(p);
-    outages_command(p); chart_command(p); day_report(p); unknown_create(p);
+    outages_command(p); file_commands(p); day_report(p); unknown_create(p);
     std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks two admins, old and late answers ignored)");
 }

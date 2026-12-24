@@ -148,6 +148,7 @@ CJSON_TESTS = (
                 "components/telegram_policy/bot_post.cpp",
                 "components/telegram_policy/delivery_nvs.cpp",
                 "components/telegram_policy/telegram_profile.cpp",
+                "components/telegram_policy/voltage_csv.cpp",
             ),
             timeout=10,
         ),

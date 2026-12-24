@@ -11,7 +11,7 @@ namespace powerwatch {
 
 // sent / resend: the admin's answer after a new channel message whose
 // result is unknown (see resolve_unknown_create).
-enum class BotCommandKind { ignore, help, status, today, week, outages, schedule, device, chart, sent, resend };
+enum class BotCommandKind { ignore, help, status, today, week, outages, schedule, device, chart, table, sent, resend };
 
 // A command and its button in the menu. A button sends its own text, so both
 // mean the same. To add a command to the menu, add a line here.
@@ -19,13 +19,14 @@ struct MenuItem {
     BotCommandKind kind;
     std::string_view command, button;
 };
-inline constexpr std::array<MenuItem, 8> bot_menu{{
+inline constexpr std::array<MenuItem, 9> bot_menu{{
     {BotCommandKind::status, "/status", "Напруга зараз"},
     {BotCommandKind::chart, "/chart", "Графік напруги"},
     {BotCommandKind::today, "/today", "Підсумок дня"},
     {BotCommandKind::week, "/week", "За 7 днів"},
     {BotCommandKind::schedule, "/schedule", "Графік відключень"},
     {BotCommandKind::outages, "/outages", "Скільки не було світла"},
+    {BotCommandKind::table, "/export", "Таблиця за добу"},
     {BotCommandKind::device, "/device", "Стан плати"},
     {BotCommandKind::help, "/help", "Довідка"},
 }};
@@ -65,7 +66,7 @@ inline std::string_view help_text() {
     return "Команди:\n/status — напруга зараз\n/today — підсумок дня\n"
            "/week — напруга за 7 днів\n/outages — скільки не було світла\n"
            "/schedule — графік відключень\n/chart — графік напруги за добу\n"
-           "/device — стан плати\n/help — ця довідка\n"
+           "/export — таблиця напруги за добу\n/device — стан плати\n/help — ця довідка\n"
            "/sent КОД — повідомлення вже є в каналі\n/resend КОД — надіслати його ще раз\n"
            "КОД бот надсилає разом із питанням.";
 }

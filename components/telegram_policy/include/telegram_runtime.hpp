@@ -6,6 +6,7 @@
 #include "bot_commands.hpp"
 #include "channel_state.hpp"
 #include "photo_multipart.hpp"
+#include "voltage_csv.hpp"
 
 namespace powerwatch {
 // Make the answers to the report commands. Called only when an admin asks.
@@ -14,6 +15,8 @@ struct ReportSources {
     std::string_view (*text)(BotCommandKind)=nullptr;
     // nullptr when there is no data yet.
     const graphics::VoltageReport* (*chart)()=nullptr;
+    // Table for /export, without a report when there is no data yet.
+    VoltageCsv (*table)()=nullptr;
 };
 // Explicit synchronous step only. One caller and one exclusive NVS owner;
 // do not run on the LCD task. No task creation or automatic activation.
@@ -81,6 +84,10 @@ public:
             if (reports.chart) send_chart(link,update.chat,reports.chart());
             return;
         }
+        if (kind==BotCommandKind::table) {
+            if (reports.table) send_table(link,update.chat,reports.table());
+            return;
+        }
         if (kind==BotCommandKind::help) {
             BotRequest reply{};
             if (make_menu_reply(update.chat,help_text(),reply)) send(link,reply);
@@ -134,8 +141,9 @@ private:
         BotRequest reply{};
         if (make_private_reply(chat,text,reply)) send(link,reply);
     }
-    // True when Telegram accepted the request.
-    bool send(const Link& link,const BotRequest& request) {
+    // True when Telegram accepted the request (BotRequest or BotUpload).
+    template<class Request>
+    bool send(const Link& link,const Request& request) {
         BotPostDriver driver({token_.data(),token_size_},link.gate,link.context,link.cancel);
         const auto reply=driver.post(request);
         cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
@@ -152,10 +160,14 @@ private:
             const auto& p=*static_cast<const Photo*>(source);
             return graphics::stream_photo_body(p.chat,p.report,sink,context);
         };
-        BotPostDriver driver({token_.data(),token_size_},link.gate,link.context,link.cancel);
-        driver.post(BotUpload{"sendPhoto",graphics::photo_content_type.data(),
-                              graphics::photo_body_size(chat),write,&photo});
-        cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
+        send(link,BotUpload{"sendPhoto",graphics::photo_content_type.data(),
+                            graphics::photo_body_size(chat),write,&photo});
+    }
+    void send_table(const Link& link,std::int64_t chat,const VoltageCsv& csv) {
+        const CsvMessage message{chat,csv};
+        BotUpload upload{};
+        if (make_csv_upload(message,upload)) send(link,upload);
+        else send_private(link,chat,"Даних для таблиці ще немає");
     }
     // Ask Telegram for the next message when the poll interval has passed.
     bool fetch_update(LiveBotGate gate,void* context,const std::atomic_bool& cancel,
