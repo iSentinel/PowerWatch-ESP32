@@ -99,6 +99,7 @@ CJSON_TESTS = (
             "bot_commands_test",
             includes=(
                 CJSON,
+                "pw_common",
                 "power_core",
                 "network_policy",
                 "shelly_rpc",

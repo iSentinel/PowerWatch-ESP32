@@ -464,7 +464,7 @@ read and skipped without an answer.
 
 | Command | Answer |
 |---------|--------|
-| `/start`, `/help` | list of commands |
+| `/start`, `/help` | list of commands, and buttons for them under the input field |
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
 | `/today` | voltage and time without power since midnight |
 | `/week` | voltage and time without power in 7 days, and the range of every day |

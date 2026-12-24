@@ -81,6 +81,11 @@ public:
             if (reports.chart) send_chart(link,update.chat,reports.chart());
             return;
         }
+        if (kind==BotCommandKind::help) {
+            BotRequest reply{};
+            if (make_menu_reply(update.chat,help_text(),reply)) send(link,reply);
+            return;
+        }
         const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
         send_private(link,update.chat,answer(kind,update,projection,now));
     }
@@ -111,7 +116,6 @@ private:
         if (kind==BotCommandKind::status)
             return chain_.create_code(code)?unknown_create_text(code.data(),notice_)
                                            :status_text(projection);
-        if (kind==BotCommandKind::help) return help_text();
         const bool posted=kind==BotCommandKind::sent;
         return resolve_answer_text(chain_.resolve_create(posted,command_argument(update),now));
     }

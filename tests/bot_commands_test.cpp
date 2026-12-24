@@ -62,6 +62,19 @@ void requests() {
     assert(!make_text_message(0, "x", r));
 }
 
+void menu() {
+    BotRequest r;
+    assert(make_menu_reply(5, "x", r) && r.method == std::string_view("sendMessage"));
+    const std::string json(r.json.data(), r.size);
+    assert(json.rfind(R"({"chat_id":5,"text":"x","reply_markup":{"keyboard":[["Напруга зараз","Графік)"
+                      R"( напруги"],["Підсумок дня",)", 0) == 0);
+    const std::string end = R"(["Стан плати","Довідка"]],"resize_keyboard":true,"is_persistent":true}})";
+    assert(json.size() > end.size() && json.substr(json.size() - end.size()) == end);
+    assert(make_menu_reply(5, help_text(), r));
+    assert(!make_menu_reply(-5, "x", r) && !r.size);  // not for a channel
+    assert(!make_menu_reply(5, std::string(1000, '"'), r) && !r.size);  // too long with the buttons
+}
+
 void admins() {
     TelegramAdmins a;
     assert(decode_telegram_admins(admins_record(1, 77), a) && a.count == 1 && a.allows(77));
@@ -90,6 +103,13 @@ void commands() {
     assert(kind("/update") == BotCommandKind::ignore);
     assert(kind("/status", 6) == BotCommandKind::ignore);
     assert(kind("status") == BotCommandKind::ignore && kind("/statusx") == BotCommandKind::ignore);
+    for (const auto& item : bot_menu) {
+        assert(kind(std::string(item.command).c_str()) == item.kind);
+        assert(kind(std::string(item.button).c_str()) == item.kind);
+        assert(help_text().find(item.command) != std::string_view::npos);
+    }
+    assert(kind("Напруга") == BotCommandKind::ignore);
+    assert(kind("Напруга зараз", 6) == BotCommandKind::ignore);
     VoltageProjection p{};
     assert(status_text(p) == "Немає свіжих даних від Shelly");
     p.context.admitted = true;
@@ -123,6 +143,7 @@ void polling() {
 int main() {
     decoding();
     requests();
+    menu();
     admins();
     commands();
     polling();

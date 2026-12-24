@@ -2,6 +2,7 @@
 #include "bot_reply.hpp"
 #include "delivery_chain.hpp"
 #include "telegram_admins.hpp"
+#include "text_writer.hpp"
 #include <array>
 #include <cstdio>
 #include <string_view>
@@ -12,23 +13,35 @@ namespace powerwatch {
 // result is unknown (see resolve_unknown_create).
 enum class BotCommandKind { ignore, help, status, today, week, outages, schedule, device, chart, sent, resend };
 
+// A command and its button in the menu. A button sends its own text, so both
+// mean the same. To add a command to the menu, add a line here.
+struct MenuItem {
+    BotCommandKind kind;
+    std::string_view command, button;
+};
+inline constexpr std::array<MenuItem, 8> bot_menu{{
+    {BotCommandKind::status, "/status", "Напруга зараз"},
+    {BotCommandKind::chart, "/chart", "Графік напруги"},
+    {BotCommandKind::today, "/today", "Підсумок дня"},
+    {BotCommandKind::week, "/week", "За 7 днів"},
+    {BotCommandKind::schedule, "/schedule", "Графік відключень"},
+    {BotCommandKind::outages, "/outages", "Скільки не було світла"},
+    {BotCommandKind::device, "/device", "Стан плати"},
+    {BotCommandKind::help, "/help", "Довідка"},
+}};
+
 // Only a private text message from an admin is a command. "/cmd@bot"
 // and trailing words are accepted; anything else is ignored silently.
 inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAdmins& admins) {
     if (!update.private_text || !admins.allows(update.sender)) return BotCommandKind::ignore;
-    std::string_view text(update.text.data());
-    text = text.substr(0, text.find(' '));
-    text = text.substr(0, text.find('@'));
-    if (text == "/start" || text == "/help") return BotCommandKind::help;
-    if (text == "/status") return BotCommandKind::status;
-    if (text == "/today") return BotCommandKind::today;
-    if (text == "/week") return BotCommandKind::week;
-    if (text == "/outages") return BotCommandKind::outages;
-    if (text == "/schedule") return BotCommandKind::schedule;
-    if (text == "/device") return BotCommandKind::device;
-    if (text == "/chart") return BotCommandKind::chart;
-    if (text == "/sent") return BotCommandKind::sent;
-    if (text == "/resend") return BotCommandKind::resend;
+    const std::string_view text(update.text.data());
+    auto command = text.substr(0, text.find(' '));
+    command = command.substr(0, command.find('@'));
+    for (const auto& item : bot_menu)
+        if (command == item.command || text == item.button) return item.kind;
+    if (command == "/start") return BotCommandKind::help;
+    if (command == "/sent") return BotCommandKind::sent;
+    if (command == "/resend") return BotCommandKind::resend;
     return BotCommandKind::ignore;
 }
 
@@ -55,6 +68,24 @@ inline std::string_view help_text() {
            "/device — стан плати\n/help — ця довідка\n"
            "/sent КОД — повідомлення вже є в каналі\n/resend КОД — надіслати його ще раз\n"
            "КОД бот надсилає разом із питанням.";
+}
+
+// Private answer that also shows the menu buttons under the input field, two
+// in a row. They stay there until the bot sends other ones.
+inline bool make_menu_reply(std::int64_t chat, std::string_view text, BotRequest& out) {
+    if (!make_private_reply(chat, text, out)) return false;
+    --out.size;  // the closing bracket comes after the buttons
+    TextWriter json(out.json.data() + out.size, out.json.size() - out.size);
+    json.add(",\"reply_markup\":{\"keyboard\":[");
+    for (std::size_t i = 0; i < bot_menu.size(); ++i) {
+        const auto& button = bot_menu[i].button;
+        json.add("%s\"%.*s\"%s", i % 2 ? "," : i ? ",[" : "[", static_cast<int>(button.size()),
+                 button.data(), i % 2 || i + 1 == bot_menu.size() ? "]" : "");
+    }
+    json.add("],\"resize_keyboard\":true,\"is_persistent\":true}}");
+    out.size += json.view().size();
+    if (json.view().empty()) out = {};  // no room for the buttons
+    return out.size != 0;
 }
 
 // Text with the code, sent to every admin once when a new channel message
