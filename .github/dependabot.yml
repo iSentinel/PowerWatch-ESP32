@@ -1,0 +1,10 @@
+# Checks for a new ESPHome version every working day and opens a pull request
+# that changes esphome/requirements.txt.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /esphome
+    schedule:
+      interval: daily
+      time: "09:10"
+      timezone: Europe/Kyiv

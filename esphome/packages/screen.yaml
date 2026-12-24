@@ -1,0 +1,49 @@
+# Screen, backlight and the BOOT button. Each board file sets the pins.
+spi:
+  clk_pin: ${lcd_clk_pin}
+  mosi_pin: ${lcd_mosi_pin}
+
+font:
+  - id: font_small
+    file: gfonts://Roboto
+    size: ${font_small_size}
+    glyphsets: [GF_Latin_Kernel, GF_Cyrillic_Core]
+    ignore_missing_glyphs: true
+    bpp: 4  # smooth letter edges
+  - id: font_large
+    file: gfonts://Roboto@700
+    size: ${font_large_size}
+    glyphsets: [GF_Latin_Kernel, GF_Cyrillic_Core]
+    ignore_missing_glyphs: true
+    bpp: 4  # smooth letter edges
+
+display:
+  - platform: mipi_spi
+    id: screen
+    update_interval: 1s
+    lambda: |-
+      powerwatch_monitor::draw_screen(it, id(monitor).model(), id(font_small), id(font_large));
+
+output:
+  - platform: ledc
+    id: backlight_output
+    pin: ${lcd_backlight_pin}
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: Підсвітка екрана
+    output: backlight_output
+    restore_mode: RESTORE_DEFAULT_ON
+
+# A press of the BOOT button turns the screen light on or off.
+binary_sensor:
+  - platform: gpio
+    id: boot_button
+    pin:
+      number: GPIO0
+      inverted: true
+      mode: INPUT_PULLUP
+      ignore_strapping_warning: true
+    on_press:
+      - light.toggle: backlight

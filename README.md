@@ -34,6 +34,13 @@ board; **planned** = not written yet.
 The detailed checklist is in [ROADMAP](ROADMAP.md); test evidence is in
 [RESUME](RESUME.md) and [docs/evidence](docs/evidence).
 
+## ESPHome version
+
+The project is moving to ESPHome. The new firmware for the GEEK and
+LCD-1.47 boards is in [esphome](esphome/README.md): it shares the tested
+Shelly and Telegram code with the native firmware described here. The
+native firmware stays until the new one is accepted on a real board.
+
 ## Build
 
 Use ESP-IDF v5.5.6 in an isolated development environment.

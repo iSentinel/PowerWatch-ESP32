@@ -1,0 +1,116 @@
+# Everything that is the same on both boards: network, updates, web page,
+# Shelly polling and Telegram.
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  project:
+    name: isentinel.powerwatch
+    version: "0.2.0"
+
+external_components:
+  - source:
+      type: local
+      path: components
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  # One Shelly read may take up to 3 seconds, so 5 seconds is too short.
+  watchdog_timeout: 30s
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Restart only after a long loss: the router may be off as well.
+  reboot_timeout: 1h
+  # Own network of the board, only while the home Wi-Fi is not available.
+  ap:
+    ssid: ${friendly_name}
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+# Connection for "esphome logs" and Home Assistant (optional).
+api:
+  encryption:
+    key: !secret api_encryption_key
+  # Home Assistant is not required, so do not restart without it.
+  reboot_timeout: 0s
+
+# Updates over Wi-Fi, encrypted with the same key.
+ota:
+  - platform: esphome
+    encryption:
+
+# New firmware is kept only after "on_healthy" below: 10 minutes of work and
+# at least one good Shelly reading. A restart before that brings back the
+# previous version.
+safe_mode:
+  id: boot_guard
+  boot_is_good_after: 24h
+  boot_is_good_on_shutdown: false
+
+web_server:
+  version: 3
+  local: true
+  # Updates go only through the encrypted "ota" above.
+  ota: false
+  auth:
+    type: digest
+    username: admin
+    password: !secret web_password
+
+time:
+  - platform: sntp
+    timezone: Europe/Kyiv
+
+powerwatch_monitor:
+  id: monitor
+  shelly:
+    ip: !secret shelly_ip
+    device_id: !secret shelly_device_id
+    password: !secret shelly_password
+  # A device that stays on during an outage, usually the router.
+  reference_ip: !secret reference_ip
+  # Confirmed by the owner, see "Confirm the installation" in README.md.
+  direct_mains_verified: !secret direct_mains_verified
+  reference_independent: !secret reference_independent
+  telegram:
+    token: !secret telegram_token
+    chat_id: !secret telegram_chat_id
+    admins: !secret telegram_admins
+  voltage_l1:
+    name: Напруга L1
+  voltage_l2:
+    name: Напруга L2
+  voltage_l3:
+    name: Напруга L3
+  power_state:
+    name: Стан світла
+  on_healthy:
+    - safe_mode.mark_successful:
+        id: boot_guard
+
+debug:
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: Причина перезапуску
+  - platform: version
+    name: Версія ESPHome
+
+sensor:
+  - platform: wifi_signal
+    name: Сигнал Wi-Fi
+  - platform: uptime
+    name: Час роботи
+
+button:
+  - platform: restart
+    name: Перезапустити

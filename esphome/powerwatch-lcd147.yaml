@@ -1,0 +1,35 @@
+# Waveshare ESP32-S3-LCD-1.47 (no touch): screen 172x320, 8 MB PSRAM.
+substitutions:
+  name: powerwatch-lcd147
+  friendly_name: PowerWatch LCD 1.47
+  lcd_clk_pin: GPIO40
+  # GPIO45 is read by the chip at power-on; the board connects only the
+  # screen to it, so the warning is not needed.
+  lcd_mosi_pin:
+    number: GPIO45
+    ignore_strapping_warning: true
+  lcd_backlight_pin: GPIO48
+  font_small_size: "20"
+  font_large_size: "25"
+
+packages:
+  core: !include packages/core.yaml
+  screen: !include packages/screen.yaml
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+display:
+  - id: !extend screen
+    model: ST7789V
+    cs_pin: GPIO42
+    dc_pin: GPIO41
+    reset_pin: GPIO39
+    invert_colors: true
+    data_rate: 40MHz
+    dimensions:
+      width: 172
+      height: 320
+      offset_width: 34
+      offset_height: 0

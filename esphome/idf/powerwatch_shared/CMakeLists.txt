@@ -1,0 +1,45 @@
+# Tested modules of the native firmware, compiled for the ESPHome build.
+# The files stay in components/, so both firmwares share one copy.
+# The files in this folder replace the parts that ESPHome already does:
+# Wi-Fi, the clock and reading settings.
+set(shared "${CMAKE_CURRENT_LIST_DIR}/../../../components")
+
+idf_component_register(
+    SRCS
+        "clock.cpp"
+        "station.cpp"
+        "telegram_settings.cpp"
+        "${shared}/board_geek/monitor_model.cpp"
+        "${shared}/energy_schedule/kyiv_time.cpp"
+        "${shared}/icmp_probe/icmp_probe.cpp"
+        "${shared}/icmp_probe/ping_worker.cpp"
+        "${shared}/integration_runtime/telegram_worker.cpp"
+        "${shared}/power_core/power_state.cpp"
+        "${shared}/reliability/supervisor_policy.cpp"
+        "${shared}/shelly_rpc/shelly_decode.cpp"
+        "${shared}/shelly_rpc/shelly_digest.cpp"
+        "${shared}/shelly_rpc/shelly_transport.cpp"
+        "${shared}/shelly_rpc/shelly_worker.cpp"
+        "${shared}/telegram_policy/bot_post.cpp"
+        "${shared}/telegram_policy/bot_reply.cpp"
+        "${shared}/telegram_policy/delivery_nvs.cpp"
+        "${shared}/telegram_policy/telegram_profile.cpp"
+    INCLUDE_DIRS
+        "include"
+        "${shared}/board_geek/include"
+        "${shared}/clock_service/include"
+        "${shared}/energy_schedule/include"
+        "${shared}/icmp_probe/include"
+        "${shared}/integration_policy/include"
+        "${shared}/integration_runtime/include"
+        "${shared}/network_policy/include"
+        "${shared}/power_core/include"
+        "${shared}/pw_common/include"
+        "${shared}/reliability/include"
+        "${shared}/settings/include"
+        "${shared}/shelly_rpc/include"
+        "${shared}/telegram_policy/include"
+        "${shared}/wifi_station/include"
+    REQUIRES
+        esp_http_client esp_hw_support esp_netif esp_system esp_timer
+        freertos log lwip mbedtls nvs_flash)

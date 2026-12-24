@@ -2,6 +2,15 @@
 
 Use native ESP-IDF with C++17 domain modules and FreeRTOS boundaries. ESPHome is a useful behavioral reference, but native IDF gives direct control over RAM budgets, SD writes, TLS scheduling and streaming PNG. Start with the supported v5.5.6 tag; do not silently follow latest.
 
+## Move to ESPHome (decision, 2026-12-24)
+The owner chose ESPHome as the new base, always on a recent version. It
+replaces our own Wi-Fi, clock, update, web page and screen driver code. The
+Shelly, outage and Telegram modules stay in `components/` and are compiled
+into both firmwares, because ESPHome has no Digest login and no protection
+against duplicate messages. The native firmware is kept until the ESPHome
+one is accepted on a real board. The text above describes the native one.
+See `esphome/README.md`.
+
 ## Separation
 - Board profile: pins, display, storage, memory and transport capabilities.
 - Domain core: explicit observation validity, freshness and outage classification; later debouncing and persistence.

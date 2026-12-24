@@ -9,3 +9,7 @@ line-length = 79
 # E/F: pycodestyle and pyflakes errors, I: import order,
 # UP: modern Python syntax, SIM: simpler code.
 select = ["E", "F", "I", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+# The installed ESPHome package, not the folder with the same name.
+known-third-party = ["esphome"]
