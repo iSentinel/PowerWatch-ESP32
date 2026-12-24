@@ -468,6 +468,7 @@ read and skipped without an answer.
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
 | `/today` | voltage and time without power since midnight |
 | `/week` | voltage and time without power in 7 days, and the range of every day |
+| `/quality` | how often the voltage was outside the limits, today and in 7 days |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
 | `/schedule` | planned outages of today and tomorrow |
 | `/device` | state of the board: running time, last start, Wi-Fi, free memory |
@@ -537,8 +538,12 @@ is repeated after 1, 5 and then every 30 minutes, until it succeeds.
 phase that shows 0 V lowers the average. `/week` shows the last 7 days.
 
 The lowest, highest and average voltage of every day (`voltage_week`) is saved
-once an hour in `pw_journal/voltage_v1`. A restart loses at most the readings
+once an hour in `pw_journal/voltage_v2`. A restart loses at most the readings
 since then. The time without power comes from the journal.
+
+`/quality` shows the readings below and above the limits in percent. Every
+reading is compared with the limits of its own time, so new limits do not
+change the past. A phase without power is not "below".
 
 ### Messages that are sent once
 The evening message and the warning before a planned outage are separate from

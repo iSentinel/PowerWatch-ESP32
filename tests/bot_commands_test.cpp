@@ -68,7 +68,7 @@ void menu() {
     const std::string json(r.json.data(), r.size);
     assert(json.rfind(R"({"chat_id":5,"text":"x","reply_markup":{"keyboard":[["Напруга зараз","Графік)"
                       R"( напруги"],["Підсумок дня",)", 0) == 0);
-    const std::string end = R"(["Таблиця за добу","Стан плати"],["Налаштування","Довідка"]],"resize_keyboard":true,"is_persistent":true}})";
+    const std::string end = R"(["Стан плати","Налаштування"],["Довідка"]],"resize_keyboard":true,"is_persistent":true}})";
     assert(json.size() > end.size() && json.substr(json.size() - end.size()) == end);
     assert(make_menu_reply(5, help_text(), r));
     assert(!make_menu_reply(-5, "x", r) && !r.size);  // not for a channel

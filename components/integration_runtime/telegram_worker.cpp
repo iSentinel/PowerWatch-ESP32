@@ -130,6 +130,12 @@ std::string_view week_now() {
     return week_report(voltage_week,journal.journal(),unix_time(),text);
 }
 
+// Text for /quality.
+std::string_view quality_now() {
+    static VoltageReportText text;
+    return quality_report(voltage_week,unix_time(),text);
+}
+
 // The schedule at the end of the channel message, or an empty text.
 std::string_view note_now() {
     return schedule_source.message?schedule_source.message():std::string_view{};
@@ -161,6 +167,7 @@ std::string_view report_now(BotCommandKind kind,std::string_view argument) {
     switch (kind) {
     case BotCommandKind::today: return today_now();
     case BotCommandKind::week: return week_now();
+    case BotCommandKind::quality: return quality_now();
     case BotCommandKind::outages: return outages_now();
     case BotCommandKind::schedule: return note_now();
     case BotCommandKind::device: return device_now();
@@ -216,7 +223,7 @@ VoltageProjection channel_now() {
     if (voltage_alert.update(fresh.observation,in_use.limits,now) && !in_use.paused(unix_time()))
         tracker.repost();
     voltage_day.add(fresh.observation,unix_time());
-    voltage_week.add(fresh.observation,unix_time());
+    voltage_week.add(fresh.observation,unix_time(),in_use.limits);
     save_week();
     auto message=channel_projection(status,fresh,
                                     now,live(nullptr),in_use.limits,

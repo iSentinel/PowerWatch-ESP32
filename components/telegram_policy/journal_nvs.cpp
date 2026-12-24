@@ -5,7 +5,7 @@ namespace powerwatch {
 namespace {
 constexpr char space[] = "pw_journal";
 constexpr char outages_key[] = "outages_v1";
-constexpr char week_key[] = "voltage_v1";
+constexpr char week_key[] = "voltage_v2";
 constexpr char settings_key[] = "settings_v1";
 
 constexpr const char* sent_key(OnceMessage kind) {

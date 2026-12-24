@@ -264,6 +264,26 @@ void week_text() {
     assert(!restarted.day(at(12, 18, 0)));
 }
 
+// Yesterday one high reading (L2). Today three: some low, and once L3 without power.
+void quality_text() {
+    VoltageWeek voltage;
+    VoltageReportText out{};
+    const auto text = [&](std::int64_t now) { return std::string(quality_report(voltage, now, out)); };
+    assert(text(at(12, 24, 12)).empty() && text(0).empty());
+    voltage.add(reading(236), at(12, 23, 9), {30, 210, 240});  // L2 has 241 V
+    assert(text(at(12, 24, 1)).find("Сьогодні") == std::string::npos);
+    voltage.add(reading(230), at(12, 24, 9));
+    voltage.add(reading(204), at(12, 24, 10));  // L1 and L3 are low, L2 is not
+    voltage.add(reading(30), at(12, 24, 11), {30, 32, 253});  // L3 has 25 V: no power
+    assert(text(at(12, 24, 12)) ==
+           "Напруга поза межами норми\n\nСьогодні\nL1: нижче 66.7 %, вище 0.0 %\n"
+           "L2: завжди в нормі\nL3: нижче 33.4 %, вище 0.0 %\n\n"
+           "За 7 днів\nL1: нижче 50.0 %, вище 0.0 %\nL2: нижче 0.0 %, вище 25.0 %\n"
+           "L3: нижче 25.0 %, вище 0.0 %");
+    VoltageWeek restarted;
+    assert(restarted.restore(voltage.record()) && restarted.record() == voltage.record());
+}
+
 void device_text() {
     DeviceFacts facts;
     facts.uptime_s = 2 * 86400 + 3 * 3600 + 4 * 60 + 5;
@@ -286,8 +306,9 @@ void damaged_week() {
     const auto record = good.record();
     constexpr std::size_t day = 1 + VoltageWeek::day_size * 6;  // the newest one
     const std::pair<std::size_t, std::uint32_t> changes[] = {
-        {0, 2}, {day, 0}, {day, record[day - VoltageWeek::day_size]}, {day + 1, 1},
-        {day + 2, 0}, {day + 2, 4001U << 16}, {day + 3, 9}, {day + 4, 0}};
+        {0, 1}, {day, 0}, {day, record[day - VoltageWeek::day_size]}, {day + 1, 1},
+        {day + 2, 0}, {day + 2, 4001U << 16}, {day + 3, 9}, {day + 4, 0},
+        {day + 5, 2}, {day + 6, 2}};
     for (const auto& [index, value] : changes) {
         auto bad = record;
         bad[index] = value;
@@ -321,6 +342,7 @@ int main() {
     clock_change();
     day_text();
     week_text();
+    quality_text();
     damaged_week();
     device_text();
     evening_time();
