@@ -166,9 +166,9 @@ void startup_faults(const TelegramProfile& profile) {
         assert(ok==(fault!=1));  // wrong boot is refused before any request
         if(!ok) { assert(!calls && !writes); continue; }
         if(fault==0) {
-            // The unfinished send from before was closed while loading.
-            assert(state().pending==MessageIntent::none && commits==1);
-            assert(tick(runtime)==ChainResult::cooldown && !calls);
+            // The unfinished create from before is kept for the admin.
+            assert(state().pending==MessageIntent::create && !commits);
+            assert(runtime.waiting_for_admin());
             continue;
         }
         // A failed startup check waits and tries again; it never locks.
@@ -192,11 +192,11 @@ void delivery_faults(const TelegramProfile& profile) {
             assert(tick(runtime)==ChainResult::locked);
             continue;
         }
-        // No complete reply: the attempt is dropped and tried again later.
-        assert(tick(runtime)==ChainResult::cooldown && calls==3);
-        assert(state().pending==MessageIntent::none);
-        assert(state().cooldown_seconds==uncertain_create_pause);
-        assert(tick(runtime)==ChainResult::idle && calls==3);
+        // No complete reply for a new message: it stays open, nothing is
+        // sent again until the admin answers.
+        assert(tick(runtime)==ChainResult::waiting && calls==3);
+        assert(state().pending==MessageIntent::create && runtime.waiting_for_admin());
+        assert(tick(runtime)==ChainResult::waiting && calls==3);
         assert(runtime.transport_cleanup_ok()==(fault!=2));
     }
 }
@@ -225,9 +225,33 @@ void commands(const TelegramProfile& profile) {
     poll();  // not an admin: read, but no reply
     assert(calls==7 && last_reply.empty());
 }
+// A new message without a reply: the admin is asked once in private,
+// answers /sent, and the message is not posted a second time.
+void unknown_create(const TelegramProfile& profile) {
+    reset(); setup_script({"sendMessage",accepted,200,false});
+    const auto first=update_reply(30,5,"/status"), sent=update_reply(31,5,"/sent");
+    script[3]={"sendMessage",accepted};  // the question to the admin
+    script[4]={"getUpdates",first};
+    script[5]={"getUpdates",sent}; script[6]={"sendMessage",accepted};
+    count=7;
+    TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0));
+    const auto poll=[&] { runtime.poll_commands(sample(),live,nullptr,cancel,admins); };
+    assert(tick(runtime)==ChainResult::idle && calls==2);
+    assert(tick(runtime)==ChainResult::waiting && calls==3);
+    poll();
+    assert(calls==5 && last_reply.find("/resend")!=last_reply.npos);
+    clock_us+=3000000; last_reply.clear();
+    poll();  // /sent: the open message is closed
+    assert(calls==7 && last_reply.find("Добре")!=last_reply.npos);
+    assert(!runtime.waiting_for_admin() && state().pending==MessageIntent::none);
+    clock_us+=120000000;
+    assert(tick(runtime)==ChainResult::idle && calls==7);  // no second post
+}
 int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
-    normal(p); startup_faults(p); delivery_faults(p); commands(p);
-    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands)");
+    normal(p); startup_faults(p); delivery_faults(p); commands(p); unknown_create(p);
+    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks the admin)");
 }

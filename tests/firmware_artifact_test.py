@@ -12,14 +12,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOL = runpy.run_path(str(ROOT / "tools/verify_qa_firmware.py"))
 COMMIT = "a" * 40
 # Independent literal fixture, not constructed from verifier constants.
-# Last field: partition flags (1 = encrypted).
 PARTITIONS = (
-    (1, 2, 69632, 24576, b"nvs", 0),
-    (1, 0, 94208, 8192, b"otadata", 0),
-    (1, 1, 102400, 4096, b"phy_init", 0),
-    (0, 16, 131072, 6291456, b"ota_0", 0),
-    (0, 17, 6422528, 6291456, b"ota_1", 0),
-    (1, 3, 12713984, 131072, b"coredump", 1),
+    (1, 2, 36864, 24576, b"nvs"),
+    (1, 0, 61440, 8192, b"otadata"),
+    (1, 1, 69632, 4096, b"phy_init"),
+    (0, 16, 131072, 6291456, b"ota_0"),
+    (0, 17, 6422528, 6291456, b"ota_1"),
+    (1, 3, 12713984, 131072, b"coredump"),
 )
 
 
@@ -59,7 +58,8 @@ class ArtifactTests(unittest.TestCase):
         self.ota.write_bytes(b"\xff" * 8192)
         self.partition = self.root / "partition_table/partition-table.bin"
         self.entries = b"".join(
-            struct.pack("<HBBII16sI", 0x50AA, *entry) for entry in PARTITIONS
+            struct.pack("<HBBII16sI", 0x50AA, *entry, 0)
+            for entry in PARTITIONS
         )
         self.write_partition(self.entries)
         (self.root / "SOURCE_COMMIT").write_text(COMMIT + "\n")

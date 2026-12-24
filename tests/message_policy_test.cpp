@@ -49,8 +49,9 @@ void same_state() {
     assert(message_intent(c) == I::edit);  // voltages changed
     c.current = c.event.current = MainsState::absent;
     assert(message_intent(c) == I::none);  // "no power" is never edited
-    c.identity_known = false;               // message was lost or refused
-    assert(message_intent(c) == I::create);
+    c.current = c.event.current = MainsState::present;
+    c.identity_known = false;  // posted, but its ID is unknown (admin's /sent)
+    assert(message_intent(c) == I::none);  // nothing to edit, never posted twice
 }
 
 void changes() {

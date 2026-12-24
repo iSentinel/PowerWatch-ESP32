@@ -36,12 +36,17 @@ int main() {
     assert(plan.result==R::ready && decode_delivery(plan.next,next));
     assert(next.pending==MessageIntent::none && next.message_id==42 &&
            next.rate_failures==3 && next.cooldown_seconds==failure_pause(3));
-    // An unfinished create waits at least uncertain_create_pause.
+    // An unfinished create is kept for the admin and marked as coming from
+    // the earlier boot. /sent then posts the state of this boot as new.
     s.pending=MessageIntent::create; s.rate_failures=0; s.cooldown_seconds=0;
     assert(encode_delivery(s,current));
     plan=plan_boot_rebind(current,current,6,-123,1,true);
     assert(plan.result==R::ready && decode_delivery(plan.next,next));
-    assert(next.pending==MessageIntent::none && next.cooldown_seconds==uncertain_create_pause);
+    assert(next.pending==MessageIntent::create && next.boot_id==6 &&
+           next.pending_sequence==previous_boot_sequence && unknown_create(next));
+    assert(resolve_unknown_create(next,true) && next.pending==MessageIntent::none &&
+           next.acknowledged==0 && next.message_id==0);
+    assert(plan_delivery(next,c,6,-123).next.pending==MessageIntent::create);
     // Three rate limits in a row no longer need a manual check.
     s.pending=MessageIntent::none; s.pending_sequence=0; s.rate_failures=3; s.cooldown_seconds=1800;
     assert(encode_delivery(s,current));
@@ -51,5 +56,5 @@ int main() {
     assert(plan_boot_rebind(current,current,6,-123,1,true).result==R::manual_reconciliation);
     current[12]^=1;
     assert(plan_boot_rebind(current,current,6,-123,1,true).result==R::denied);
-    std::puts("Telegram boot rebind proposal: PASS (scope, review, cooldown, unfinished send closed, baseline)");
+    std::puts("Telegram boot rebind proposal: PASS (scope, review, cooldown, unfinished edit closed, create kept, baseline)");
 }

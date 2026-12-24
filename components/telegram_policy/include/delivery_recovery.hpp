@@ -10,16 +10,16 @@ namespace powerwatch {
 //   the attempt is dropped. A failed edit also forgets the message, so
 //   the next post creates a new one.
 // - Telegram answered "too many requests": wait as long as it asks.
-// - No clear answer (timeout, cut connection, reboot during the send):
-//   the attempt is dropped too. Repeating an edit is harmless. Repeating
-//   a create may, rarely, post the same text twice, so it waits longer.
+// - No clear answer for an edit (timeout, cut connection, reboot during
+//   the send): the attempt is dropped; repeating an edit is harmless.
+// - No clear answer for a NEW message: it may already be in the channel,
+//   and a repeat would post it twice. The attempt stays open until an
+//   admin checks the channel and answers (resolve_unknown_create).
 
 // Pause in seconds after the given number of failures in a row (1 to 3).
 constexpr std::uint32_t failure_pause(std::uint8_t failures) {
     return failures <= 1 ? 60U : failures == 2 ? 300U : 1800U;
 }
-// Extra wait before a create whose earlier result is unknown.
-constexpr std::uint32_t uncertain_create_pause = 300;
 
 namespace detail {
 inline void count_failure(DeliveryState& s, std::uint32_t at_least) {
@@ -51,23 +51,59 @@ inline bool settle_reply(DeliveryState& s, std::uint64_t attempt, const BotReply
             return false;
         detail::count_failure(s, static_cast<std::uint32_t>(reply.retry_seconds));
         return true;
-    case RetryResult::rejected:
+    case RetryResult::rejected: {
+        const auto sequence = s.pending_sequence;
         if (!settle_delivery(s, attempt, DeliveryOutcome::proven_rejected, 0, 0))
             return false;
-        if (!create) s.message_id = 0;
+        if (!create && sequence) {
+            // The shown message is gone: post the current state again.
+            s.message_id = 0;
+            s.acknowledged = sequence - 1;
+        }
         detail::count_failure(s, 0);
         return true;
+    }
     default:
-        if (!settle_delivery(s, attempt, DeliveryOutcome::abandoned, 0, 0)) return false;
-        detail::count_failure(s, create ? uncertain_create_pause : 0);
+        // Never close an unknown create here: see resolve_unknown_create.
+        if (create || !settle_delivery(s, attempt, DeliveryOutcome::abandoned, 0, 0))
+            return false;
+        detail::count_failure(s, 0);
         return true;
     }
 }
 
-// A record that still holds an unfinished send (the board stopped during
-// it) is closed as "no clear answer". False if the record is damaged.
+// Sequence given to an open create that was carried over from an earlier
+// boot. Its state number means nothing in this boot, so /sent does not
+// mark any state of this boot as posted.
+constexpr std::uint64_t previous_boot_sequence = ~std::uint64_t{0};
+
+// True when the open attempt is a new message with unknown result.
+inline bool unknown_create(const DeliveryState& s) {
+    return s.pending == MessageIntent::create;
+}
+
+// An edit left open by a stop or reboot is closed as "no clear answer".
+// An open create is kept for the admin. False if the record is damaged.
 inline bool resolve_interrupted(DeliveryState& s) {
-    if (s.pending == MessageIntent::none) return true;
+    if (s.pending == MessageIntent::none || unknown_create(s)) return true;
     return settle_reply(s, s.attempt, BotReply{});
+}
+
+// The admin looked at the channel after a create with unknown result.
+// posted=true: the message is there. Its ID is unknown, so it cannot be
+// edited; the next change of state posts a new message. For a message
+// from an earlier boot the current state is posted as a new message.
+// posted=false: it is not there; it is sent again after a short pause.
+inline bool resolve_unknown_create(DeliveryState& s, bool posted) {
+    if (!unknown_create(s)) return false;
+    const auto sequence = s.pending_sequence;
+    if (!settle_delivery(s, s.attempt, DeliveryOutcome::abandoned, 0, 0)) return false;
+    if (posted) {
+        if (sequence != previous_boot_sequence) s.acknowledged = sequence;
+        s.message_id = 0;
+    }
+    s.rate_failures = 0;
+    s.cooldown_seconds = 60;
+    return true;
 }
 }  // namespace powerwatch

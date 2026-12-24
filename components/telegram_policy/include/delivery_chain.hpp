@@ -9,7 +9,9 @@ struct BotResponseView {
     int status=0;
     bool authenticated_complete=false;
 };
-enum class ChainResult { idle, delivered, cooldown, locked };
+// waiting: a new message may or may not be in the channel; nothing is
+// sent until the admin answers (resolve_create).
+enum class ChainResult { idle, delivered, cooldown, waiting, locked };
 
 // One synchronous caller, one exclusive Store and one transport owner.
 // Driver must recheck admission immediately before POST, never retry,
@@ -40,6 +42,14 @@ public:
         return configured_ && !locked_ && owner_.preflight_rate_limit(seconds,now);
     }
     bool locked() const { return locked_ || owner_.locked(); }
+    bool waiting_for_admin() const { return configured_ && owner_.waiting_for_admin(); }
+    bool resolve_create(bool posted,std::uint64_t now) {
+        if (!configured_ || locked_ || now<last_) return false;
+        last_=now;
+        if (owner_.resolve_create(posted,now)) return true;
+        locked_=owner_.locked();
+        return false;
+    }
 
     // projection: the message for the current channel state (see
     // channel_projection). Without text nothing is sent this step.
@@ -49,6 +59,7 @@ public:
         if (!configured_) return ChainResult::idle;
         if (now<last_) return lock();
         last_=now;
+        if (owner_.waiting_for_admin()) return ChainResult::waiting;
         if (!projection.context.admitted || !projection.size) return ChainResult::idle;
         if (projection.context.event_sequence==sent_sequence_ &&
             projection.view()==std::string_view(sent_.data(),sent_size_))
@@ -79,6 +90,7 @@ private:
                                           response.authenticated_complete,pending);
         if (!owner_.accept(pending.attempt,reply,now)) return lock();
         if (owner_.locked()) return lock();
+        if (owner_.waiting_for_admin()) return ChainResult::waiting;
         if (reply.outcome!=RetryResult::accepted && reply.outcome!=RetryResult::unchanged)
             return ChainResult::cooldown;  // not sent; tried again after the pause
         sent_=projection.text;

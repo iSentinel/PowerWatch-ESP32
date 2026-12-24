@@ -81,6 +81,8 @@ void commands() {
     };
     assert(kind("/status") == BotCommandKind::status);
     assert(kind("/status@PowerWatchBot") == BotCommandKind::status);
+    assert(kind("/sent") == BotCommandKind::sent);
+    assert(kind("/resend") == BotCommandKind::resend);
     assert(kind("/start") == BotCommandKind::help && kind("/help now") == BotCommandKind::help);
     assert(kind("/update") == BotCommandKind::ignore);
     assert(kind("/status", 6) == BotCommandKind::ignore);

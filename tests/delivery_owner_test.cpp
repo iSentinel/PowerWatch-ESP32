@@ -72,15 +72,19 @@ int main() {
     DeliveryState pending{};
     assert(decode_delivery(store.bytes,pending) && pending.pending==MessageIntent::create);
     assert(owner.prepare(c,9,-123,0).action==A::reconcile && store.writes==1);
-    // Simulate a power loss before acknowledgement: the next owner closes
-    // the unfinished create and waits before trying again.
+    // Simulate a power loss before acknowledgement: the next owner keeps
+    // the unfinished create, sends nothing and waits for the admin.
     auto reboot=store;
     DeliveryOwner<Store> recovery(reboot);
-    assert(recovery.load(0) && !recovery.locked() && reboot.writes==2);
+    assert(recovery.load(0) && !recovery.locked() && reboot.writes==1);
+    assert(recovery.waiting_for_admin());
+    assert(recovery.prepare(c,9,-123,3600000).action==A::none && reboot.writes==1);
+    assert(recovery.resolve_create(false,3600000) && !recovery.waiting_for_admin());
     DeliveryState closed{};
     assert(decode_delivery(reboot.bytes,closed) && closed.pending==MessageIntent::none);
-    assert(closed.cooldown_seconds==uncertain_create_pause && closed.rate_failures==1);
-    assert(recovery.prepare(c,9,-123,299999).action==A::none);
+    assert(closed.acknowledged==0 && closed.cooldown_seconds==60);
+    assert(recovery.prepare(c,9,-123,3659999).action==A::none);
+    assert(recovery.prepare(c,9,-123,3660000).action==A::persist_then_send);
     assert(owner.accept(plan.next.attempt,{RetryResult::accepted,-123,10,0},0));
     assert(decode_delivery(store.bytes,pending) && pending.pending==MessageIntent::none);
     assert(pending.message_id==10 && pending.acknowledged==1);
@@ -115,8 +119,12 @@ int main() {
     assert(!owner.locked() && decode_delivery(store.bytes,pending));
     assert(pending.rate_failures==3 && pending.cooldown_seconds==failure_pause(3));
     plan=owner.prepare(c,9,-123,480003+1800000);
+    // A new message with no clear answer stays open for the admin.
     assert(owner.accept(plan.next.attempt,{RetryResult::uncertain,0,0,0},2280004));
-    assert(!owner.locked() && decode_delivery(store.bytes,pending));
+    assert(!owner.locked() && owner.waiting_for_admin() && decode_delivery(store.bytes,pending));
+    assert(pending.pending==MessageIntent::create);
+    assert(owner.prepare(c,9,-123,4000000).action==A::none);
+    assert(owner.resolve_create(false,4000001) && decode_delivery(store.bytes,pending));
     assert(pending.pending==MessageIntent::none && pending.acknowledged==1);
     auto later=store;
     DeliveryOwner<Store> next_boot(later);

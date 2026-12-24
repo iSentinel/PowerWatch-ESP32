@@ -70,6 +70,7 @@ public:
         if (!configured_) return ChainResult::idle;
         if (now<last_) return lock();
         last_=now;
+        if (owner_.waiting_for_admin()) return ChainResult::waiting;
         const auto p=voltage_projection(meter_,sample,now,admitted);
         if (!p.context.admitted) return ChainResult::idle;
         // Photo reports are only for "power is on"; other states post nothing.
@@ -86,6 +87,12 @@ public:
         }
         return lock();
     }
+    // Same as DeliveryChain::resolve_create: the admin's /sent or /resend.
+    bool resolve_create(bool posted,std::uint64_t now) {
+        if (!configured_ || locked_ || now<last_) return false;
+        last_=now;
+        return owner_.resolve_create(posted,now);
+    }
 private:
     ChainResult lock() { locked_=true; return ChainResult::locked; }
     template<class Driver>
@@ -101,6 +108,7 @@ private:
         const auto reply=decode_bot_reply(response.body,response.status,
                                           response.authenticated_complete,pending);
         if (!owner_.accept(pending.attempt,reply,now) || owner_.locked()) return lock();
+        if (owner_.waiting_for_admin()) return ChainResult::waiting;
         if (reply.outcome!=RetryResult::accepted && reply.outcome!=RetryResult::unchanged)
             return ChainResult::cooldown;  // not sent; tried again after the pause
         sent_=image; sent_sequence_=pending.pending_sequence;

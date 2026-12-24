@@ -103,12 +103,18 @@ void faults() {
         assert(chain.configure(ip,1,-123,1,true,0));
         store.fail=fault==0; d.complete=fault!=1; d.fail_ack=fault==2;
         if(fault==3) d.body=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
-        // NVS failures lock; an unclear reply only sets a pause.
+        // NVS failures lock. No reply, or a reply that is not a photo,
+        // leaves the new post unclear: it waits for the admin.
         const bool nvs=fault==0 || fault==2;
-        const auto expected=nvs?ChainResult::locked:ChainResult::cooldown;
+        const auto expected=nvs?ChainResult::locked:ChainResult::waiting;
         assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==expected);
         assert(d.calls==(fault?1:0));
         if(fault==2) assert(store.state().pending==MessageIntent::create);
+        if(!nvs) {
+            assert(store.state().pending==MessageIntent::create);
+            assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==ChainResult::waiting);
+            assert(chain.resolve_create(false,d.now) && d.calls==1);
+        }
         if(!nvs) assert(store.state().pending==MessageIntent::none);
         const auto again=nvs?ChainResult::locked:ChainResult::idle;
         assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==again);

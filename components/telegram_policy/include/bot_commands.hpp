@@ -6,7 +6,9 @@
 
 namespace powerwatch {
 
-enum class BotCommandKind { ignore, help, status };
+// sent / resend: the admin's answer after a new channel message whose
+// result is unknown (see resolve_unknown_create).
+enum class BotCommandKind { ignore, help, status, sent, resend };
 
 // Only a private text message from an admin is a command. "/cmd@bot"
 // and trailing words are accepted; anything else is ignored silently.
@@ -17,11 +19,26 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
     text = text.substr(0, text.find('@'));
     if (text == "/start" || text == "/help") return BotCommandKind::help;
     if (text == "/status") return BotCommandKind::status;
+    if (text == "/sent") return BotCommandKind::sent;
+    if (text == "/resend") return BotCommandKind::resend;
     return BotCommandKind::ignore;
 }
 
 inline std::string_view help_text() {
-    return "Команди:\n/status — напруга зараз\n/help — ця довідка";
+    return "Команди:\n/status — напруга зараз\n/help — ця довідка\n"
+           "/sent — повідомлення вже є в каналі\n/resend — надіслати його ще раз";
+}
+
+// Sent to every admin once when a new channel message has an unknown
+// result. Nothing is posted to the channel until one of them answers.
+inline std::string_view unknown_create_text() {
+    return "Не знаю, чи дійшло останнє повідомлення в канал. Перевірте канал:\n"
+           "/sent — воно там є\n/resend — його немає, надіслати ще раз";
+}
+
+// Answer to /sent or /resend.
+inline std::string_view resolve_answer_text(bool done) {
+    return done ? "Добре, продовжую." : "Зараз нема чого підтверджувати.";
 }
 
 // Status answer from the same projection that feeds the channel message.

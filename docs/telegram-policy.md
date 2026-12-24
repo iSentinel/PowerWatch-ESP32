@@ -409,10 +409,21 @@ Nothing here locks the bot or restarts the board:
   is a new message.
 - "Message is not modified" counts as success.
 - Telegram says "too many requests": wait as long as it asks.
-- No clear answer (timeout, cut connection, the board stopped during the
-  send): the attempt is dropped. An edit is simply repeated. A create
-  waits at least 5 minutes, because in rare cases it was posted and the
-  repeat makes a second copy.
+- No clear answer for an edit (timeout, cut connection, the board
+  stopped during the send): the attempt is dropped and the edit is
+  repeated later. Repeating an edit is harmless.
+- No clear answer for a new message: Telegram may have posted it, so a
+  repeat could make a second copy. The bot never repeats it by itself.
+  The open attempt stays in NVS, also across a reboot, nothing more is
+  posted to the channel, and every admin gets one private message:
+  «Не знаю, чи дійшло останнє повідомлення в канал…». The admin looks at
+  the channel and answers:
+  - `/sent`: the message is there. Its ID is unknown, so it is not edited;
+    the next change of state posts a new message. If the open message is
+    from before a reboot, the current state is posted as a new message.
+  - `/resend`: the message is not there; it is sent again after 1 minute.
+  Without an admin list nobody can answer, so set `--telegram-admins`
+  when you provision the board.
 - The pause grows with failures in a row: 1, 5, then 30 minutes. The
   startup check (getMe, getChatMember) uses the same pauses.
 
@@ -429,6 +440,8 @@ read and skipped without an answer.
 |---------|--------|
 | `/start`, `/help` | list of commands |
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
+| `/sent` | answer after an unclear new message: it is in the channel |
+| `/resend` | answer after an unclear new message: send it again |
 
 How it works (`components/telegram_policy/include/bot_commands.hpp`):
 - after the startup check (getMe, getChatMember) passes, the worker asks

@@ -9,20 +9,19 @@ import re
 import struct
 
 EXPECTED = {
-    0x0: ("bootloader/bootloader.bin", 0x10000),
-    0x10000: ("partition_table/partition-table.bin", 0x1000),
-    0x17000: ("ota_data_initial.bin", 0x2000),
+    0x0: ("bootloader/bootloader.bin", 0x8000),
+    0x8000: ("partition_table/partition-table.bin", 0x1000),
+    0xF000: ("ota_data_initial.bin", 0x2000),
     0x20000: ("powerwatch.bin", 0x600000),
 }
-# Reviewed unsigned GEEK table (ESP-IDF v5.5.6). Last field: flags,
-# 1 = "encrypted" (only has an effect when flash encryption is on).
+# Reviewed unsigned GEEK table (ESP-IDF v5.5.6, no partition flags).
 PARTITIONS = (
-    (1, 2, 0x11000, 0x6000, b"nvs", 0),
-    (1, 0, 0x17000, 0x2000, b"otadata", 0),
-    (1, 1, 0x19000, 0x1000, b"phy_init", 0),
-    (0, 16, 0x20000, 0x600000, b"ota_0", 0),
-    (0, 17, 0x620000, 0x600000, b"ota_1", 0),
-    (1, 3, 0xC20000, 0x20000, b"coredump", 1),
+    (1, 2, 0x9000, 0x6000, b"nvs"),
+    (1, 0, 0xF000, 0x2000, b"otadata"),
+    (1, 1, 0x11000, 0x1000, b"phy_init"),
+    (0, 16, 0x20000, 0x600000, b"ota_0"),
+    (0, 17, 0x620000, 0x600000, b"ota_1"),
+    (1, 3, 0xC20000, 0x20000, b"coredump"),
 )
 PARTITION_BYTES = 0xC00
 MD5_HEADER = b"\xeb\xeb" + b"\xff" * 14
@@ -66,8 +65,7 @@ def verify_partition_table(root):
     data = file_bytes(root, "partition_table/partition-table.bin")
     if len(data) != PARTITION_BYTES:
         raise ValueError("Partition table length mismatch")
-    for index, entry in enumerate(PARTITIONS):
-        kind, subtype, offset, size, name, flags = entry
+    for index, (kind, subtype, offset, size, name) in enumerate(PARTITIONS):
         fields = struct.unpack_from("<HBBII16sI", data, index * 32)
         expected = (
             0x50AA,
@@ -76,7 +74,7 @@ def verify_partition_table(root):
             offset,
             size,
             name.ljust(16, b"\x00"),
-            flags,
+            0,
         )
         if fields != expected:
             raise ValueError(f"Partition record mismatch: {name.decode()}")

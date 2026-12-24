@@ -28,8 +28,8 @@ constexpr MessageIntent message_intent(const MessageContext& c) {
         return MessageIntent::reconcile;
     const bool absent = c.current == MainsState::absent;
     if (c.event_sequence == c.previous_sequence) {
-        if (!c.identity_known) return MessageIntent::create;  // last message was lost
-        return absent ? MessageIntent::none : MessageIntent::edit;
+        // Already posted. Without a known message there is nothing to edit.
+        return absent || !c.identity_known ? MessageIntent::none : MessageIntent::edit;
     }
     if (c.event.change == SupplyChange::baseline && c.identity_known && !absent)
         return MessageIntent::edit;

@@ -19,8 +19,9 @@ inline BootRebindPlan plan_boot_rebind(const DeliveryRecord& current,
     DeliveryState state{};
     if (!decode_delivery(current,state) || state.chat_id!=chat ||
         state.bot_id!=bot || state.boot_id==boot) return plan;
-    // An unfinished send from the last boot is closed here as "no clear
-    // answer" (see resolve_interrupted), so it never needs a manual check.
+    // An unfinished edit from the last boot is closed here (see
+    // resolve_interrupted). An unfinished create is kept for the admin and
+    // marked as coming from an earlier boot (see previous_boot_sequence).
     if (state.attempt==std::numeric_limits<std::uint64_t>::max() ||
         !resolve_interrupted(state)) {
         plan.result=BootRebindResult::manual_reconciliation;
@@ -30,6 +31,7 @@ inline BootRebindPlan plan_boot_rebind(const DeliveryRecord& current,
     // Retain message identity, attempt, cooldown and rate-limit budget.
     state.boot_id=boot;
     state.acknowledged=0;
+    if (unknown_create(state)) state.pending_sequence=previous_boot_sequence;
     if (encode_delivery(state,plan.next)) plan.result=BootRebindResult::ready;
     return plan;
 }

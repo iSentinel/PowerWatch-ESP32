@@ -57,17 +57,38 @@ public:
     void poll_commands(const VoltageProjection& projection,LiveBotGate gate,void* context,
                        const std::atomic_bool& cancel,const TelegramAdmins& admins) {
         if (!verified_ || failed_ || !admins.count) return;
+        BotPostDriver driver({token_.data(),token_size_},gate,context,cancel);
+        notify_admins(driver,admins);
         BotUpdate update{};
         if (!fetch_update(gate,context,cancel,update)) return;
         const auto kind=classify_command(update,admins);
         if (kind==BotCommandKind::ignore) return;
-        BotPostDriver driver({token_.data(),token_size_},gate,context,cancel);
-        const auto text=kind==BotCommandKind::status?status_text(projection):help_text();
+        send_private(driver,update.chat,answer(kind,projection,driver.now_ms()));
+    }
+    // True while a new channel message waits for the admin's /sent or /resend.
+    bool waiting_for_admin() const { return chain_.waiting_for_admin(); }
+private:
+    std::string_view answer(BotCommandKind kind,const VoltageProjection& projection,
+                            std::uint64_t now) {
+        if (kind==BotCommandKind::status) return status_text(projection);
+        if (kind==BotCommandKind::help) return help_text();
+        const bool done=chain_.resolve_create(kind==BotCommandKind::sent,now);
+        if (done) notified_=false;
+        return resolve_answer_text(done);
+    }
+    // Ask the admins once per unknown create. In a private chat the chat
+    // ID is the user ID. A failed notice is not repeated; /status still works.
+    void notify_admins(BotPostDriver& driver,const TelegramAdmins& admins) {
+        if (notified_ || !chain_.waiting_for_admin()) return;
+        notified_=true;
+        for (std::size_t i=0;i<admins.count;++i)
+            send_private(driver,admins.ids[i],unknown_create_text());
+    }
+    void send_private(BotPostDriver& driver,std::int64_t chat,std::string_view text) {
         BotRequest reply{};
-        if (make_private_reply(update.chat,text,reply)) driver.post(reply);
+        if (make_private_reply(chat,text,reply)) driver.post(reply);
         cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
     }
-private:
     // Ask Telegram for the next message when the poll interval has passed.
     bool fetch_update(LiveBotGate gate,void* context,const std::atomic_bool& cancel,
                       BotUpdate& update) {
@@ -116,6 +137,7 @@ private:
     std::uint64_t bot_=0;
     CommandPoller poller_{};
     bool cleanup_ok_=true;
+    bool notified_=false;  // admins were asked about the unknown create
     bool admitted_=false,attempted_=false,prepared_=false,verified_=false,failed_=false;
     DeliveryNvs store_;
     DeliveryChain<DeliveryNvs> chain_;

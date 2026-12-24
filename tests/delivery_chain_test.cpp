@@ -87,29 +87,69 @@ void faults() {
     assert(locked.configure(ip,1,-123,1,true,0));
     broken.fail=true;
     assert(locked.step(d,sample(0),0)==ChainResult::locked && !d.calls);
-    // fault 1: no complete reply: the attempt is dropped and retried later.
+    // fault 1: an edit without a complete reply is dropped and tried again.
     Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
     assert(chain.configure(ip,1,-123,1,true,0));
+    assert(chain.step(driver,sample(0),0)==ChainResult::delivered);
     driver.complete=false;
-    assert(chain.step(driver,sample(0),0)==ChainResult::cooldown && driver.calls==1);
+    driver.now=60000;
+    auto edit=sample(60000,1,MainsState::present,MainsState::unknown,231);
+    assert(chain.step(driver,edit,60000)==ChainResult::cooldown && driver.calls==2);
     assert(store.state().pending==MessageIntent::none);
-    assert(store.state().cooldown_seconds==uncertain_create_pause);
     driver.complete=true;
-    driver.now=uncertain_create_pause*1000-1;
-    assert(chain.step(driver,sample(driver.now),driver.now)==ChainResult::idle);
-    driver.now+=1;
-    assert(chain.step(driver,sample(driver.now),driver.now)==ChainResult::delivered);
-    assert(driver.calls==2 && store.state().rate_failures==0);
-    // fault 2: the stored reply cannot be written: locked.
+    driver.now=120000;
+    assert(chain.step(driver,sample(120000,1,MainsState::present,MainsState::unknown,231),
+                      120000)==ChainResult::delivered && driver.calls==3);
+    // fault 2: the stored reply cannot be written: locked. The next start
+    // keeps the unfinished create and waits for the admin.
     Store late; Driver ld{late}; DeliveryChain<Store> late_chain(late);
     assert(late_chain.configure(ip,1,-123,1,true,0));
     ld.fail_ack=true;
     assert(late_chain.step(ld,sample(0),0)==ChainResult::locked);
     assert(late.state().pending==MessageIntent::create);
-    DeliveryChain<Store> recovery(late);  // next start closes the unfinished send
+    DeliveryChain<Store> recovery(late);
     late.fail=false;
     assert(recovery.configure(ip,1,-123,1,true,0));
-    assert(late.state().pending==MessageIntent::none);
+    assert(late.state().pending==MessageIntent::create && recovery.waiting_for_admin());
+    assert(recovery.step(ld,sample(1),1)==ChainResult::waiting && ld.calls==1);
+}
+// Telegram posted the new message but the answer was lost. The bot must
+// not post it again by itself; the admin's /sent closes it.
+void response_lost() {
+    Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
+    assert(chain.configure(ip,1,-123,1,true,0));
+    driver.complete=false;
+    assert(chain.step(driver,sample(0),0)==ChainResult::waiting && driver.calls==1);
+    assert(store.state().pending==MessageIntent::create);
+    driver.complete=true;
+    for (std::uint64_t t=1000;t<4000000;t+=600000) {  // about an hour: no repeat
+        driver.now=t;
+        assert(chain.step(driver,sample(t),t)==ChainResult::waiting);
+    }
+    assert(driver.calls==1);
+    driver.now=4000000;
+    assert(chain.resolve_create(true,driver.now) && !chain.waiting_for_admin());
+    assert(store.state().pending==MessageIntent::none && store.state().acknowledged==1);
+    assert(!chain.resolve_create(true,driver.now));  // nothing left to answer
+    driver.now+=60000;
+    assert(chain.step(driver,sample(driver.now),driver.now)==ChainResult::idle);
+    assert(driver.calls==1);  // same state: not posted twice
+    driver.now+=1;
+    assert(chain.step(driver,sample(driver.now,2,MainsState::absent,MainsState::present),
+                      driver.now)==ChainResult::delivered && driver.calls==2);
+}
+// The admin says the message is not in the channel: it is sent again.
+void resend() {
+    Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
+    assert(chain.configure(ip,1,-123,1,true,0));
+    driver.complete=false;
+    assert(chain.step(driver,sample(0),0)==ChainResult::waiting);
+    driver.complete=true;
+    assert(chain.resolve_create(false,1000));
+    assert(chain.step(driver,sample(60999),60999)==ChainResult::idle && driver.calls==1);
+    driver.now=61000;
+    assert(chain.step(driver,sample(61000),61000)==ChainResult::delivered);
+    assert(driver.calls==2 && store.state().message_id==10);
 }
 void rate_limit() {
     Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
@@ -146,6 +186,6 @@ int main() {
         assert(chain.step(driver,sample(0),0)==ChainResult::locked);
         assert(!store.writes && !driver.calls);
     }
-    normal(); faults(); rate_limit();
-    std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, outage and return, retry after failure, 429)");
+    normal(); faults(); rate_limit(); response_lost(); resend();
+    std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, outage and return, retry after failure, 429, lost reply waits for admin, resend)");
 }

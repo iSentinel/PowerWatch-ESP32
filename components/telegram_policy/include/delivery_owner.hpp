@@ -13,13 +13,15 @@ public:
     DeliveryOwner(const DeliveryOwner&) = delete;
     DeliveryOwner& operator=(const DeliveryOwner&) = delete;
 
-    // Read the record. An unfinished send left by a stop or reboot is
-    // closed first (see resolve_interrupted), so it never blocks the bot.
+    // Read the record. An unfinished edit left by a stop or reboot is
+    // closed first (see resolve_interrupted). An unfinished create waits
+    // for the admin (waiting_for_admin).
     bool load(std::uint64_t now) {
         if (loaded_ || locked_) return false;
         DeliveryRecord bytes{};
         if (!store_.read(bytes) || !decode_delivery(bytes,state_)) return fail();
-        if (state_.pending!=MessageIntent::none) {
+        if (unknown_create(state_)) unknown_=true;
+        else if (state_.pending!=MessageIntent::none) {
             auto next=state_;
             if (!resolve_interrupted(next) || !persist(next)) return fail();
         }
@@ -50,6 +52,7 @@ public:
 
     DeliveryPlan prepare(MessageContext context,std::uint64_t boot,std::int64_t chat,std::uint64_t now) {
         if (!loaded_ || locked_ || active_ || !advance(now)) return {DeliveryAction::reconcile,state_};
+        if (unknown_) return {DeliveryAction::none,state_};  // waiting for the admin
         auto plan=plan_delivery(state_,context,boot,chat);
         if (plan.action==DeliveryAction::reconcile) {
             fail();
@@ -67,6 +70,12 @@ public:
     // before the next one (see settle_reply). Never locks on a bad reply.
     bool accept(std::uint64_t attempt,const BotReply& reply,std::uint64_t now) {
         if (!loaded_ || locked_ || !active_ || !advance(now)) return false;
+        const bool verified=reply.outcome!=RetryResult::uncertain;
+        if (!verified && unknown_create(state_) && attempt==state_.attempt) {
+            active_=false;  // keep the open create in NVS for the admin
+            unknown_=true;
+            return true;
+        }
         auto next=state_;
         if (!settle_reply(next,attempt,reply)) return fail();
         if (!delay(now,next.cooldown_seconds) || !persist(next)) return false;
@@ -74,6 +83,20 @@ public:
         return true;
     }
     bool locked() const { return locked_; }
+    // A new message may or may not be in the channel; nothing is sent
+    // until the admin answers (resolve_create).
+    bool waiting_for_admin() const { return unknown_; }
+
+    // The admin's answer: posted=true "it is in the channel",
+    // false "send it again".
+    bool resolve_create(bool posted,std::uint64_t now) {
+        if (!loaded_ || locked_ || !unknown_ || !advance(now)) return false;
+        auto next=state_;
+        if (!resolve_unknown_create(next,posted)) return fail();
+        if (!delay(now,next.cooldown_seconds) || !persist(next)) return false;
+        unknown_=false;
+        return true;
+    }
 
 private:
     bool advance(std::uint64_t now) {
@@ -98,6 +121,6 @@ private:
     Store& store_;
     DeliveryState state_{};
     std::uint64_t last_=0, due_=0;
-    bool loaded_=false, locked_=false, active_=false;
+    bool loaded_=false, locked_=false, active_=false, unknown_=false;
 };
 }
