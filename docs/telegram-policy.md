@@ -487,7 +487,8 @@ test of rollback on the board.
 ### Outage journal
 `/outages` reads the journal (`power_core/outage_journal`). It holds the last
 64 outages in the `pw_journal/outages_v1` NVS blob, so it survives a restart,
-and it is written only when the power goes off or comes back.
+and it is written only when the power goes off or comes back. A failed write
+is repeated after 1, 5 and then every 30 minutes, until it succeeds.
 
 - An outage means that all three phases are off, the same as «Світла немає»
   in the channel. One phase with power ends it.

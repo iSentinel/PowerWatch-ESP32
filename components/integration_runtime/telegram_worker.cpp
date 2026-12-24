@@ -27,7 +27,7 @@ std::uint64_t boot=0;
 // the bot starts again after a lock.
 ChannelTracker tracker;
 // Used only by the Telegram task.
-OutageJournal journal;
+StoredJournal journal;
 VoltageDay voltage_day;
 TelegramQualifiedGate qualified=nullptr;
 TelegramNote channel_note=nullptr;
@@ -88,18 +88,16 @@ std::int64_t unix_time() {
     return clock_plausible()?static_cast<std::int64_t>(std::time(nullptr)):0;
 }
 
-// Writes a power cut or its end to the journal. After a failed save the
-// journal goes on in memory and is saved again with the next change.
+// Writes a power cut or its end to the journal, and repeats a failed save.
 void note_outage(const ChannelStatus& status) {
-    if (journal.update(status.state,status.since_unix,unix_time()) &&
-        !save_outage_journal(journal))
+    if (!journal.update(status.state,status.since_unix,unix_time(),uptime_ms()))
         ESP_LOGW(tag,"outage journal was not saved");
 }
 
 // Answer to /outages.
 std::string_view outages_now() {
     static OutageReport text;
-    return outage_report(journal,unix_time(),text);
+    return outage_report(journal.journal(),unix_time(),text);
 }
 
 // Answer to /chart.
@@ -167,7 +165,7 @@ constexpr TickType_t relock_pause=pdMS_TO_TICKS(30*60*1000);
 constexpr TickType_t cancel_check=pdMS_TO_TICKS(1000);
 
 void run(void*) {
-    if (!load_outage_journal(journal)) ESP_LOGI(tag,"outage journal starts empty");
+    if (!journal.load()) ESP_LOGI(tag,"outage journal starts empty");
     while (run_once()==TelegramPhase::locked) {
         ESP_LOGW(tag,"locked; trying again in 30 minutes");
         for (TickType_t waited=0;waited<relock_pause && !cancel.load();waited+=cancel_check) {
