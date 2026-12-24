@@ -416,12 +416,21 @@ Nothing here locks the bot or restarts the board:
   repeat could make a second copy. The bot never repeats it by itself.
   The open attempt stays in NVS, also across a reboot, nothing more is
   posted to the channel, and every admin gets one private message:
-  «Не знаю, чи дійшло останнє повідомлення в канал…». The admin looks at
-  the channel and answers:
-  - `/sent`: the message is there. Its ID is unknown, so it is not edited;
+  «Не знаю, чи дійшло останнє повідомлення в канал…» with a short code,
+  for example `17-a3f9`. The code is the attempt number plus a check made
+  from the channel ID and that number. `/status` repeats the question
+  while it is open. The admin looks at the channel and answers with the
+  code:
+  - `/sent 17-a3f9`: the message is there. Its ID is unknown, so it is not edited;
     the next change of state posts a new message. If the open message is
     from before a reboot, the current state is posted as a new message.
-  - `/resend`: the message is not there; it is sent again after 1 minute.
+  - `/resend 17-a3f9`: the message is not there; it is sent again after
+    1 minute. If that try is unclear too, it gets a new code.
+  An answer without the code, with an old code (an earlier problem), or a
+  second admin's answer after the first one changes nothing; the bot
+  replies «Код не підходить…». Attempt numbers only grow and are kept
+  across a reboot, so the code from before a reboot still works for the
+  same open message and never for another one.
   Without an admin list nobody can answer, so set `--telegram-admins`
   when you provision the board.
 - The pause grows with failures in a row: 1, 5, then 30 minutes. The
@@ -440,8 +449,8 @@ read and skipped without an answer.
 |---------|--------|
 | `/start`, `/help` | list of commands |
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
-| `/sent` | answer after an unclear new message: it is in the channel |
-| `/resend` | answer after an unclear new message: send it again |
+| `/sent КОД` | answer after an unclear new message: it is in the channel |
+| `/resend КОД` | answer after an unclear new message: send it again |
 
 How it works (`components/telegram_policy/include/bot_commands.hpp`):
 - after the startup check (getMe, getChatMember) passes, the worker asks

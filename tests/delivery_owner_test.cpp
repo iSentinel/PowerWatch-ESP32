@@ -79,7 +79,10 @@ int main() {
     assert(recovery.load(0) && !recovery.locked() && reboot.writes==1);
     assert(recovery.waiting_for_admin());
     assert(recovery.prepare(c,9,-123,3600000).action==A::none && reboot.writes==1);
-    assert(recovery.resolve_create(false,3600000) && !recovery.waiting_for_admin());
+    CreateCode code{};
+    assert(recovery.create_code(code));
+    assert(!recovery.resolve_create(false,"/resend",3600000) && recovery.waiting_for_admin());
+    assert(recovery.resolve_create(false,code.data(),3600000) && !recovery.waiting_for_admin());
     DeliveryState closed{};
     assert(decode_delivery(reboot.bytes,closed) && closed.pending==MessageIntent::none);
     assert(closed.acknowledged==0 && closed.cooldown_seconds==60);
@@ -124,7 +127,8 @@ int main() {
     assert(!owner.locked() && owner.waiting_for_admin() && decode_delivery(store.bytes,pending));
     assert(pending.pending==MessageIntent::create);
     assert(owner.prepare(c,9,-123,4000000).action==A::none);
-    assert(owner.resolve_create(false,4000001) && decode_delivery(store.bytes,pending));
+    assert(owner.create_code(code));
+    assert(owner.resolve_create(false,code.data(),4000001) && decode_delivery(store.bytes,pending));
     assert(pending.pending==MessageIntent::none && pending.acknowledged==1);
     auto later=store;
     DeliveryOwner<Store> next_boot(later);

@@ -1,6 +1,10 @@
 #pragma once
 #include "bot_reply.hpp"
+#include "delivery_record.hpp"
 #include "delivery_transaction.hpp"
+#include <array>
+#include <cstdio>
+#include <string_view>
 
 namespace powerwatch {
 // Rules for what happens after a send that did not succeed. None of them
@@ -14,7 +18,8 @@ namespace powerwatch {
 //   the send): the attempt is dropped; repeating an edit is harmless.
 // - No clear answer for a NEW message: it may already be in the channel,
 //   and a repeat would post it twice. The attempt stays open until an
-//   admin checks the channel and answers (resolve_unknown_create).
+//   admin checks the channel and answers with its code
+//   (resolve_unknown_create, create_code).
 
 // Pause in seconds after the given number of failures in a row (1 to 3).
 constexpr std::uint32_t failure_pause(std::uint8_t failures) {
@@ -89,13 +94,47 @@ inline bool resolve_interrupted(DeliveryState& s) {
     return settle_reply(s, s.attempt, BotReply{});
 }
 
+// Short code that names one open create, like "17-a3f9": the attempt
+// number and a check made from the channel ID and that number. The admin
+// repeats it in /sent or /resend. Attempt numbers only grow and survive a
+// reboot, so an old answer, an answer to another channel, or a second
+// admin answering after the first never matches the open attempt.
+using CreateCode = std::array<char, 32>;
+
+inline std::uint16_t create_check(const DeliveryState& s) {
+    std::array<std::uint8_t, 16> bytes{};
+    const auto chat = static_cast<std::uint64_t>(s.chat_id);
+    for (unsigned i = 0; i < 8; ++i) {
+        bytes[i] = static_cast<std::uint8_t>(chat >> (8 * i));
+        bytes[8 + i] = static_cast<std::uint8_t>(s.attempt >> (8 * i));
+    }
+    return static_cast<std::uint16_t>(delivery_crc(bytes.data(), bytes.size()));
+}
+
+// Writes the code of the open create. False if no create is open.
+inline bool create_code(const DeliveryState& s, CreateCode& out) {
+    out = {};
+    if (!unknown_create(s)) return false;
+    std::snprintf(out.data(), out.size(), "%llu-%04x",
+                  static_cast<unsigned long long>(s.attempt),
+                  static_cast<unsigned>(create_check(s)));
+    return true;
+}
+
+inline bool create_code_matches(const DeliveryState& s, std::string_view code) {
+    CreateCode own{};
+    return create_code(s, own) && code == std::string_view(own.data());
+}
+
 // The admin looked at the channel after a create with unknown result.
+// code must be the code of the open create (create_code); any other code
+// changes nothing and returns false.
 // posted=true: the message is there. Its ID is unknown, so it cannot be
 // edited; the next change of state posts a new message. For a message
 // from an earlier boot the current state is posted as a new message.
 // posted=false: it is not there; it is sent again after a short pause.
-inline bool resolve_unknown_create(DeliveryState& s, bool posted) {
-    if (!unknown_create(s)) return false;
+inline bool resolve_unknown_create(DeliveryState& s, bool posted, std::string_view code) {
+    if (!create_code_matches(s, code)) return false;
     const auto sequence = s.pending_sequence;
     if (!settle_delivery(s, s.attempt, DeliveryOutcome::abandoned, 0, 0)) return false;
     if (posted) {

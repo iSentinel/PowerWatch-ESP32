@@ -112,6 +112,15 @@ void faults() {
     assert(recovery.configure(ip,1,-123,1,true,0));
     assert(late.state().pending==MessageIntent::create && recovery.waiting_for_admin());
     assert(recovery.step(ld,sample(1),1)==ChainResult::waiting && ld.calls==1);
+    // The code from before the restart still names the same attempt.
+    CreateCode code{};
+    assert(create_code(late.state(),code) && recovery.create_code(code));
+    assert(recovery.resolve_create(true,code.data(),2) && ld.calls==1);
+}
+CreateCode open_code(const DeliveryChain<Store>& chain) {
+    CreateCode code{};
+    assert(chain.create_code(code));
+    return code;
 }
 // Telegram posted the new message but the answer was lost. The bot must
 // not post it again by itself; the admin's /sent closes it.
@@ -128,9 +137,14 @@ void response_lost() {
     }
     assert(driver.calls==1);
     driver.now=4000000;
-    assert(chain.resolve_create(true,driver.now) && !chain.waiting_for_admin());
+    const auto code=open_code(chain);
+    // No code, a made-up code or one for another attempt change nothing.
+    assert(!chain.resolve_create(true,"",driver.now));
+    assert(!chain.resolve_create(true,"2-0000",driver.now) && chain.waiting_for_admin());
+    assert(chain.resolve_create(true,code.data(),driver.now) && !chain.waiting_for_admin());
     assert(store.state().pending==MessageIntent::none && store.state().acknowledged==1);
-    assert(!chain.resolve_create(true,driver.now));  // nothing left to answer
+    // A second admin answers late with the same code: nothing changes.
+    assert(!chain.resolve_create(false,code.data(),driver.now));
     driver.now+=60000;
     assert(chain.step(driver,sample(driver.now),driver.now)==ChainResult::idle);
     assert(driver.calls==1);  // same state: not posted twice
@@ -139,17 +153,26 @@ void response_lost() {
                       driver.now)==ChainResult::delivered && driver.calls==2);
 }
 // The admin says the message is not in the channel: it is sent again.
+// The answer to an earlier unclear message cannot close a later one.
 void resend() {
     Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
     assert(chain.configure(ip,1,-123,1,true,0));
     driver.complete=false;
     assert(chain.step(driver,sample(0),0)==ChainResult::waiting);
-    driver.complete=true;
-    assert(chain.resolve_create(false,1000));
-    assert(chain.step(driver,sample(60999),60999)==ChainResult::idle && driver.calls==1);
+    const auto first=open_code(chain);
+    assert(chain.resolve_create(false,first.data(),1000));
     driver.now=61000;
-    assert(chain.step(driver,sample(61000),61000)==ChainResult::delivered);
-    assert(driver.calls==2 && store.state().message_id==10);
+    assert(chain.step(driver,sample(61000),61000)==ChainResult::waiting && driver.calls==2);
+    const auto second=open_code(chain);
+    assert(std::string_view(first.data())!=std::string_view(second.data()));
+    assert(!chain.resolve_create(true,first.data(),61001) && chain.waiting_for_admin());
+    driver.complete=true;
+    assert(chain.resolve_create(false,second.data(),62000));
+    driver.now=121999;
+    assert(chain.step(driver,sample(121999),121999)==ChainResult::idle && driver.calls==2);
+    driver.now=122000;
+    assert(chain.step(driver,sample(122000),122000)==ChainResult::delivered);
+    assert(driver.calls==3 && store.state().message_id==10);
 }
 void rate_limit() {
     Store store; Driver driver{store}; DeliveryChain<Store> chain(store);
@@ -187,5 +210,5 @@ int main() {
         assert(!store.writes && !driver.calls);
     }
     normal(); faults(); rate_limit(); response_lost(); resend();
-    std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, outage and return, retry after failure, 429, lost reply waits for admin, resend)");
+    std::puts("Telegram delivery chain: PASS (persist-before-POST, dedup, outage and return, retry after failure, 429, lost reply waits for admin, codes: wrong, old, second admin, reboot)");
 }

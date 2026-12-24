@@ -113,7 +113,9 @@ void faults() {
         if(!nvs) {
             assert(store.state().pending==MessageIntent::create);
             assert(chain.step(d,sample(d.now),f.report(d.now),d.now,true)==ChainResult::waiting);
-            assert(chain.resolve_create(false,d.now) && d.calls==1);
+            CreateCode code{};
+            assert(create_code(store.state(),code));
+            assert(chain.resolve_create(false,code.data(),d.now) && d.calls==1);
         }
         if(!nvs) assert(store.state().pending==MessageIntent::none);
         const auto again=nvs?ChainResult::locked:ChainResult::idle;

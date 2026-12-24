@@ -43,10 +43,11 @@ public:
     }
     bool locked() const { return locked_ || owner_.locked(); }
     bool waiting_for_admin() const { return configured_ && owner_.waiting_for_admin(); }
-    bool resolve_create(bool posted,std::uint64_t now) {
+    bool create_code(CreateCode& out) const { return configured_ && owner_.create_code(out); }
+    bool resolve_create(bool posted,std::string_view code,std::uint64_t now) {
         if (!configured_ || locked_ || now<last_) return false;
         last_=now;
-        if (owner_.resolve_create(posted,now)) return true;
+        if (owner_.resolve_create(posted,code,now)) return true;
         locked_=owner_.locked();
         return false;
     }

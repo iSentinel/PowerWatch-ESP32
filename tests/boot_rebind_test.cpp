@@ -44,7 +44,14 @@ int main() {
     assert(plan.result==R::ready && decode_delivery(plan.next,next));
     assert(next.pending==MessageIntent::create && next.boot_id==6 &&
            next.pending_sequence==previous_boot_sequence && unknown_create(next));
-    assert(resolve_unknown_create(next,true) && next.pending==MessageIntent::none &&
+    // The code stays the same across the reboot: same attempt and channel.
+    CreateCode before{}, after{};
+    assert(create_code(s,before) && create_code(next,after));
+    assert(std::string_view(before.data())==after.data());
+    auto older=s; --older.attempt;  // an answer to an earlier attempt
+    CreateCode stale{};
+    assert(create_code(older,stale) && !resolve_unknown_create(next,true,stale.data()));
+    assert(resolve_unknown_create(next,true,after.data()) && next.pending==MessageIntent::none &&
            next.acknowledged==0 && next.message_id==0);
     assert(plan_delivery(next,c,6,-123).next.pending==MessageIntent::create);
     // Three rate limits in a row no longer need a manual check.

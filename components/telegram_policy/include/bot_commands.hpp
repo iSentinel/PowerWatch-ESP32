@@ -2,6 +2,8 @@
 #include "bot_reply.hpp"
 #include "delivery_chain.hpp"
 #include "telegram_admins.hpp"
+#include <array>
+#include <cstdio>
 #include <string_view>
 
 namespace powerwatch {
@@ -24,21 +26,37 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
     return BotCommandKind::ignore;
 }
 
-inline std::string_view help_text() {
-    return "Команди:\n/status — напруга зараз\n/help — ця довідка\n"
-           "/sent — повідомлення вже є в каналі\n/resend — надіслати його ще раз";
+// The word after the command, for example the code in "/sent 17-a3f9".
+inline std::string_view command_argument(const BotUpdate& update) {
+    std::string_view text(update.text.data());
+    const auto space = text.find(' ');
+    if (space == text.npos) return {};
+    text = text.substr(space + 1);
+    return text.substr(0, text.find(' '));
 }
 
-// Sent to every admin once when a new channel message has an unknown
-// result. Nothing is posted to the channel until one of them answers.
-inline std::string_view unknown_create_text() {
-    return "Не знаю, чи дійшло останнє повідомлення в канал. Перевірте канал:\n"
-           "/sent — воно там є\n/resend — його немає, надіслати ще раз";
+inline std::string_view help_text() {
+    return "Команди:\n/status — напруга зараз\n/help — ця довідка\n"
+           "/sent КОД — повідомлення вже є в каналі\n/resend КОД — надіслати його ще раз\n"
+           "КОД бот надсилає разом із питанням.";
+}
+
+// Text with the code, sent to every admin once when a new channel message
+// has an unknown result. Nothing is posted until one of them answers.
+using AdminNotice = std::array<char, 384>;
+inline std::string_view unknown_create_text(std::string_view code, AdminNotice& out) {
+    const int n = std::snprintf(out.data(), out.size(),
+        "Не знаю, чи дійшло останнє повідомлення в канал. Перевірте канал:\n"
+        "/sent %.*s — воно там є\n/resend %.*s — його немає, надіслати ще раз",
+        static_cast<int>(code.size()), code.data(), static_cast<int>(code.size()), code.data());
+    return n > 0 && static_cast<std::size_t>(n) < out.size() ? std::string_view(out.data(), n)
+                                                             : std::string_view{};
 }
 
 // Answer to /sent or /resend.
 inline std::string_view resolve_answer_text(bool done) {
-    return done ? "Добре, продовжую." : "Зараз нема чого підтверджувати.";
+    return done ? "Добре, продовжую."
+                : "Код не підходить або питання вже закрите. Нічого не змінено.";
 }
 
 // Status answer from the same projection that feeds the channel message.

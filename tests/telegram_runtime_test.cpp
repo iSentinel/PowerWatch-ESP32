@@ -19,8 +19,8 @@ constexpr std::string_view member=R"({"ok":true,"result":{"status":"administrato
 constexpr std::string_view accepted=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
 constexpr std::string_view limited=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
 struct Reply { std::string_view method,body; int status=200; bool complete=true; };
-std::array<Reply,8> script{};
-std::string last_reply;
+std::array<Reply,16> script{};
+std::string last_reply,replies;
 unsigned count=0,calls=0,writes=0,commits=0;
 std::size_t offset=0;
 std::int64_t clock_us=0;
@@ -36,7 +36,7 @@ DeliveryState state() {
     return s;
 }
 void reset(std::uint32_t cooldown=0,bool pending=false) {
-    count=calls=writes=commits=0; offset=0; clock_us=0;
+    count=calls=writes=commits=0; offset=0; clock_us=0; replies.clear();
     gate=true; fail_commit=fail_cleanup=false;
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1;
@@ -108,7 +108,10 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     const std::string_view body(data,n);
     if(method=="getMe") assert(body=="{}" && state().pending==MessageIntent::none);
     else if(method=="getUpdates") assert(body.find("\"limit\":1")!=body.npos);
-    else if(body.substr(0,13)=="{\"chat_id\":5,") last_reply=body;
+    else if(body.substr(0,11)=="{\"chat_id\":" && body[11]!='-') {
+        last_reply=body;  // private answer to an admin
+        replies+=body;
+    }
     else if(method=="getChatMember") {
         assert(body=="{\"chat_id\":-123,\"user_id\":1}");
         assert(state().pending==MessageIntent::none);
@@ -225,33 +228,56 @@ void commands(const TelegramProfile& profile) {
     poll();  // not an admin: read, but no reply
     assert(calls==7 && last_reply.empty());
 }
-// A new message without a reply: the admin is asked once in private,
-// answers /sent, and the message is not posted a second time.
+// A new message without a reply. Both admins are asked once in private
+// with the code. An answer with an old code, a bare /sent and a late
+// answer from the second admin change nothing; the message is never
+// posted a second time.
 void unknown_create(const TelegramProfile& profile) {
     reset(); setup_script({"sendMessage",accepted,200,false});
-    const auto first=update_reply(30,5,"/status"), sent=update_reply(31,5,"/sent");
-    script[3]={"sendMessage",accepted};  // the question to the admin
-    script[4]={"getUpdates",first};
-    script[5]={"getUpdates",sent}; script[6]={"sendMessage",accepted};
-    count=7;
-    TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
+    TelegramAdmins admins; admins.ids[0]=5; admins.ids[1]=6; admins.count=2;
     TelegramRuntime runtime(true);
     assert(runtime.prepare_profile(profile,1,true,0));
-    const auto poll=[&] { runtime.poll_commands(sample(),live,nullptr,cancel,admins); };
     assert(tick(runtime)==ChainResult::idle && calls==2);
     assert(tick(runtime)==ChainResult::waiting && calls==3);
+    CreateCode code{}, old{};
+    auto earlier=state(); --earlier.attempt;
+    assert(create_code(state(),code) && create_code(earlier,old));
+    const std::string now_code(code.data()), old_code(old.data());
+    const auto first=update_reply(30,5,"/status");
+    const auto stale=update_reply(31,6,("/sent "+old_code).c_str());
+    const auto bare=update_reply(32,6,"/sent");
+    const auto sent=update_reply(33,5,("/sent "+now_code).c_str());
+    const auto late=update_reply(34,6,("/resend "+now_code).c_str());
+    script[3]=script[4]={"sendMessage",accepted};  // the question to both admins
+    script[5]={"getUpdates",first};
+    const std::string_view answers[]={stale,bare,sent,late};
+    for(unsigned i=0;i<4;++i) {
+        script[6+2*i]={"getUpdates",answers[i]};
+        script[7+2*i]={"sendMessage",accepted};
+    }
+    count=14;
+    const auto poll=[&] {
+        clock_us+=3000000; last_reply.clear();
+        runtime.poll_commands(sample(),live,nullptr,cancel,admins);
+    };
     poll();
-    assert(calls==5 && last_reply.find("/resend")!=last_reply.npos);
-    clock_us+=3000000; last_reply.clear();
-    poll();  // /sent: the open message is closed
-    assert(calls==7 && last_reply.find("Добре")!=last_reply.npos);
+    assert(calls==6 && replies.find("/sent "+now_code)!=replies.npos);
+    assert(replies.find("\"chat_id\":6,")!=replies.npos);
+    for(unsigned i=0;i<2;++i) {  // old code, then no code
+        poll();
+        assert(last_reply.find("Код не підходить")!=last_reply.npos && runtime.waiting_for_admin());
+    }
+    poll();
+    assert(calls==12 && last_reply.find("Добре")!=last_reply.npos);
     assert(!runtime.waiting_for_admin() && state().pending==MessageIntent::none);
+    poll();  // the second admin answers /resend late: nothing is sent again
+    assert(calls==14 && last_reply.find("Код не підходить")!=last_reply.npos);
     clock_us+=120000000;
-    assert(tick(runtime)==ChainResult::idle && calls==7);  // no second post
+    assert(tick(runtime)==ChainResult::idle && calls==14);  // no second post
 }
 int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
     normal(p); startup_faults(p); delivery_faults(p); commands(p); unknown_create(p);
-    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks the admin)");
+    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks two admins, old and late answers ignored)");
 }

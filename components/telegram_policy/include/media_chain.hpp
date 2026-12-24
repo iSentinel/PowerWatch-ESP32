@@ -88,10 +88,10 @@ public:
         return lock();
     }
     // Same as DeliveryChain::resolve_create: the admin's /sent or /resend.
-    bool resolve_create(bool posted,std::uint64_t now) {
+    bool resolve_create(bool posted,std::string_view code,std::uint64_t now) {
         if (!configured_ || locked_ || now<last_) return false;
         last_=now;
-        return owner_.resolve_create(posted,now);
+        return owner_.resolve_create(posted,code,now);
     }
 private:
     ChainResult lock() { locked_=true; return ChainResult::locked; }

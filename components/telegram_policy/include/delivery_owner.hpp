@@ -87,12 +87,18 @@ public:
     // until the admin answers (resolve_create).
     bool waiting_for_admin() const { return unknown_; }
 
+    // Code of the open create that the admin must repeat (create_code).
+    bool create_code(CreateCode& out) const {
+        return unknown_ && powerwatch::create_code(state_,out);
+    }
+
     // The admin's answer: posted=true "it is in the channel",
-    // false "send it again".
-    bool resolve_create(bool posted,std::uint64_t now) {
-        if (!loaded_ || locked_ || !unknown_ || !advance(now)) return false;
+    // false "send it again". A wrong or old code changes nothing.
+    bool resolve_create(bool posted,std::string_view code,std::uint64_t now) {
+        if (!loaded_ || locked_ || !unknown_ || !create_code_matches(state_,code) ||
+            !advance(now)) return false;
         auto next=state_;
-        if (!resolve_unknown_create(next,posted)) return fail();
+        if (!resolve_unknown_create(next,posted,code)) return fail();
         if (!delay(now,next.cooldown_seconds) || !persist(next)) return false;
         unknown_=false;
         return true;

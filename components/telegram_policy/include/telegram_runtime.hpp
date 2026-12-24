@@ -57,34 +57,49 @@ public:
     void poll_commands(const VoltageProjection& projection,LiveBotGate gate,void* context,
                        const std::atomic_bool& cancel,const TelegramAdmins& admins) {
         if (!verified_ || failed_ || !admins.count) return;
-        BotPostDriver driver({token_.data(),token_size_},gate,context,cancel);
-        notify_admins(driver,admins);
+        const Link link{gate,context,cancel};
+        notify_admins(link,admins);
         BotUpdate update{};
         if (!fetch_update(gate,context,cancel,update)) return;
         const auto kind=classify_command(update,admins);
         if (kind==BotCommandKind::ignore) return;
-        send_private(driver,update.chat,answer(kind,projection,driver.now_ms()));
+        const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
+        send_private(link,update.chat,answer(kind,update,projection,now));
     }
     // True while a new channel message waits for the admin's /sent or /resend.
     bool waiting_for_admin() const { return chain_.waiting_for_admin(); }
 private:
-    std::string_view answer(BotCommandKind kind,const VoltageProjection& projection,
-                            std::uint64_t now) {
-        if (kind==BotCommandKind::status) return status_text(projection);
+    // What a request needs besides the token. A driver sends one request
+    // only, so every private message gets its own driver.
+    struct Link {
+        LiveBotGate gate;
+        void* context;
+        const std::atomic_bool& cancel;
+    };
+    std::string_view answer(BotCommandKind kind,const BotUpdate& update,
+                            const VoltageProjection& projection,std::uint64_t now) {
+        CreateCode code{};
+        // While a create is open, /status repeats the question with its code.
+        if (kind==BotCommandKind::status)
+            return chain_.create_code(code)?unknown_create_text(code.data(),notice_)
+                                           :status_text(projection);
         if (kind==BotCommandKind::help) return help_text();
-        const bool done=chain_.resolve_create(kind==BotCommandKind::sent,now);
-        if (done) notified_=false;
-        return resolve_answer_text(done);
+        const bool posted=kind==BotCommandKind::sent;
+        return resolve_answer_text(chain_.resolve_create(posted,command_argument(update),now));
     }
-    // Ask the admins once per unknown create. In a private chat the chat
-    // ID is the user ID. A failed notice is not repeated; /status still works.
-    void notify_admins(BotPostDriver& driver,const TelegramAdmins& admins) {
-        if (notified_ || !chain_.waiting_for_admin()) return;
-        notified_=true;
-        for (std::size_t i=0;i<admins.count;++i)
-            send_private(driver,admins.ids[i],unknown_create_text());
+    // Ask the admins once per unknown create (each has its own code). In a
+    // private chat the chat ID is the user ID. A failed notice is not
+    // repeated; /status asks again.
+    void notify_admins(const Link& link,const TelegramAdmins& admins) {
+        CreateCode code{};
+        if (!chain_.create_code(code) || code==notified_) return;
+        notified_=code;
+        const auto text=unknown_create_text(code.data(),notice_);
+        for (std::size_t i=0;i<admins.count && !text.empty();++i)
+            send_private(link,admins.ids[i],text);
     }
-    void send_private(BotPostDriver& driver,std::int64_t chat,std::string_view text) {
+    void send_private(const Link& link,std::int64_t chat,std::string_view text) {
+        BotPostDriver driver({token_.data(),token_size_},link.gate,link.context,link.cancel);
         BotRequest reply{};
         if (make_private_reply(chat,text,reply)) driver.post(reply);
         cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
@@ -137,7 +152,8 @@ private:
     std::uint64_t bot_=0;
     CommandPoller poller_{};
     bool cleanup_ok_=true;
-    bool notified_=false;  // admins were asked about the unknown create
+    AdminNotice notice_{};   // text of the question, kept while it is sent
+    CreateCode notified_{};  // code of the open create the admins were asked about
     bool admitted_=false,attempted_=false,prepared_=false,verified_=false,failed_=false;
     DeliveryNvs store_;
     DeliveryChain<DeliveryNvs> chain_;
