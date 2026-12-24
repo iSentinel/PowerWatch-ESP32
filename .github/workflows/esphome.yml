@@ -7,7 +7,7 @@ on:
       - .github/workflows/esphome.yml
       - components/**
       - esphome/**
-      - tests/esphome_installation_test.py
+      - tests/esphome_settings_test.py
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
           path: ~/.cache/esphome
           key: esphome-${{ hashFiles('esphome/requirements.txt') }}
       - run: pip install --quiet -r requirements.txt
-      - run: python ../tests/esphome_installation_test.py
+      - run: python ../tests/esphome_settings_test.py
       # Example values only: this firmware is a build check, not for flashing.
       - run: cp secrets.example.yaml secrets.yaml
       - run: esphome compile powerwatch-${{ matrix.board }}.yaml

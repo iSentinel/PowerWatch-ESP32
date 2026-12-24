@@ -56,6 +56,13 @@ void texts() {
     on.outage_seconds = 2 * 3600 + 10 * 60;
     assert(text(on, reading(M::present, 200)).rfind("Є світло\nНе було 2 год 10 хв\nНапруга\n"
                                                     "L1: 200.0 В (низька)", 0) == 0);
+    // Own limits: 200 V is normal and 230 V is high.
+    const VoltageLimits own{30, 190, 220};
+    const auto marked = [&](float volts) {
+        return std::string(channel_projection(on, reading(M::present, volts), 1, true, own).view());
+    };
+    assert(marked(200).find("(") == std::string::npos);
+    assert(marked(230).find("L1: 230.0 В (висока)") != std::string::npos);
     on.outage_seconds = 59;
     assert(text(on, reading(M::present)).find("Не було") == std::string::npos);
     ChannelStatus off{M::absent, M::present, 2, noon, 0};

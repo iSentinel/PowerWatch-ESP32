@@ -66,6 +66,7 @@ after the change.
 - **Screen:** power state, when it began, three voltages, Wi-Fi and `TG`
   (green: working, amber: waiting, red: stopped). «Нема світла?» means that
   Shelly is silent while the reference device answers.
+  An amber voltage is too low or too high, see "Voltage limits".
 - **BOOT button:** turns the screen light on and off.
 - **Web page:** `http://powerwatch-geek.local`, user `admin`.
 - **Telegram:** the same messages and commands as in
@@ -74,6 +75,21 @@ after the change.
 - **Home Assistant:** finds the board by itself; it is not required.
 
 Without the home Wi-Fi the board opens its own network with a settings page.
+
+### Voltage limits
+
+Voltage below 207 V is marked as low and above 253 V as high: in amber on
+the screen and with a word in Telegram. These are 230 V plus or minus 10 %.
+For other limits add two lines to `substitutions` in the file of your board
+and install again:
+
+```yaml
+  voltage_low: "198"
+  voltage_high: "242"
+```
+
+The limits only mark the voltage. They do not change when the board reports
+a power cut.
 
 ## Updates and recovery
 

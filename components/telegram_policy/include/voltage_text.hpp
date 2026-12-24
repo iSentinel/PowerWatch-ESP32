@@ -8,8 +8,8 @@
 
 namespace powerwatch {
 // Short Ukrainian note after a phase value outside the normal band.
-inline const char* voltage_note(float volts) {
-    switch (voltage_level(volts, true)) {
+inline const char* voltage_note(float volts, const VoltageLimits& limits = {}) {
+    switch (voltage_level(volts, true, limits)) {
     case VoltageLevel::low: return " (низька)";
     case VoltageLevel::high: return " (висока)";
     default: return "";

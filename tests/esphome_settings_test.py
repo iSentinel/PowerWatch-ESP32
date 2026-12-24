@@ -1,4 +1,4 @@
-"""Check that the ESPHome settings never confirm the installation themselves.
+"""Check the rules for the ESPHome settings of the monitor.
 
 Needs ESPHome (esphome/requirements.txt), so the "ESPHome CI" workflow runs
 it and tools/test.py does not.
@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "esphome" / "components"))
 
 import powerwatch_monitor as monitor  # noqa: E402
 
+LIMITS = ("voltage_low", "voltage_high")
 FLAGS = ("direct_mains_verified", "reference_independent")
 SETTINGS = {
     "id": "monitor",
@@ -27,10 +28,15 @@ SETTINGS = {
 }
 
 
+def read_settings(names: tuple[str, ...], **changes: object) -> list:
+    """Return the named settings after the full check of all settings."""
+    config = monitor.CONFIG_SCHEMA({**SETTINGS, **changes})
+    return [config[name] for name in names]
+
+
 def read_flags(**flags: object) -> list[bool]:
-    """Return both answers after the full check of the settings."""
-    config = monitor.CONFIG_SCHEMA({**SETTINGS, **flags})
-    return [config[name] for name in FLAGS]
+    """Return both answers about the installation."""
+    return read_settings(FLAGS, **flags)
 
 
 class InstallationTest(unittest.TestCase):
@@ -57,6 +63,30 @@ class InstallationTest(unittest.TestCase):
         """Text that is neither yes nor no stops the build."""
         with self.assertRaises(cv.Invalid):
             read_flags(direct_mains_verified="maybe")
+
+
+class VoltageLimitsTest(unittest.TestCase):
+    """The limits must leave room for a normal voltage."""
+
+    def test_defaults(self) -> None:
+        """Without settings the limits are 230 V plus or minus 10 %."""
+        self.assertEqual(read_settings(LIMITS), [207, 253])
+
+    def test_own_limits(self) -> None:
+        """Own limits are accepted."""
+        limits = {"voltage_low": "198V", "voltage_high": "242V"}
+        self.assertEqual(read_settings(LIMITS, **limits), [198, 242])
+
+    def test_wrong_limits_are_rejected(self) -> None:
+        """Mixed up or impossible limits stop the build."""
+        for wrong in (
+            {"voltage_low": "253V", "voltage_high": "207V"},
+            {"voltage_low": "230V", "voltage_high": "230V"},
+            {"voltage_low": "30V"},
+            {"voltage_high": "401V"},
+        ):
+            with self.subTest(wrong), self.assertRaises(cv.Invalid):
+                read_settings(LIMITS, **wrong)
 
 
 if __name__ == "__main__":

@@ -35,6 +35,8 @@ CONF_SHELLY = "shelly"
 CONF_SHELLY_IP = "ip"
 CONF_TELEGRAM = "telegram"
 CONF_TOKEN = "token"
+CONF_VOLTAGE_HIGH = "voltage_high"
+CONF_VOLTAGE_LOW = "voltage_low"
 VOLTAGES = ("voltage_l1", "voltage_l2", "voltage_l3")
 
 # Same limits as in tools/telegram_profile.py.
@@ -70,11 +72,32 @@ def different_devices(config: ConfigType) -> ConfigType:
     return config
 
 
+def low_below_high(config: ConfigType) -> ConfigType:
+    """Reject limits that leave no normal voltage between them."""
+    if config[CONF_VOLTAGE_LOW] >= config[CONF_VOLTAGE_HIGH]:
+        raise cv.Invalid(
+            "voltage_low must be below voltage_high", [CONF_VOLTAGE_LOW]
+        )
+    return config
+
+
 # Facts about the installation that only the owner can check. The firmware
 # cannot detect them, so both are "false" until the owner says otherwise.
 INSTALLATION_SCHEMA = {
     cv.Optional(CONF_DIRECT_MAINS_VERIFIED, default=False): cv.boolean,
     cv.Optional(CONF_REFERENCE_INDEPENDENT, default=False): cv.boolean,
+}
+
+# Voltage outside these limits is marked as low or high. The defaults are
+# 230 V plus or minus 10 %. Below 30 V a phase counts as having no power,
+# and above 400 V a reading counts as an error.
+LIMITS_SCHEMA = {
+    cv.Optional(CONF_VOLTAGE_LOW, default="207V"): cv.All(
+        cv.voltage, cv.Range(min=30, min_included=False)
+    ),
+    cv.Optional(CONF_VOLTAGE_HIGH, default="253V"): cv.All(
+        cv.voltage, cv.Range(max=400)
+    ),
 }
 
 SHELLY_SCHEMA = cv.Schema(
@@ -114,6 +137,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Required(CONF_SHELLY): SHELLY_SCHEMA,
             cv.Required(CONF_REFERENCE_IP): cv.ipv4address,
             **INSTALLATION_SCHEMA,
+            **LIMITS_SCHEMA,
             cv.Optional(CONF_TELEGRAM): TELEGRAM_SCHEMA,
             cv.Optional(CONF_POWER_STATE): text_sensor.text_sensor_schema(),
             cv.Optional(CONF_ON_HEALTHY): automation.validate_automation({}),
@@ -121,6 +145,7 @@ CONFIG_SCHEMA = cv.All(
         }
     ).extend(cv.polling_component_schema("1s")),
     different_devices,
+    low_below_high,
 )
 
 
@@ -136,6 +161,17 @@ def add_shared_code() -> None:
     esp32.add_idf_component(name="powerwatch_shared", path=str(SHARED_CODE))
     esp32.request_http_client()
     esp32.require_certificate_bundle()
+
+
+async def add_sensors(var: cg.MockObj, config: ConfigType) -> None:
+    """Create the voltage and power state sensors named in the settings."""
+    for index, key in enumerate(VOLTAGES):
+        if key in config:
+            voltage = await sensor.new_sensor(config[key])
+            cg.add(var.set_voltage_sensor(index, voltage))
+    if CONF_POWER_STATE in config:
+        state = await text_sensor.new_text_sensor(config[CONF_POWER_STATE])
+        cg.add(var.set_power_state_sensor(state))
 
 
 async def to_code(config: ConfigType) -> None:
@@ -159,20 +195,18 @@ async def to_code(config: ConfigType) -> None:
             config[CONF_REFERENCE_INDEPENDENT],
         )
     )
+    cg.add(
+        var.set_voltage_limits(
+            config[CONF_VOLTAGE_LOW], config[CONF_VOLTAGE_HIGH]
+        )
+    )
 
     if telegram := config.get(CONF_TELEGRAM):
         cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))
         for admin in telegram[CONF_ADMINS]:
             cg.add(var.add_telegram_admin(admin))
 
-    for index, key in enumerate(VOLTAGES):
-        if key in config:
-            voltage = await sensor.new_sensor(config[key])
-            cg.add(var.set_voltage_sensor(index, voltage))
-    if CONF_POWER_STATE in config:
-        state = await text_sensor.new_text_sensor(config[CONF_POWER_STATE])
-        cg.add(var.set_power_state_sensor(state))
-
+    await add_sensors(var, config)
     for conf in config.get(CONF_ON_HEALTHY, []):
         await automation.build_callback_automation(
             var, "add_on_healthy_callback", [], conf

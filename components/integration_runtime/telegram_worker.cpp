@@ -87,7 +87,7 @@ VoltageProjection channel_now() {
     const auto& status=tracker.update(measured_state(health),
         health==ShellyHealth::suspected_outage,now,unix_now);
     return channel_projection(status,fresh_measurement(bound.snapshot,now,network),
-                              now,live(nullptr));
+                              now,live(nullptr),hybrid.limits);
 }
 
 struct Driver {

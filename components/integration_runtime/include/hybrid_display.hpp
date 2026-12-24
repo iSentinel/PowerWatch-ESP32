@@ -22,6 +22,10 @@ inline MonitorModel hybrid_display_model(const HybridConfig& config,
     const auto snapshot=fresh_measurement(meter.snapshot,now,network);
     auto model=monitor_model(snapshot.observation,snapshot.state,now,
                              !snapshot.locked,network);
+    for (unsigned i=0;i<model.level.size();++i) {
+        const auto& phase=snapshot.observation.phases[i];
+        model.level[i]=voltage_level(phase.volts,phase.valid,config.limits);
+    }
     if (health==ShellyHealth::unknown && model.status!=MonitorStatus::pending)
         model.status=MonitorStatus::unknown;
     return model;

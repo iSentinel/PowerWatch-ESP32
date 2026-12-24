@@ -71,8 +71,10 @@ void PowerWatchMonitor::dump_config() {
                 "PowerWatch monitor:\n"
                 "  Shelly: %u.%u.%u.%u\n"
                 "  Reference device: %u.%u.%u.%u\n"
+                "  Normal voltage: %.0f-%.0f V\n"
                 "  Telegram: %s, admins: %u",
                 shelly[0], shelly[1], shelly[2], shelly[3], reference[0], reference[1], reference[2], reference[3],
+                this->config_.limits.low, this->config_.limits.high,
                 this->telegram_.token.empty() ? "off" : "on", static_cast<unsigned>(this->telegram_.admins.count));
   if (!powerwatch::installation_confirmed(this->config_))
     ESP_LOGW(TAG, "Installation is not confirmed: power cut detection and Telegram are off");

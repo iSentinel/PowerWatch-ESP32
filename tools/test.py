@@ -9,6 +9,9 @@ Examples:
     python3 tools/test.py --list               # show check names
     python3 tools/test.py --only button_test   # run one check
     python3 tools/test.py --cxx clang++        # use another compiler
+
+Also stop on memory errors and undefined behaviour:
+    python3 tools/test.py --cxx "$PWD/tools/sanitize_cxx.sh"
 """
 
 from __future__ import annotations

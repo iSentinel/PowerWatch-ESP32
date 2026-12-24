@@ -29,6 +29,10 @@ class PowerWatchMonitor : public PollingComponent {
     this->config_.direct_mains_verified = direct_mains_verified;
     this->config_.reference_independent = reference_independent;
   }
+  void set_voltage_limits(float low, float high) {
+    this->config_.limits.low = low;
+    this->config_.limits.high = high;
+  }
   void set_telegram(const char *token, int64_t chat);
   void add_telegram_admin(int64_t user);
   void set_voltage_sensor(size_t phase, sensor::Sensor *sensor) { this->voltages_[phase] = sensor; }

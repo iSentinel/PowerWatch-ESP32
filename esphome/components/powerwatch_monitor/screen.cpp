@@ -7,6 +7,7 @@ namespace esphome::powerwatch_monitor {
 using powerwatch::MonitorModel;
 using powerwatch::MonitorStatus;
 using powerwatch::TelegramBadge;
+using powerwatch::VoltageLevel;
 
 static const Color WHITE(255, 255, 255);
 static const Color GREY(150, 155, 160);
@@ -57,6 +58,21 @@ static Color telegram_color(TelegramBadge badge) {
   }
 }
 
+// Low and high voltage stand out; a missing reading is grey.
+static Color voltage_color(VoltageLevel level) {
+  switch (level) {
+    case VoltageLevel::normal:
+      return WHITE;
+    case VoltageLevel::low:
+    case VoltageLevel::high:
+      return AMBER;
+    case VoltageLevel::absent:
+      return RED;
+    default:
+      return GREY;
+  }
+}
+
 // The start time is shown only for a known power state.
 static bool has_start_time(const MonitorModel &model) {
   return model.since[0] != '\0' && model.status != MonitorStatus::unknown && model.status != MonitorStatus::pending;
@@ -69,7 +85,7 @@ static void draw_phase(display::Display &it, const MonitorModel &model, int phas
   const int digits = static_cast<int>(strcspn(volts, " "));  // without the Latin "V"
   it.filled_rectangle(MARGIN, top, it.get_width() - 2 * MARGIN, height, PANEL);
   it.printf(2 * MARGIN, middle, small_font, GREY, display::TextAlign::CENTER_LEFT, "L%d", phase + 1);
-  it.printf(it.get_width() - 2 * MARGIN, middle, large_font, volts[0] == '-' ? GREY : WHITE,
+  it.printf(it.get_width() - 2 * MARGIN, middle, large_font, voltage_color(model.level[phase]),
             display::TextAlign::CENTER_RIGHT, "%.*s В", digits, volts);
 }
 
