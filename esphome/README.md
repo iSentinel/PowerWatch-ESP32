@@ -140,8 +140,8 @@ If your `secrets.yaml` is older than this setting, add the line yourself.
 Write `""` if you do not need it.
 
 A power cut at home is not a fault, so the signal goes on while the board and
-the Wi-Fi have power. If the Telegram bot has stopped (red `TG`), the board
-reports a fault. The service learns only that the board works, not the
+the Wi-Fi have power. If the Telegram bot is turned on but has stopped, or has
+not started within 10 minutes, the board reports a fault. The service learns only that the board works, not the
 voltage or the power state.
 
 ## Updates and recovery

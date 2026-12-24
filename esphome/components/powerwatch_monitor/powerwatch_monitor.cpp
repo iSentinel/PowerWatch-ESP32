@@ -37,8 +37,15 @@ powerwatch::TelegramBadge telegram_badge() {
   }
 }
 
+// Set once before the Healthchecks task starts: the owner wants the bot.
+bool telegram_expected = false;
+
+// Called only by the Healthchecks task.
 powerwatch::HealthSignal board_health() {
-  return powerwatch::health_signal(powerwatch::telegram_worker_phase() == powerwatch::TelegramPhase::locked);
+  static powerwatch::TelegramHealth telegram;
+  const auto now = powerwatch::uptime_ms();
+  return telegram.update(telegram_expected, powerwatch::telegram_worker_phase(),
+                         powerwatch::telegram_worker_stuck(now), now);
 }
 
 // A new number for every boot. Telegram delivery uses it to tell boots
@@ -136,6 +143,7 @@ void PowerWatchMonitor::start_schedule_() {
 void PowerWatchMonitor::start_healthchecks_() {
   if (this->healthchecks_uuid_[0] == '\0')
     return;
+  telegram_expected = this->telegram_wanted_();
   const auto result = powerwatch::start_health_worker(this->healthchecks_uuid_, board_health);
   if (result != ESP_OK)
     ESP_LOGE(TAG, "Healthchecks start failed: %s", esp_err_to_name(result));
@@ -147,12 +155,14 @@ void PowerWatchMonitor::refresh_schedule_() {
     powerwatch::schedule::plan_line(powerwatch::schedule_snapshot(), std::time(nullptr), this->schedule_line_);
 }
 
-// Nothing is posted until the owner has confirmed the installation. Telegram
-// also needs the real time: secure connections check certificate dates.
+// Nothing is posted until the owner has confirmed the installation.
+bool PowerWatchMonitor::telegram_wanted_() const {
+  return powerwatch::installation_confirmed(this->config_) && !this->telegram_.token.empty();
+}
+
+// Telegram needs the real time: secure connections check certificate dates.
 void PowerWatchMonitor::start_telegram_() {
-  if (!powerwatch::installation_confirmed(this->config_))
-    return;
-  if (this->telegram_.token.empty() || !powerwatch::clock_plausible())
+  if (!this->telegram_wanted_() || !powerwatch::clock_plausible())
     return;
   this->telegram_started_ = true;
   const auto result =

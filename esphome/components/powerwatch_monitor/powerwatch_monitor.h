@@ -53,6 +53,7 @@ class PowerWatchMonitor : public PollingComponent {
 
  protected:
   void start_monitor_();
+  bool telegram_wanted_() const;
   void start_telegram_();
   void start_schedule_();
   void start_healthchecks_();

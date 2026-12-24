@@ -213,7 +213,15 @@ HOST_CHECKS = (
     ),
     CppTest(
         "health_ping_test",
-        includes=("integration_policy",),
+        includes=(
+            "energy_schedule",
+            "integration_policy",
+            "integration_runtime",
+            "network_policy",
+            "power_core",
+            "shelly_rpc",
+            "telegram_policy",
+        ),
     ),
     CppTest(
         "https_adapter_test",
