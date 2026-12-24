@@ -4,11 +4,16 @@
 
 namespace powerwatch {
 enum class MonitorStatus { unknown, pending, present, partial, absent, suspected_outage };
+// Telegram bot state for the small "TG" mark: not shown, starting or
+// waiting (amber), working (green), locked (red).
+enum class TelegramBadge { off, waiting, working, locked };
 
 struct MonitorModel {
     std::array<std::array<char, 10>, 3> voltage{};
     MonitorStatus status = MonitorStatus::unknown;
     bool network = false;
+    std::array<char, 6> since{};  // "14:05" when the state began, or empty
+    TelegramBadge telegram = TelegramBadge::off;
 };
 
 // Pure display projection. Never turn unavailable measurements into zero.

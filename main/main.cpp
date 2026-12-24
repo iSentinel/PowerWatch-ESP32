@@ -4,6 +4,10 @@
 #include "diagnostic_cadence.hpp"
 #include "geek_display.hpp"
 #include "monitor_model.hpp"
+#include "monitor_since.hpp"
+#include "clock_service.hpp"
+#include "telegram_worker.hpp"
+#include <ctime>
 #include "geek_storage.hpp"
 #include "settings_probe.hpp"
 #include "wifi_station.hpp"
@@ -54,6 +58,7 @@ void log_resources() {
 // Screen state owned by the main loop.
 struct MonitorScreen {
     powerwatch::MonitorRefresh refresh;
+    powerwatch::StatusSince since;
     powerwatch::MonitorPage page = powerwatch::MonitorPage::pattern;
     bool lit = true;
 };
@@ -78,6 +83,25 @@ esp_err_t apply_action(MonitorScreen& screen, powerwatch::MonitorAction action) 
     return rc;
 }
 
+// Telegram bot state for the "TG" mark on the screen.
+powerwatch::TelegramBadge telegram_badge() {
+    using powerwatch::TelegramPhase;
+    switch (powerwatch::telegram_worker_phase()) {
+    case TelegramPhase::running: return powerwatch::TelegramBadge::working;
+    case TelegramPhase::waiting: return powerwatch::TelegramBadge::waiting;
+    case TelegramPhase::locked: return powerwatch::TelegramBadge::locked;
+    default: return powerwatch::TelegramBadge::off;
+    }
+}
+
+// Add "since 14:05" and the Telegram mark to the voltage page.
+void add_state_details(MonitorScreen& screen, powerwatch::MonitorModel& model) {
+    const std::int64_t unix_now = powerwatch::clock_plausible()
+        ? static_cast<std::int64_t>(std::time(nullptr)) : 0;
+    model.since = powerwatch::kyiv_clock(screen.since.update(model.status, unix_now));
+    model.telegram = telegram_badge();
+}
+
 // Redraw the voltage page when the shown values changed.
 esp_err_t draw_voltage(MonitorScreen& screen, powerwatch::LocalHybrid& local) {
     using namespace powerwatch;
@@ -87,11 +111,12 @@ esp_err_t draw_voltage(MonitorScreen& screen, powerwatch::LocalHybrid& local) {
     const auto sample = bound.snapshot;
     const auto time = powerwatch::uptime_ms();
     const auto config = local.config();
-    const auto model = config.enabled ?
+    auto model = config.enabled ?
         hybrid_display_model(config, bound, pair, time, station_ready()) :
         monitor_model(sample.observation, sample.state, time,
                       local.state() != LocalHybridState::locked && !sample.locked,
                       station_ready());
+    add_state_details(screen, model);
     if (!screen.refresh.due(model, time)) return ESP_OK;
     const auto started = esp_timer_get_time();
     const auto rc = display_monitor(model);
@@ -121,11 +146,14 @@ esp_err_t monitor_step(MonitorScreen& screen, powerwatch::LocalHybrid& local,
     return rc;
 }
 
-[[noreturn]] void monitor_loop(powerwatch::LocalHybrid& local) {
+// monitor: the local monitor runs, so the voltage page is shown first;
+// otherwise the screen test pattern is (first hardware acceptance).
+[[noreturn]] void monitor_loop(powerwatch::LocalHybrid& local, bool monitor) {
     powerwatch::MonitorControls controls;
     powerwatch::DiagnosticCadence diagnostics(60000);
     powerwatch::TaskWatchdog watchdog;
     MonitorScreen screen;
+    if (monitor) screen.page = powerwatch::MonitorPage::voltage;
     for (;;) {
         watchdog.feed();
         if (diagnostics.due(powerwatch::uptime_ms())) log_resources();
@@ -272,5 +300,5 @@ extern "C" void app_main() {
     const bool monitor = configure_hybrid(local, settings, wifi);
     if (powerwatch::start_supervisor(monitor) != ESP_OK)
         ESP_LOGE(tag, "Supervisor not started: out of memory");
-    monitor_loop(local);
+    monitor_loop(local, monitor);
 }

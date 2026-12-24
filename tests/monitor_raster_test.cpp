@@ -65,5 +65,22 @@ int main() {
                 visible=visible || data[1+r*monitor_width+x]!=0x0841;
         assert(visible);
     }
-    std::puts("Monitor raster: PASS (30 bands, guards, bounds, 6 localized statuses)");
+    // "З 14:05" and the TG mark are drawn; a band without them differs.
+    const auto lit=[&](int band_y,int x0,int x1) {
+        assert(render_monitor_band(model,band_y,8,data.data()+1,count));
+        for(int r=0;r<7;++r)
+            for(int x=x0;x<x1;++x)
+                if(data[1+r*monitor_width+x]!=0x0841) return true;
+        return false;
+    };
+    model.status=MonitorStatus::present;
+    assert(!lit(46,8,80));
+    model.since={'1','4',':','0','5',0};
+    assert(lit(46,8,80));
+    model.status=MonitorStatus::unknown;
+    assert(!lit(46,8,80));  // no start time for an unknown state
+    assert(!lit(219,112,124));
+    model.telegram=TelegramBadge::locked;
+    assert(lit(219,112,124));
+    std::puts("Monitor raster: PASS (30 bands, guards, bounds, 6 localized statuses, since, TG mark)");
 }
