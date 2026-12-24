@@ -4,6 +4,12 @@
 namespace powerwatch {
 enum class TelegramPhase { disabled, waiting, running, locked, stopped };
 
+// What the screen and Healthchecks see. The bot is "running" only after
+// Telegram has confirmed the token and the channel.
+constexpr TelegramPhase confirmed_phase(TelegramPhase phase, bool verified) {
+    return phase == TelegramPhase::running && !verified ? TelegramPhase::waiting : phase;
+}
+
 // Single task owner; stop and terminal failures never restart in this boot.
 class TelegramLifecycle {
 public:

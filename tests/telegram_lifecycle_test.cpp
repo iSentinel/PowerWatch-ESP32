@@ -10,6 +10,10 @@ struct Driver {
     ChainResult step() { ++steps; return result; }
 };
 int main() {
+    // The bot is shown as working only after Telegram has confirmed it.
+    static_assert(confirmed_phase(TelegramPhase::running,false)==TelegramPhase::waiting);
+    static_assert(confirmed_phase(TelegramPhase::running,true)==TelegramPhase::running);
+    static_assert(confirmed_phase(TelegramPhase::locked,false)==TelegramPhase::locked);
     using P=TelegramPhase;
     Driver d;
     TelegramLifecycle l;

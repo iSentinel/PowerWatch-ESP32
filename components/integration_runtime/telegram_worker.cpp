@@ -253,6 +253,7 @@ VoltageProjection channel_now() {
 
 struct Driver {
     TelegramRuntime runtime{true};
+    unsigned logged_failures=0;
     TelegramAdmins admins{};
     bool configure() {
         TelegramProfile p;
@@ -262,6 +263,14 @@ struct Driver {
                bind_delivery_to_boot(p.chat(),p.bot()) &&
                runtime.prepare_profile(p,boot,true,
                    static_cast<std::uint64_t>(esp_timer_get_time()/1000));
+    }
+    // One line for every failed startup check, without the token.
+    void log_startup_failure() {
+        const auto& failure=runtime.startup_failure();
+        if (failure.count==logged_failures) return;
+        logged_failures=failure.count;
+        ESP_LOGW(tag,"startup check failed: %.*s, HTTP %d; trying again later",
+                 static_cast<int>(failure.method.size()),failure.method.data(),failure.status);
     }
     ChainResult step() {
         OutboundArbiter::Lease lease(outbound_https);
@@ -291,7 +300,9 @@ TelegramPhase run_once() {
     lifecycle.arm(true);
     while (!lifecycle.terminal()) {
         progress_ms.store(uptime_ms());
-        phase.store(lifecycle.step(driver,live(nullptr),cancel.load()));
+        const auto next=lifecycle.step(driver,live(nullptr),cancel.load());
+        phase.store(confirmed_phase(next,driver.runtime.verified()));
+        driver.log_startup_failure();
         if (!lifecycle.terminal()) vTaskDelay(pdMS_TO_TICKS(250));
     }
     return lifecycle.phase();

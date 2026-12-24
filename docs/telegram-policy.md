@@ -457,6 +457,12 @@ The bot locks itself only when the delivery record cannot be read or
 written. Then it starts again by itself after 30 minutes; the board is
 not restarted (`docs/reliability.md`).
 
+While the token or the channel is not confirmed, `TG` on the screen stays amber
+and Healthchecks gets a fault after 10 minutes. Every failed check is logged:
+`startup check failed: getMe, HTTP 401`. `getMe` is about the token and
+`getChatMember` about the channel ID or the rights of the bot. HTTP 0 means no
+answer.
+
 ## Bot commands for admins
 The bot answers a few commands in a private chat, only to Telegram users
 from the admin list. Messages from anyone else, and from groups, are
