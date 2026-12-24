@@ -9,6 +9,7 @@
 #include "journal_nvs.hpp"
 #include "outage_report.hpp"
 #include "day_report.hpp"
+#include "voltage_alert.hpp"
 #include "voltage_day.hpp"
 #include "uptime.hpp"
 #include <ctime>
@@ -27,6 +28,7 @@ std::uint64_t boot=0;
 // Lives for the whole boot, so the message sequence keeps counting when
 // the bot starts again after a lock.
 ChannelTracker tracker;
+VoltageAlert voltage_alert;
 // Used only by the Telegram task.
 StoredJournal journal;
 VoltageDay voltage_day;
@@ -97,7 +99,7 @@ void note_outage(const ChannelStatus& status) {
         ESP_LOGW(tag,"outage journal was not saved");
 }
 
-// Answer to /outages.
+// Text for /outages.
 std::string_view outages_now() {
     static OutageReport text;
     return outage_report(journal.journal(),unix_time(),text);
@@ -106,10 +108,23 @@ std::string_view outages_now() {
 // Answer to /chart.
 const graphics::VoltageReport* chart_now() { return voltage_day.chart(unix_time()); }
 
-// Answer to /today and the evening message.
+// Text about today, for /today and the evening message.
 std::string_view today_now() {
     static DayReport report;
     return report.text(day_voltage,journal.journal(),unix_time());
+}
+
+// The schedule at the end of the channel message, or an empty text.
+std::string_view note_now() { return channel_note?channel_note():std::string_view{}; }
+
+// Answers to the commands from is_report.
+std::string_view report_now(BotCommandKind kind) {
+    switch (kind) {
+    case BotCommandKind::today: return today_now();
+    case BotCommandKind::outages: return outages_now();
+    case BotCommandKind::schedule: return note_now();
+    default: return {};
+    }
 }
 
 // Sends the evening message once a day. The day is saved first: after a lost
@@ -137,11 +152,12 @@ VoltageProjection channel_now() {
         health==ShellyHealth::suspected_outage,now,unix_time());
     note_outage(status);
     const auto fresh=fresh_measurement(bound.snapshot,now,network);
+    if (voltage_alert.update(fresh.observation,hybrid.limits,now)) tracker.repost();
     voltage_day.add(fresh.observation,unix_time());
     day_voltage.add(fresh.observation,unix_time());
     auto message=channel_projection(status,fresh,
                                     now,live(nullptr),hybrid.limits,
-                                    channel_note?channel_note():std::string_view{});
+                                    note_now());
     message.silent=channel_times.quiet.contains(unix_time());
     return message;
 }
@@ -166,7 +182,7 @@ struct Driver {
         if (result!=ChainResult::locked) {
             post_evening_report(runtime);
             runtime.poll_commands(projection,live,nullptr,cancel,admins,
-                                  {outages_now,chart_now,today_now});
+                                  {report_now,chart_now});
         }
         if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
         return result;

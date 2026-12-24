@@ -8,12 +8,12 @@
 #include "photo_multipart.hpp"
 
 namespace powerwatch {
-// Make the answers to /outages, /chart and /today. Called only when an admin asks.
+// Make the answers to the report commands. Called only when an admin asks.
 struct ReportSources {
-    std::string_view (*outages)()=nullptr;
+    // Text for a command from is_report, empty when nothing is known yet.
+    std::string_view (*text)(BotCommandKind)=nullptr;
     // nullptr when there is no data yet.
     const graphics::VoltageReport* (*chart)()=nullptr;
-    std::string_view (*today)()=nullptr;  // empty when nothing is known yet
 };
 // Explicit synchronous step only. One caller and one exclusive NVS owner;
 // do not run on the LCD task. No task creation or automatic activation.
@@ -72,13 +72,9 @@ public:
         if (!fetch_update(gate,context,cancel,update)) return;
         const auto kind=classify_command(update,admins);
         if (kind==BotCommandKind::ignore) return;
-        if (kind==BotCommandKind::outages) {
-            if (reports.outages) send_private(link,update.chat,reports.outages());
-            return;
-        }
-        if (kind==BotCommandKind::today) {
-            const auto text=reports.today?reports.today():std::string_view{};
-            send_private(link,update.chat,text.empty()?"Даних за сьогодні ще немає":text);
+        if (is_report(kind)) {
+            const auto text=reports.text?reports.text(kind):std::string_view{};
+            send_private(link,update.chat,text.empty()?"Даних ще немає":text);
             return;
         }
         if (kind==BotCommandKind::chart) {

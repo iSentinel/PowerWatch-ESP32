@@ -71,11 +71,9 @@ after the change.
   The white line is the next planned change, see "Outage schedule".
 - **BOOT button:** turns the screen light on and off.
 - **Web page:** `http://powerwatch-geek.local`, user `admin`.
-- **Telegram:** the same messages and commands as in
-  [the Telegram description](../docs/telegram-policy.md). The command
-  `/today` shows the day so far, `/outages` shows how long there was no power
-  today, yesterday and in 7 days, and `/chart` sends a picture with the
-  voltage of the last 24 hours.
+- **Telegram:** messages in the channel, and commands for admins in a private
+  chat with the bot. `/help` lists them, see also
+  [the Telegram description](../docs/telegram-policy.md).
 - **Log:** `esphome logs powerwatch-geek.yaml`.
 - **Home Assistant:** finds the board by itself; it is not required.
 
@@ -93,7 +91,11 @@ and install again:
   voltage_high: "242"
 ```
 
-The limits only mark the voltage. They do not change when the board reports
+When the voltage stays outside the limits for 15 seconds, the bot sends a new
+message to the channel, at most once in 10 minutes. When it is normal again,
+only the text of that message changes, without a sound.
+
+The limits only concern the voltage. They do not change when the board reports
 a power cut.
 
 ### Quiet hours
@@ -143,8 +145,9 @@ Write `""` if you do not need the schedule.
 | `Екстрені вимк.` | emergency outages, the schedule may not apply |
 | no line | no change is planned, or there is no schedule for today |
 
-The Telegram message lists the hours for today and, when it is published,
-for tomorrow. During emergency outages it says so and still shows the hours.
+The Telegram message and `/schedule` list the hours for today and, when they
+are published, for tomorrow. During emergency outages they say so and still
+show the hours.
 
 The schedule is a forecast. The board reports a power cut only from its own
 measurements. The board asks every 10 minutes for a

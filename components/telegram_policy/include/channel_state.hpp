@@ -15,7 +15,7 @@ namespace powerwatch {
 struct ChannelStatus {
     MainsState state = MainsState::unknown;   // unknown until first evidence
     MainsState previous = MainsState::unknown;
-    std::uint64_t sequence = 0;               // grows by one on every change
+    std::uint64_t sequence = 0;               // grows by one with every new message
     std::int64_t since_unix = 0;              // when this state began, 0 if unknown
     std::int64_t outage_seconds = 0;          // length of the outage that just ended
 };
@@ -42,6 +42,15 @@ public:
         return status_;
     }
     const ChannelStatus& status() const { return status_; }
+
+    // Asks for a new message about the same state, for example because the
+    // voltage left its limits. The outage before it was already reported.
+    void repost() {
+        if (status_.state == MainsState::unknown) return;
+        status_.previous = status_.state;
+        status_.outage_seconds = 0;
+        ++status_.sequence;
+    }
 
 private:
     void change(MainsState next, std::int64_t since, std::int64_t unix_now) {

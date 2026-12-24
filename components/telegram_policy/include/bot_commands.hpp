@@ -10,7 +10,7 @@ namespace powerwatch {
 
 // sent / resend: the admin's answer after a new channel message whose
 // result is unknown (see resolve_unknown_create).
-enum class BotCommandKind { ignore, help, status, today, outages, chart, sent, resend };
+enum class BotCommandKind { ignore, help, status, today, outages, schedule, chart, sent, resend };
 
 // Only a private text message from an admin is a command. "/cmd@bot"
 // and trailing words are accepted; anything else is ignored silently.
@@ -23,10 +23,17 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
     if (text == "/status") return BotCommandKind::status;
     if (text == "/today") return BotCommandKind::today;
     if (text == "/outages") return BotCommandKind::outages;
+    if (text == "/schedule") return BotCommandKind::schedule;
     if (text == "/chart") return BotCommandKind::chart;
     if (text == "/sent") return BotCommandKind::sent;
     if (text == "/resend") return BotCommandKind::resend;
     return BotCommandKind::ignore;
+}
+
+// Commands that are answered with a ready text, see ReportSources.
+inline bool is_report(BotCommandKind kind) {
+    return kind == BotCommandKind::today || kind == BotCommandKind::outages ||
+           kind == BotCommandKind::schedule;
 }
 
 // The word after the command, for example the code in "/sent 17-1a2b3c4d".
@@ -40,7 +47,7 @@ inline std::string_view command_argument(const BotUpdate& update) {
 
 inline std::string_view help_text() {
     return "Команди:\n/status — напруга зараз\n/today — підсумок дня\n/outages — скільки не було світла\n"
-           "/chart — графік напруги за добу\n/help — ця довідка\n"
+           "/schedule — графік відключень\n/chart — графік напруги за добу\n/help — ця довідка\n"
            "/sent КОД — повідомлення вже є в каналі\n/resend КОД — надіслати його ще раз\n"
            "КОД бот надсилає разом із питанням.";
 }

@@ -370,6 +370,12 @@ change.
 | some phases off | «Світло є не на всіх фазах», voltages | yes |
 | no power | «Світла немає з 14:05» (Kyiv time) | no |
 
+An edit makes no sound. So when a phase stays outside the voltage limits for
+15 seconds, the bot posts a new message with the voltages (`VoltageAlert`).
+The return to normal only edits that message. It counts after 30 seconds at
+least 3 V inside the limits. The next alert comes 10 minutes later or more.
+A phase without power is reported as «Світло є не на всіх фазах» instead.
+
 Where the state comes from (`components/telegram_policy/include/channel_state.hpp`):
 - a confirmed Shelly reading (three readings in a row agree);
 - the ping check: Shelly is silent while the reference device answers.
@@ -460,6 +466,7 @@ read and skipped without an answer.
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
 | `/today` | voltage and time without power since midnight |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
+| `/schedule` | planned outages of today and tomorrow |
 | `/chart` | picture with the voltage of the last 24 hours |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
 | `/resend КОД` | answer after an unclear new message: send it again |
