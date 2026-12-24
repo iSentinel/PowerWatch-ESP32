@@ -43,8 +43,14 @@ bool VoltageEvents::update(const Observation& reading, const VoltageLimits& limi
         extend(reading, limits);
         return false;
     }
-    if (!current_.begin) current_ = {};  // the time was never known
-    if (!current_.begin || now <= 0) return false;
+    if (!current_.begin) {
+        // The first seconds belong to the event if the voltage stays outside.
+        // Otherwise the jump was too short or the time was never known.
+        if (detector_.starting()) extend(reading, limits);
+        else current_ = {};
+        return false;
+    }
+    if (now <= 0) return false;
     // The clock may have been corrected, so an end is always after the start.
     current_.end = std::max(seconds_before(now, VoltageAlert::end_ms), current_.begin + 1);
     std::move(events_.begin() + 1, events_.end(), events_.begin());

@@ -45,6 +45,24 @@ void one_event() {
            std::string::npos);
 }
 
+// The first 15 seconds decide if this is an event. Their values belong to it.
+void first_seconds() {
+    Board board;
+    board.feed(1, 230, 170, 262);
+    assert(!board.feed(13, 200) && board.text().empty());
+    assert(!board.feed(46, 200) && board.feed(60, 230) == 1);
+    assert(board.text() ==
+           "Напруга поза межами\n24.12 12:00–12:01 L1 L2 L3: найнижча 170 В, найвища 262 В");
+    // Values of a shorter jump are forgotten, also when a reading is missing.
+    board.feed(14, 230, 150, 270);
+    board.feed(1, 230);
+    board.feed(14, 230, 160, 280);
+    assert(!board.events.update({}, {}, board.now, board.ms));
+    assert(!board.feed(60, 201) && board.feed(60, 230) == 1);
+    const auto text = board.text();
+    assert(text.find(" L1: найнижча 201 В\n") != text.npos);
+}
+
 // A phase without power, a missing reading and an unknown time are no event.
 void not_an_event() {
     Board board;
@@ -94,6 +112,7 @@ void damaged_copy() {
 
 int main() {
     one_event();
+    first_seconds();
     not_an_event();
     ten_events();
     damaged_copy();

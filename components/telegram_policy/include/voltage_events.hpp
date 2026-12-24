@@ -42,7 +42,7 @@ private:
     void extend(const Observation& reading, const VoltageLimits& limits);
 
     VoltageAlert detector_{0};
-    VoltageEvent current_{};  // begin is 0 when the voltage is normal
+    VoltageEvent current_{};  // begin is 0 until an event has started
     std::array<VoltageEvent, capacity> events_{};  // the oldest first, unused ones before it
 };
 }  // namespace powerwatch

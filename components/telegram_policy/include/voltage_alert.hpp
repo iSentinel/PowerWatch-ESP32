@@ -21,6 +21,8 @@ public:
 
     // The voltage is outside the limits, after the delays above.
     bool active() const { return active_; }
+    // The voltage is outside the limits, but not yet for long enough.
+    bool starting() const { return !active_ && changing_; }
 
     // reading: the latest confirmed reading, not received when there is none.
     // Returns true once for every alert.
