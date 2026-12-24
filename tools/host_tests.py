@@ -370,6 +370,7 @@ HOST_CHECKS = (
         "outage_plan_test",
         includes=("energy_schedule",),
         sources=(
+            "components/energy_schedule/json_stream.cpp",
             "components/energy_schedule/kyiv_time.cpp",
             "components/energy_schedule/outage_mirror.cpp",
             "components/energy_schedule/outage_plan.cpp",
@@ -379,6 +380,7 @@ HOST_CHECKS = (
         "outage_fetch_test",
         includes=("tests/mock_sdk", "energy_schedule"),
         sources=(
+            "components/energy_schedule/json_stream.cpp",
             "components/energy_schedule/kyiv_time.cpp",
             "components/energy_schedule/outage_fetch.cpp",
             "components/energy_schedule/outage_mirror.cpp",

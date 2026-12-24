@@ -118,7 +118,7 @@ for tomorrow. During emergency outages it says so and still shows the hours.
 
 The schedule is a forecast. The board reports a power cut only from its own
 measurements. The board asks every 10 minutes for a
-[public copy of the DTEK schedule](https://github.com/Baskerville42/outage-data-ua),
+[public copy of the DTEK schedule](https://github.com/uapowerguardkit/outage-data-ua),
 which volunteers keep and which can be late. If the download fails, the
 last schedule stays until its day is over.
 

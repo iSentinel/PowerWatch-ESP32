@@ -172,6 +172,7 @@ void failures() {
     failed(good, true);
     failed(answer(file().substr(0, 200)));
     failed(answer("<html></html>"));
+    failed(answer(file() + "}"));
     failed(answer(std::string(1024 * 1024 + 1, ' ')));  // too big
 }
 

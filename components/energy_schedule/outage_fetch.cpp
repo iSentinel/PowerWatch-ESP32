@@ -12,7 +12,7 @@
 namespace powerwatch::schedule {
 namespace {
 constexpr char url[] =
-    "https://raw.githubusercontent.com/Baskerville42/outage-data-ua/main/data/kyiv.json";
+    "https://raw.githubusercontent.com/uapowerguardkit/outage-data-ua/main/data/kyiv.json";
 constexpr std::int64_t budget_us = 30000000;
 constexpr std::size_t piece_size = 1024;
 constexpr std::size_t max_file = 1024 * 1024;

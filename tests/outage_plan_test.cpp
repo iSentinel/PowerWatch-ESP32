@@ -1,5 +1,6 @@
 // Host test for the outage schedule: reading the public file in small
-// pieces, the next change, and the texts for the screen and Telegram.
+// pieces, refusing damaged files, the next change, and the texts for the
+// screen and Telegram.
 #include "outage_mirror.hpp"
 #include <algorithm>
 #include <cassert>
@@ -81,7 +82,99 @@ void rejected() {
     auto region = good;
     region.replace(region.find("kyiv"), 4, "odes");
     assert(!read(region, plan));
-    assert(!read(std::string(9, '['), plan) && !read("}", plan) && !read("{]", plan) && !read("", plan));
+}
+
+// The good file with one place changed.
+std::string changed(const std::string& from, const std::string& to) {
+    auto text = file(today, "{\"text\": \"Планові роботи\"}");
+    const auto at = text.find(from);
+    assert(at != text.npos);
+    return text.replace(at, from.size(), to);
+}
+
+// A refused file must leave the previous plan as it was, whatever the size
+// of the pieces.
+void refused(const std::string& text) {
+    for (std::size_t piece : {1, 2, 7, 1024}) {
+        OutagePlan plan{};
+        plan.count = 1;
+        plan.days[0].midnight = 42;
+        assert(!read(text, plan, piece));
+        assert(plan.count == 1 && plan.days[0].midnight == 42 && !plan.emergency);
+    }
+}
+
+void damaged() {
+    for (const char* text : {"", "}", "{]", "[", "[[[[[[[[[", "{}", "[]", "null ", "{} {}"}) refused(text);
+    const std::pair<const char*, const char*> changes[] = {
+        // Commas, colons and brackets in a wrong place.
+        {"\"kyiv\",", "\"kyiv\""},
+        {"\"kyiv\",", "\"kyiv\",,"},
+        {"\"kyiv\",", "\"kyiv\":"},
+        {"\"regionId\":", "\"regionId\""},
+        {"\"regionId\":", "\"regionId\"::"},
+        {"\"regionId\":", "\"regionId\","},
+        {"\"regionId\":", "\"regionId\": \"kyiv\""},
+        {"\"regionId\":", "regionId:"},
+        {"{\"regionId\"", "{,\"regionId\""},
+        {"{\"regionId\"", "{5: 1, \"regionId\""},
+        {"{\"regionId\"", "{{}, \"regionId\""},
+        {"{\"x\": []}]", "{\"x\": []},]"},
+        {"{\"x\": []}]", "{\"x\": [],}]"},
+        {"{\"x\": []}]", "{\"x\": [}]"},
+        {"{\"x\": []}]", "{\"x\":}]"},
+        {"[1, ", "[1 "},
+        {"[1, ", "[, 1, "},
+        // Words and texts that are not JSON.
+        {"[1, ", "[01, "},
+        {"[1, ", "[+1, "},
+        {"[1, ", "[1., "},
+        {"[1, ", "[1e, "},
+        {"[1, ", "[-, "},
+        {"[1, ", "[yes, "},
+        {"[1, ", "[True, "},
+        {"[1, ", "[1\"a\", "},
+        {"a\\\"b", "a\\qb"},
+        {"a\\\"b", "a\\u12x4b"},
+        {"a\\\"b", "a\\u0000b"},
+        {"a\\\"b", "a\nb"},
+        // Right value of a wrong type.
+        {"\"ok\": true", "\"ok\": \"true\""},
+        {"\"ok\": true", "\"ok\": 1"},
+        {"\"ok\": true", "\"ok\": [true]"},
+        {"\"parsed\"", "true"},
+        {"\"kyiv\"", "null"},
+        {"\"1.0.0\"", "1.0"},
+        {"\"13\": \"no\"", "\"13\": null"},
+        {"\"13\": \"no\"", "\"13\": [\"no\"]"},
+        {"{\"text\": \"Планові роботи\"}", "\"Планові роботи\""},
+        {"{\"text\": \"Планові роботи\"}", "[\"Планові роботи\"]"},
+        {"\"Планові роботи\"", "1"},
+        // The same thing twice.
+        {"\"13\": \"no\"", "\"13\": \"no\", \"13\": \"no\""},
+        {"\"13\": \"no\"", "\"13\": \"no\", \"\\u0031\\u0033\": \"yes\""},
+        {"\"13\": \"no\"", "\"13\": \"no\", \"013\": \"yes\""},
+        {"\"ok\": true", "\"ok\": true, \"ok\": true"},
+        {"\"kyiv\",", "\"kyiv\", \"regionId\": \"kyiv\","},
+        {"\"attention\":", "\"attention\": null, \"attention\":"},
+        // A needed field is missing.
+        {"\"regionId\"", "\"region\""},
+        {"\"attention\"", "\"note\""},
+        {"\"status\"", "\"state\""},
+    };
+    for (const auto& [from, to] : changes) refused(changed(from, to));
+    refused(file(today + "," + today));
+}
+
+// Unusual but correct JSON is still read.
+void allowed() {
+    OutagePlan plan{};
+    assert(read(changed("[1, ", "[-0.5e+3, 0, 1E2, true, [], {}, \"\", "), plan));
+    assert(read(changed("a\\\"b", "\\\\\\/\\b\\f\\n\\r\\t\\u00e9\\ud83d\\ude00"), plan));
+    // "екстрені" with every letter written as a code.
+    assert(read(changed("Планові",
+                        "\\u0435\\u043A\\u0441\\u0442\\u0440\\u0435\\u043d\\u0456"),
+                plan) && plan.emergency);
 }
 
 std::string line(const OutagePlan& plan, std::int64_t now) {
@@ -131,6 +224,8 @@ void telegram() {
 int main() {
     reading();
     rejected();
+    damaged();
+    allowed();
     screen();
     telegram();
     std::puts("Outage schedule: PASS (file in pieces, bad files, next change, texts)");

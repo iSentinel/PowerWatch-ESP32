@@ -2,11 +2,13 @@
 
 ## Two parts
 The ESPHome firmware shows a real schedule. It uses only the files
-`outage_mirror` (reads the file), `outage_plan` (next change and texts),
+`json_stream` (checks the JSON piece by piece), `outage_mirror` (takes one
+group from the file), `outage_plan` (next change and texts),
 `outage_fetch` (download) and `schedule_worker` (repeats the download).
 Their source is a public copy of the DTEK Kyiv schedule kept by
-volunteers, not an interface of DTEK itself. A changed file format, a
-failed update at the source or a missing hour rejects the whole file.
+volunteers, not an interface of DTEK itself. Damaged JSON, a changed file
+format, a failed update at the source, or a missing or repeated hour rejects
+the whole file, and the previous schedule stays.
 
 This part does not use the cache described below. The cache hides a
 schedule 15 minutes after its last download. The public file has a date on

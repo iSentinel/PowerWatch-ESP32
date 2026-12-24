@@ -10,6 +10,7 @@ idf_component_register(
         "station.cpp"
         "telegram_settings.cpp"
         "${shared}/board_geek/monitor_model.cpp"
+        "${shared}/energy_schedule/json_stream.cpp"
         "${shared}/energy_schedule/kyiv_time.cpp"
         "${shared}/energy_schedule/outage_fetch.cpp"
         "${shared}/energy_schedule/outage_mirror.cpp"
