@@ -417,20 +417,29 @@ Nothing here locks the bot or restarts the board:
   The open attempt stays in NVS, also across a reboot, nothing more is
   posted to the channel, and every admin gets one private message:
   «Не знаю, чи дійшло останнє повідомлення в канал…» with a short code,
-  for example `17-a3f9`. The code is the attempt number plus a check made
-  from the channel ID and that number. `/status` repeats the question
+  for example `17-1a2b3c4d`. The part before `-` is the attempt number
+  and is compared exactly. The part after it is a CRC-32 of bot ID,
+  channel ID and attempt. `/status` repeats the question
   while it is open. The admin looks at the channel and answers with the
   code:
-  - `/sent 17-a3f9`: the message is there. Its ID is unknown, so it is not edited;
+  - `/sent 17-1a2b3c4d`: the message is there. Its ID is unknown, so it is not edited;
     the next change of state posts a new message. If the open message is
     from before a reboot, the current state is posted as a new message.
-  - `/resend 17-a3f9`: the message is not there; it is sent again after
+  - `/resend 17-1a2b3c4d`: the message is not there; it is sent again after
     1 minute. If that try is unclear too, it gets a new code.
   An answer without the code, with an old code (an earlier problem), or a
   second admin's answer after the first one changes nothing; the bot
   replies «Код не підходить…». Attempt numbers only grow and are kept
   across a reboot, so the code from before a reboot still works for the
   same open message and never for another one.
+  Bot and channel need no code of their own: a command reaches only the
+  bot that reads it, and its record holds one bot and one channel. The
+  record starts again (attempt numbers from 0) only after new
+  provisioning with the same bot and channel; then a code from before
+  gives the same text. Such an old answer is still never used: the first
+  `getUpdates` after every boot drops all messages sent before it.
+  Limits we accept: a CRC-32 is a check, not a secret; codes from two
+  different boards differ only with a chance of 1 in 4 billion to clash.
   Without an admin list nobody can answer, so set `--telegram-admins`
   when you provision the board.
 - The pause grows with failures in a row: 1, 5, then 30 minutes. The

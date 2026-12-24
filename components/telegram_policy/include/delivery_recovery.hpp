@@ -94,30 +94,36 @@ inline bool resolve_interrupted(DeliveryState& s) {
     return settle_reply(s, s.attempt, BotReply{});
 }
 
-// Short code that names one open create, like "17-a3f9": the attempt
-// number and a check made from the channel ID and that number. The admin
-// repeats it in /sent or /resend. Attempt numbers only grow and survive a
-// reboot, so an old answer, an answer to another channel, or a second
-// admin answering after the first never matches the open attempt.
+// Short code that names one open create, like "17-1a2b3c4d". The admin
+// repeats it in /sent or /resend. What it guarantees:
+// - The attempt number (before "-") is compared exactly. Attempt numbers
+//   only grow and survive a reboot, so an answer to an earlier problem,
+//   or a second admin answering after the first, never matches.
+// - Bot and channel are exact by design: a command reaches only the bot
+//   that polls it, and that bot's record holds one channel and one bot
+//   (scope_matches). Provisioning resets the record and attempt numbers;
+//   answers sent before a boot are dropped by the first getUpdates.
+// - The part after "-" is a CRC-32 of bot ID, channel ID and attempt. It
+//   only catches a code copied from another board's question; two
+//   different destinations share it with a chance of 1 in 4 billion.
 using CreateCode = std::array<char, 32>;
 
-inline std::uint16_t create_check(const DeliveryState& s) {
-    std::array<std::uint8_t, 16> bytes{};
-    const auto chat = static_cast<std::uint64_t>(s.chat_id);
-    for (unsigned i = 0; i < 8; ++i) {
-        bytes[i] = static_cast<std::uint8_t>(chat >> (8 * i));
-        bytes[8 + i] = static_cast<std::uint8_t>(s.attempt >> (8 * i));
-    }
-    return static_cast<std::uint16_t>(delivery_crc(bytes.data(), bytes.size()));
+inline std::uint32_t create_check(const DeliveryState& s) {
+    std::array<std::uint8_t, 24> bytes{};
+    const std::uint64_t parts[] = {s.bot_id, static_cast<std::uint64_t>(s.chat_id), s.attempt};
+    for (unsigned p = 0; p < 3; ++p)
+        for (unsigned i = 0; i < 8; ++i)
+            bytes[8 * p + i] = static_cast<std::uint8_t>(parts[p] >> (8 * i));
+    return delivery_crc(bytes.data(), bytes.size());
 }
 
 // Writes the code of the open create. False if no create is open.
 inline bool create_code(const DeliveryState& s, CreateCode& out) {
     out = {};
     if (!unknown_create(s)) return false;
-    std::snprintf(out.data(), out.size(), "%llu-%04x",
+    std::snprintf(out.data(), out.size(), "%llu-%08lx",
                   static_cast<unsigned long long>(s.attempt),
-                  static_cast<unsigned>(create_check(s)));
+                  static_cast<unsigned long>(create_check(s)));
     return true;
 }
 

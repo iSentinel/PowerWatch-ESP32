@@ -138,6 +138,17 @@ void response_lost() {
     assert(driver.calls==1);
     driver.now=4000000;
     const auto code=open_code(chain);
+    // The code names bot, channel and attempt: change any one, it differs.
+    for (unsigned part=0;part<3;++part) {
+        auto other=store.state();
+        if (part==0) ++other.bot_id;
+        if (part==1) --other.chat_id;
+        if (part==2) ++other.attempt;
+        CreateCode foreign{};
+        assert(create_code(other,foreign));
+        assert(std::string_view(foreign.data())!=code.data());
+        assert(!chain.resolve_create(true,foreign.data(),driver.now));
+    }
     // No code, a made-up code or one for another attempt change nothing.
     assert(!chain.resolve_create(true,"",driver.now));
     assert(!chain.resolve_create(true,"2-0000",driver.now) && chain.waiting_for_admin());
