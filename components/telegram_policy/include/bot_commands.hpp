@@ -10,7 +10,7 @@ namespace powerwatch {
 
 // sent / resend: the admin's answer after a new channel message whose
 // result is unknown (see resolve_unknown_create).
-enum class BotCommandKind { ignore, help, status, today, week, outages, schedule, chart, sent, resend };
+enum class BotCommandKind { ignore, help, status, today, week, outages, schedule, device, chart, sent, resend };
 
 // Only a private text message from an admin is a command. "/cmd@bot"
 // and trailing words are accepted; anything else is ignored silently.
@@ -25,6 +25,7 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
     if (text == "/week") return BotCommandKind::week;
     if (text == "/outages") return BotCommandKind::outages;
     if (text == "/schedule") return BotCommandKind::schedule;
+    if (text == "/device") return BotCommandKind::device;
     if (text == "/chart") return BotCommandKind::chart;
     if (text == "/sent") return BotCommandKind::sent;
     if (text == "/resend") return BotCommandKind::resend;
@@ -34,7 +35,8 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
 // Commands that are answered with a ready text, see ReportSources.
 inline bool is_report(BotCommandKind kind) {
     return kind == BotCommandKind::today || kind == BotCommandKind::week ||
-           kind == BotCommandKind::outages || kind == BotCommandKind::schedule;
+           kind == BotCommandKind::outages || kind == BotCommandKind::schedule ||
+           kind == BotCommandKind::device;
 }
 
 // The word after the command, for example the code in "/sent 17-1a2b3c4d".
@@ -47,8 +49,10 @@ inline std::string_view command_argument(const BotUpdate& update) {
 }
 
 inline std::string_view help_text() {
-    return "Команди:\n/status — напруга зараз\n/today — підсумок дня\n/week — напруга за 7 днів\n/outages — скільки не було світла\n"
-           "/schedule — графік відключень\n/chart — графік напруги за добу\n/help — ця довідка\n"
+    return "Команди:\n/status — напруга зараз\n/today — підсумок дня\n"
+           "/week — напруга за 7 днів\n/outages — скільки не було світла\n"
+           "/schedule — графік відключень\n/chart — графік напруги за добу\n"
+           "/device — стан плати\n/help — ця довідка\n"
            "/sent КОД — повідомлення вже є в каналі\n/resend КОД — надіслати його ще раз\n"
            "КОД бот надсилає разом із питанням.";
 }

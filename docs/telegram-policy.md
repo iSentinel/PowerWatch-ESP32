@@ -468,6 +468,7 @@ read and skipped without an answer.
 | `/week` | voltage and time without power in 7 days, and the range of every day |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
 | `/schedule` | planned outages of today and tomorrow |
+| `/device` | state of the board: running time, last start, Wi-Fi, free memory |
 | `/chart` | picture with the voltage of the last 24 hours |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
 | `/resend КОД` | answer after an unclear new message: send it again |

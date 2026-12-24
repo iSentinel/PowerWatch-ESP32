@@ -18,6 +18,7 @@ idf_component_register(
         "${shared}/https_transport/https_transport.cpp"
         "${shared}/icmp_probe/icmp_probe.cpp"
         "${shared}/icmp_probe/ping_worker.cpp"
+        "${shared}/integration_runtime/device_facts.cpp"
         "${shared}/integration_runtime/health_worker.cpp"
         "${shared}/integration_runtime/schedule_worker.cpp"
         "${shared}/integration_runtime/telegram_worker.cpp"
@@ -36,6 +37,7 @@ idf_component_register(
         "${shared}/telegram_policy/bot_reply.cpp"
         "${shared}/telegram_policy/day_report.cpp"
         "${shared}/telegram_policy/delivery_nvs.cpp"
+        "${shared}/telegram_policy/device_report.cpp"
         "${shared}/telegram_policy/journal_nvs.cpp"
         "${shared}/telegram_policy/outage_report.cpp"
         "${shared}/telegram_policy/telegram_profile.cpp"
@@ -60,5 +62,5 @@ idf_component_register(
         "${shared}/telegram_policy/include"
         "${shared}/wifi_station/include"
     REQUIRES
-        esp_http_client esp_hw_support esp_netif esp_system esp_timer
+        esp_http_client esp_hw_support esp_netif esp_system esp_timer esp_wifi
         freertos log lwip mbedtls nvs_flash)

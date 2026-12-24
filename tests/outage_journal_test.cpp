@@ -1,7 +1,9 @@
 // Host test for the outage journal: recording, a restart in the middle of
 // an outage, damaged records, storage and its faults, the answer
-// to /outages, and the texts about the day and the week.
+// to /outages, and the texts about the day, the week
+// and the board.
 #include "day_report.hpp"
+#include "device_report.hpp"
 #include "journal_nvs.hpp"
 #include "kyiv_time.hpp"
 #include "nvs.h"
@@ -258,6 +260,21 @@ void week_text() {
     assert(!restarted.day(at(12, 18, 0)));
 }
 
+void device_text() {
+    DeviceFacts facts;
+    facts.uptime_s = 2 * 86400 + 3 * 3600 + 4 * 60 + 5;
+    facts.start_reason = "перезапуск програмою";
+    facts.memory_free = 120 * 1024;
+    facts.memory_lowest = 95 * 1024;
+    facts.stack_lowest = 4200;
+    DeviceText out{};
+    assert(device_report(facts, out) ==
+           "Плата працює 2 дн 3 год 4 хв\nПричина запуску: перезапуск програмою\n"
+           "Вільна пам'ять: 120 КБ, найменше було 95 КБ\nЗапас стека Telegram: 4200 байт");
+    facts.wifi_dbm = -61;
+    assert(device_report(facts, out).find("\nWi-Fi: -61 дБм\n") != std::string_view::npos);
+}
+
 void damaged_week() {
     VoltageWeek good;
     good.add(reading(230), at(12, 23, 9));
@@ -301,6 +318,7 @@ int main() {
     day_text();
     week_text();
     damaged_week();
+    device_text();
     evening_time();
-    std::puts("Outage journal: PASS (recording, restart, failed save, damaged record, days, clock change, day and week report)");
+    std::puts("Outage journal: PASS (recording, restart, failed save, damaged record, days, clock change, day, week and board report)");
 }

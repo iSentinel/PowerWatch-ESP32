@@ -9,6 +9,7 @@
 #include "journal_nvs.hpp"
 #include "outage_report.hpp"
 #include "day_report.hpp"
+#include "device_facts.hpp"
 #include "voltage_alert.hpp"
 #include "voltage_day.hpp"
 #include "uptime.hpp"
@@ -125,6 +126,12 @@ std::string_view note_now() {
     return schedule_source.message?schedule_source.message():std::string_view{};
 }
 
+// Text for /device.
+std::string_view device_now() {
+    static DeviceText text;
+    return device_report(device_facts(),text);
+}
+
 // Answers to the commands from is_report.
 std::string_view report_now(BotCommandKind kind) {
     switch (kind) {
@@ -132,6 +139,7 @@ std::string_view report_now(BotCommandKind kind) {
     case BotCommandKind::week: return week_now();
     case BotCommandKind::outages: return outages_now();
     case BotCommandKind::schedule: return note_now();
+    case BotCommandKind::device: return device_now();
     default: return {};
     }
 }
