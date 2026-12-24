@@ -32,6 +32,7 @@ CONF_HEALTHCHECKS_UUID = "healthchecks_uuid"
 CONF_ON_HEALTHY = "on_healthy"
 CONF_OUTAGE_GROUP = "outage_group"
 CONF_POWER_STATE = "power_state"
+CONF_QUIET_HOURS = "quiet_hours"
 CONF_REFERENCE_INDEPENDENT = "reference_independent"
 CONF_REFERENCE_IP = "reference_ip"
 CONF_SHELLY = "shelly"
@@ -47,6 +48,7 @@ MAX_TELEGRAM_ID = (1 << 52) - 1
 MAX_ADMINS = 4
 TOKEN_FORMAT = re.compile(r"[1-9][0-9]{0,15}:[A-Za-z0-9_-]+")
 GROUP_FORMAT = re.compile(r"[1-9][0-9]?\.[0-9]")
+QUIET_FORMAT = re.compile(r"([01]?[0-9]|2[0-3])-([01]?[0-9]|2[0-3])")
 UUID_FORMAT = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 SHARED_CODE = Path(__file__).parents[2] / "idf" / "powerwatch_shared"
 
@@ -128,6 +130,15 @@ SERVICES_SCHEMA = {
     ),
 }
 
+
+def quiet_hours(value: str) -> str:
+    """Check the hours without sound, for example "23-7"."""
+    value = empty_or(QUIET_FORMAT, 'hours such as "23-7"')(value)
+    if value and len({int(hour) for hour in value.split("-")}) == 1:
+        raise cv.Invalid("The first and the last hour must differ")
+    return value
+
+
 SHELLY_SCHEMA = cv.Schema(
     {
         cv.Required(CONF_SHELLY_IP): cv.ipv4address,
@@ -148,6 +159,7 @@ TELEGRAM_SCHEMA = cv.Schema(
             cv.ensure_list(cv.int_range(min=1, max=MAX_TELEGRAM_ID)),
             cv.Length(max=MAX_ADMINS),
         ),
+        cv.Optional(CONF_QUIET_HOURS, default=""): quiet_hours,
     }
 )
 
@@ -192,6 +204,16 @@ def add_shared_code() -> None:
     esp32.require_certificate_bundle()
 
 
+def add_telegram(var: cg.MockObj, telegram: ConfigType) -> None:
+    """Pass on the bot, its admins and the hours without sound."""
+    cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))
+    for admin in telegram[CONF_ADMINS]:
+        cg.add(var.add_telegram_admin(admin))
+    if quiet := telegram[CONF_QUIET_HOURS]:
+        start, end = quiet.split("-")
+        cg.add(var.set_quiet_hours(int(start), int(end)))
+
+
 async def add_sensors(var: cg.MockObj, config: ConfigType) -> None:
     """Create the voltage and power state sensors named in the settings."""
     for index, key in enumerate(VOLTAGES):
@@ -232,10 +254,8 @@ async def to_code(config: ConfigType) -> None:
     cg.add(var.set_outage_group(config[CONF_OUTAGE_GROUP]))
     cg.add(var.set_healthchecks(config[CONF_HEALTHCHECKS_UUID]))
 
-    if telegram := config.get(CONF_TELEGRAM):
-        cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))
-        for admin in telegram[CONF_ADMINS]:
-            cg.add(var.add_telegram_admin(admin))
+    if CONF_TELEGRAM in config:
+        add_telegram(var, config[CONF_TELEGRAM])
 
     await add_sensors(var, config)
     for conf in config.get(CONF_ON_HEALTHY, []):

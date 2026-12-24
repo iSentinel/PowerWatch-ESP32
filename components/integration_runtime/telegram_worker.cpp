@@ -31,6 +31,7 @@ OutageJournal journal;
 VoltageDay voltage_day;
 TelegramQualifiedGate qualified=nullptr;
 TelegramNote channel_note=nullptr;
+QuietHours quiet_hours{};
 
 constexpr char tag[]="pw_telegram";
 
@@ -116,9 +117,11 @@ VoltageProjection channel_now() {
     note_outage(status);
     const auto fresh=fresh_measurement(bound.snapshot,now,network);
     voltage_day.add(fresh.observation,unix_time());
-    return channel_projection(status,fresh,
-                              now,live(nullptr),hybrid.limits,
-                              channel_note?channel_note():std::string_view{});
+    auto message=channel_projection(status,fresh,
+                                    now,live(nullptr),hybrid.limits,
+                                    channel_note?channel_note():std::string_view{});
+    message.silent=quiet_hours.contains(unix_time());
+    return message;
 }
 
 struct Driver {
@@ -179,7 +182,8 @@ void run(void*) {
 }
 
 esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id,
-                                bool opt_in,TelegramQualifiedGate gate,TelegramNote note) {
+                                bool opt_in,TelegramQualifiedGate gate,TelegramNote note,
+                                QuietHours quiet) {
     if (!opt_in || cancel.load()) return ESP_ERR_INVALID_STATE;
     if (!config.enabled || !private_target(config.meter) || !boot_id || !gate)
         return ESP_ERR_INVALID_ARG;
@@ -188,6 +192,7 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
     hybrid=config;
     hybrid.power_check_uuid={};  // not needed here; may point to freed memory
     meter=config.meter; boot=boot_id; qualified=gate; channel_note=note;
+    quiet_hours=quiet;
     progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
     if (xTaskCreate(run,"pw_telegram",16384,nullptr,3,nullptr)!=pdPASS) {

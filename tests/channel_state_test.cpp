@@ -1,6 +1,7 @@
 // Host test for the channel state: which evidence changes it, how long
 // a "probably no power" must last, and the message texts.
 #include "channel_state.hpp"
+#include "quiet_hours.hpp"
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -89,11 +90,21 @@ void no_text() {
     const auto p = channel_projection(on, reading(M::present), 7, true);
     assert(p.context.event.change == SupplyChange::baseline && p.context.event_sequence == 1);
 }
+
+void quiet_hours() {
+    const auto at = [](int hour) { return noon + (hour - 14) * 3600; };  // noon UTC is 14:00
+    constexpr QuietHours night{23, 7}, day{9, 17}, off{};
+    assert(night.contains(at(23)) && night.contains(at(0)) && night.contains(at(7) - 1));
+    assert(!night.contains(at(23) - 1) && !night.contains(at(7)) && !night.contains(at(14)));
+    assert(day.contains(at(9)) && !day.contains(at(17)) && !day.contains(at(8)));
+    assert(!off.contains(at(0)) && !night.contains(0));  // turned off, unknown time
+}
 }  // namespace
 
 int main() {
     evidence();
     texts();
     no_text();
-    std::puts("Telegram channel state: PASS (evidence, outage hold, texts, Kyiv time)");
+    quiet_hours();
+    std::puts("Telegram channel state: PASS (evidence, outage hold, texts, Kyiv time, quiet hours)");
 }

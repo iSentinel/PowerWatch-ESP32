@@ -1,6 +1,7 @@
 #pragma once
 #include "telegram_lifecycle.hpp"
 #include "hybrid_monitor.hpp"
+#include "quiet_hours.hpp"
 #include "esp_err.h"
 #include <string_view>
 
@@ -14,9 +15,10 @@ using TelegramQualifiedGate=bool (*)();
 using TelegramNote=std::string_view (*)();
 // Caller must exclude maintenance/other delivery and transport owners.
 // config: the running local monitor (meter, reference, wiring flags).
+// quiet: hours when new channel messages make no sound, off by default.
 esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot,
                                 bool opt_in,TelegramQualifiedGate gate,
-                                TelegramNote note=nullptr);
+                                TelegramNote note=nullptr,QuietHours quiet={});
 void request_telegram_stop();
 TelegramPhase telegram_worker_phase();
 // One loop pass takes well under a minute (each request has a 10 s

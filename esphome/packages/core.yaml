@@ -5,6 +5,8 @@ substitutions:
   # To change them, set the same names in the file of your board.
   voltage_low: "207"
   voltage_high: "253"
+  # Kyiv hours when new Telegram messages make no sound, "" for none.
+  quiet_hours: "23-7"
 
 esphome:
   name: ${name}
@@ -94,6 +96,7 @@ powerwatch_monitor:
     token: !secret telegram_token
     chat_id: !secret telegram_chat_id
     admins: !secret telegram_admins
+    quiet_hours: ${quiet_hours}
   voltage_l1:
     name: Напруга L1
   voltage_l2:

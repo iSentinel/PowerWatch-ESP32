@@ -27,7 +27,13 @@ int main() {
     assert(r.method=="sendMessage");
     assert(std::string_view(r.json.data(),r.size)==
            "{\"chat_id\":-1001234567890,\"text\":\"Є світло\\nL1: 230.0 В\"}");
+    assert(make_bot_request(s,"test",r,true));
+    assert(std::string_view(r.json.data(),r.size)==
+           "{\"chat_id\":-1001234567890,\"disable_notification\":true,\"text\":\"test\"}");
     s.pending=MessageIntent::edit; s.message_id=7;
+    assert(make_bot_request(s,"test",r,true));  // an edit never makes a sound
+    assert(std::string_view(r.json.data(),r.size)==
+           "{\"chat_id\":-1001234567890,\"message_id\":7,\"text\":\"test\"}");
     assert(make_bot_request(s,"quote \" slash \\ tab\t",r));
     assert(r.method=="editMessageText");
     assert(std::string_view(r.json.data(),r.size)==

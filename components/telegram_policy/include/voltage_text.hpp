@@ -20,6 +20,7 @@ struct VoltageProjection {
     MessageContext context{};
     std::array<char,672> text{};  // state, voltages and the outage schedule
     std::size_t size=0;
+    bool silent=false;  // a new message makes no sound, see QuietHours
     std::string_view view() const { return {text.data(),size}; }
 };
 

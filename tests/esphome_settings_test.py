@@ -112,6 +112,31 @@ class OutageGroupTest(unittest.TestCase):
                 read_settings(("outage_group",), outage_group=group)
 
 
+class QuietHoursTest(unittest.TestCase):
+    """Two different hours, or an empty text to keep the sound on."""
+
+    @staticmethod
+    def read(**quiet: str) -> str:
+        """Return the checked hours from the Telegram settings."""
+        telegram = {"token": "123:example", "chat_id": -100, **quiet}
+        return read_settings(("telegram",), telegram=telegram)[0][
+            "quiet_hours"
+        ]
+
+    def test_hours(self) -> None:
+        """Hours and an empty text are accepted; the default is empty."""
+        self.assertEqual(self.read(), "")
+        for hours in ("23-7", "0-6", "09-17", ""):
+            with self.subTest(hours):
+                self.assertEqual(self.read(quiet_hours=hours), hours)
+
+    def test_wrong_hours_are_rejected(self) -> None:
+        """Impossible or equal hours stop the build."""
+        for hours in ("24-7", "23", "23:00-7:00", "7-7", "7-07"):
+            with self.subTest(hours), self.assertRaises(cv.Invalid):
+                self.read(quiet_hours=hours)
+
+
 class HealthchecksTest(unittest.TestCase):
     """Only the UUID is accepted, not the whole ping address."""
 

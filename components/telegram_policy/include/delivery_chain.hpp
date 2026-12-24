@@ -82,7 +82,7 @@ private:
     ChainResult transmit(Driver& driver,const DeliveryState& pending,
                          const VoltageProjection& projection) {
         BotRequest request{};
-        if (!make_bot_request(pending,projection.view(),request)) return lock();
+        if (!make_bot_request(pending,projection.view(),request,projection.silent)) return lock();
         const auto response=driver.post(request);
         const auto now=driver.now_ms();
         if (now<last_) return lock();

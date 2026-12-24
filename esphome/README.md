@@ -94,6 +94,16 @@ and install again:
 The limits only mark the voltage. They do not change when the board reports
 a power cut.
 
+### Quiet hours
+
+From 23:00 to 7:00 in Kyiv new channel messages arrive without a sound, also
+the ones about a power cut. For other hours add a line to `substitutions` in
+the file of your board and install again. `""` keeps the sound on all day:
+
+```yaml
+  quiet_hours: "22-8"
+```
+
 ### Outage schedule
 
 Works for Kyiv. Find the group of your address on the
@@ -190,7 +200,7 @@ Not here:
 - the color test page and the microSD check.
 
 Not connected in either firmware yet: a voltage history longer than a day.
-The native firmware has neither the outage schedule nor Healthchecks.
+The native firmware has neither the outage schedule, nor Healthchecks, nor quiet hours.
 
 Switching between the two firmwares needs USB, because they divide the flash
 memory differently. Settings and the last Telegram message are not carried
