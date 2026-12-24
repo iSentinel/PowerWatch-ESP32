@@ -469,6 +469,7 @@ read and skipped without an answer.
 | `/today` | voltage and time without power since midnight |
 | `/week` | voltage and time without power in 7 days, and the range of every day |
 | `/quality` | how often the voltage was outside the limits, today and in 7 days |
+| `/events` | the last 10 times when the voltage was outside the limits |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
 | `/schedule` | planned outages of today and tomorrow |
 | `/device` | state of the board: running time, last start, Wi-Fi, free memory |
@@ -544,6 +545,12 @@ since then. The time without power comes from the journal.
 `/quality` shows the readings below and above the limits in percent. Every
 reading is compared with the limits of its own time, so new limits do not
 change the past. A phase without power is not "below".
+
+`/events` (`voltage_events`) shows the start, the end, the phases and the worst
+value. An event begins and ends by the same rules as the alert in the channel,
+but without its pause of 10 minutes. Finished events are saved in
+`pw_journal/events_v1`. When the board restarts during an event, only the part
+after the restart is shown.
 
 ### Messages that are sent once
 The evening message and the warning before a planned outage are separate from

@@ -122,6 +122,8 @@ void restart() {
     broken = true;
     assert(!StoredJournal{}.load());
     broken = false;
+    VoltageEvents events;
+    assert(!load_voltage_events(events) && save_voltage_events(events) && load_voltage_events(events));
     SettingsChanges changes;
     assert(!load_changes(changes));
     assert(save_changes(changes_record({{}, QuietHours{22, 8}, {}, 0})));

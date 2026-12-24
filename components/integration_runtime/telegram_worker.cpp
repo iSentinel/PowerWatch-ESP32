@@ -35,6 +35,7 @@ VoltageAlert voltage_alert;
 StoredJournal journal;
 VoltageDay voltage_day;
 VoltageWeek voltage_week;
+VoltageEvents voltage_events;
 std::int64_t sent_evening=0, sent_outage=0;  // see OnceMessage
 TelegramQualifiedGate qualified=nullptr;
 ScheduleSource schedule_source{};
@@ -136,6 +137,13 @@ std::string_view quality_now() {
     return quality_report(voltage_week,unix_time(),text);
 }
 
+// Text for /events.
+std::string_view events_now() {
+    static VoltageEvents::Text text;
+    const auto report=voltage_events.report(text);
+    return report.empty()?"Напруга не виходила за межі":report;
+}
+
 // The schedule at the end of the channel message, or an empty text.
 std::string_view note_now() {
     return schedule_source.message?schedule_source.message():std::string_view{};
@@ -168,6 +176,7 @@ std::string_view report_now(BotCommandKind kind,std::string_view argument) {
     case BotCommandKind::today: return today_now();
     case BotCommandKind::week: return week_now();
     case BotCommandKind::quality: return quality_now();
+    case BotCommandKind::events: return events_now();
     case BotCommandKind::outages: return outages_now();
     case BotCommandKind::schedule: return note_now();
     case BotCommandKind::device: return device_now();
@@ -175,14 +184,20 @@ std::string_view report_now(BotCommandKind kind,std::string_view argument) {
     }
 }
 
+void save_events() {
+    if (!save_voltage_events(voltage_events)) ESP_LOGW(tag,"voltage events were not saved");
+}
+
 // Saves the voltage of the week once an hour, so a restart loses an hour of
-// it at most and the settings memory does not wear out.
+// it at most and the settings memory does not wear out. The events are saved
+// when one ends, and here again in case that has failed.
 void save_week() {
     static std::uint64_t saved_hour=0;
     const auto hour=uptime_ms()/3600000;
     if (hour==saved_hour) return;
     saved_hour=hour;
     if (!save_voltage_week(voltage_week)) ESP_LOGW(tag,"voltage of the week was not saved");
+    save_events();
 }
 
 // Sends a message to the channel once. Its number is saved first: after a
@@ -224,6 +239,7 @@ VoltageProjection channel_now() {
         tracker.repost();
     voltage_day.add(fresh.observation,unix_time());
     voltage_week.add(fresh.observation,unix_time(),in_use.limits);
+    if (voltage_events.update(fresh.observation,in_use.limits,unix_time(),now)) save_events();
     save_week();
     auto message=channel_projection(status,fresh,
                                     now,live(nullptr),in_use.limits,
@@ -287,6 +303,7 @@ void run(void*) {
     if (!journal.load()) ESP_LOGI(tag,"outage journal starts empty");
     sent_outage=load_sent(OnceMessage::outage);
     if (!load_voltage_week(voltage_week)) ESP_LOGI(tag,"voltage of the week starts empty");
+    if (!load_voltage_events(voltage_events)) ESP_LOGI(tag,"voltage events start empty");
     sent_evening=load_sent(OnceMessage::evening);
     SettingsChanges changes;
     if (load_changes(changes)) ESP_LOGI(tag,"settings from Telegram are in use");

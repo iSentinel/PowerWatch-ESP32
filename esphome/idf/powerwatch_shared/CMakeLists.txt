@@ -44,6 +44,7 @@ idf_component_register(
         "${shared}/telegram_policy/telegram_profile.cpp"
         "${shared}/telegram_policy/voltage_csv.cpp"
         "${shared}/telegram_policy/voltage_day.cpp"
+        "${shared}/telegram_policy/voltage_events.cpp"
         "${shared}/telegram_policy/voltage_week.cpp"
     INCLUDE_DIRS
         "include"

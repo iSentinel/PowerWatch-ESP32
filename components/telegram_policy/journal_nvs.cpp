@@ -6,6 +6,7 @@ namespace {
 constexpr char space[] = "pw_journal";
 constexpr char outages_key[] = "outages_v1";
 constexpr char week_key[] = "voltage_v2";
+constexpr char events_key[] = "events_v1";
 constexpr char settings_key[] = "settings_v1";
 
 constexpr const char* sent_key(OnceMessage kind) {
@@ -66,6 +67,13 @@ bool load_voltage_week(VoltageWeek& out) {
 }
 
 bool save_voltage_week(const VoltageWeek& week) { return save(week_key, week.record()); }
+
+bool load_voltage_events(VoltageEvents& out) {
+    VoltageEvents::Record record{};
+    return load(events_key, record) && out.restore(record);
+}
+
+bool save_voltage_events(const VoltageEvents& events) { return save(events_key, events.record()); }
 
 bool load_changes(SettingsChanges& out) {
     SettingsRecord record{};

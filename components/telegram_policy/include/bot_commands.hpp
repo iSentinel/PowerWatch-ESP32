@@ -13,7 +13,7 @@ namespace powerwatch {
 // result is unknown (see resolve_unknown_create).
 // limits, quiet, report_time, pause, defaults: change a setting, see SettingsEditor.
 enum class BotCommandKind {
-    ignore, help, status, today, week, quality, outages, schedule, device, chart, table, sent, resend,
+    ignore, help, status, today, week, quality, events, outages, schedule, device, chart, table, sent, resend,
     settings, limits, quiet, report_time, pause, defaults
 };
 
@@ -23,12 +23,13 @@ struct MenuItem {
     BotCommandKind kind;
     std::string_view command, button;
 };
-inline constexpr std::array<MenuItem, 11> bot_menu{{
+inline constexpr std::array<MenuItem, 12> bot_menu{{
     {BotCommandKind::status, "/status", "Напруга зараз"},
     {BotCommandKind::chart, "/chart", "Графік напруги"},
     {BotCommandKind::today, "/today", "Підсумок дня"},
     {BotCommandKind::week, "/week", "За 7 днів"},
     {BotCommandKind::quality, "/quality", "Якість напруги"},
+    {BotCommandKind::events, "/events", "Події напруги"},
     {BotCommandKind::schedule, "/schedule", "Графік відключень"},
     {BotCommandKind::outages, "/outages", "Скільки не було світла"},
     {BotCommandKind::table, "/export", "Таблиця за добу"},
@@ -67,7 +68,7 @@ inline bool is_setting(BotCommandKind kind) {
 // Commands that are answered with a ready text, see ReportSources.
 inline bool is_report(BotCommandKind kind) {
     return kind == BotCommandKind::today || kind == BotCommandKind::week ||
-           kind == BotCommandKind::quality ||
+           kind == BotCommandKind::quality || kind == BotCommandKind::events ||
            kind == BotCommandKind::outages || kind == BotCommandKind::schedule ||
            kind == BotCommandKind::device || is_setting(kind);
 }
@@ -83,7 +84,7 @@ inline std::string_view command_argument(const BotUpdate& update) {
 
 inline std::string_view help_text() {
     return "Команди:\n/status — напруга зараз\n/today — підсумок дня\n"
-           "/week — напруга за 7 днів\n/quality — скільки часу напруга була поза межами\n/outages — скільки не було світла\n"
+           "/week — напруга за 7 днів\n/quality — як часто напруга поза межами\n/events — коли вона була поза межами\n/outages — скільки не було світла\n"
            "/schedule — графік відключень\n/chart — графік напруги за добу\n"
            "/export — таблиця напруги за добу\n/device — стан плати\n/settings — налаштування\n/help — ця довідка\n"
            "/sent КОД — повідомлення вже є в каналі\n/resend КОД — надіслати його ще раз\n"
