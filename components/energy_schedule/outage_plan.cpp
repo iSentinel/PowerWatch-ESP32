@@ -1,6 +1,6 @@
 #include "outage_plan.hpp"
 #include "kyiv_time.hpp"
-#include <cstdarg>
+#include "text_writer.hpp"
 #include <cstdio>
 
 namespace powerwatch::schedule {
@@ -20,30 +20,8 @@ void write_time(std::size_t slot, std::array<char, 6>& out) {
                   static_cast<unsigned>(slot % 2 * 30));
 }
 
-// Adds formatted text to a fixed buffer and remembers when it is full.
-class Writer {
-public:
-    Writer(char* data, std::size_t capacity) : data_(data), capacity_(capacity) {}
-    __attribute__((format(printf, 2, 3))) void add(const char* format, ...) {
-        std::va_list args;
-        va_start(args, format);
-        const int n = std::vsnprintf(data_ + size_, capacity_ - size_, format, args);
-        va_end(args);
-        full_ = full_ || n < 0 || static_cast<std::size_t>(n) >= capacity_ - size_;
-        if (!full_) size_ += static_cast<std::size_t>(n);
-    }
-    // A cut text could hide an outage, so a full buffer gives no text.
-    std::string_view view() const { return full_ ? std::string_view{} : std::string_view{data_, size_}; }
-
-private:
-    char* data_;
-    std::size_t capacity_;
-    std::size_t size_ = 0;
-    bool full_ = false;
-};
-
 // "сьогодні 00:00–03:30, 05:00–12:30 (можливо)"
-void add_day(Writer& out, const char* name, const PlanDay& day) {
+void add_day(TextWriter& out, const char* name, const PlanDay& day) {
     out.add("\n%s", name);
     bool any = false;
     for (std::size_t begin = 0; begin < day_slots;) {
@@ -95,7 +73,7 @@ PlanChange next_change(const OutagePlan& plan, std::int64_t now) {
 
 std::string_view plan_line(const OutagePlan& plan, std::int64_t now, PlanLine& out) {
     if (!plan_day(plan, now)) return {};
-    Writer line(out.data(), out.size());
+    TextWriter line(out.data(), out.size());
     if (plan.emergency) {
         line.add("Екстрені вимк.");
         return line.view();
@@ -113,7 +91,7 @@ std::string_view plan_line(const OutagePlan& plan, std::int64_t now, PlanLine& o
 std::string_view plan_text(const OutagePlan& plan, std::int64_t now, PlanText& out) {
     const auto* today = plan_day(plan, now);
     if (!today) return {};
-    Writer text(out.data(), out.size());
+    TextWriter text(out.data(), out.size());
     if (plan.emergency) text.add("Екстрені відключення, графік може не діяти\n");
     text.add("Вимкнення за графіком:");
     add_day(text, "сьогодні", *today);

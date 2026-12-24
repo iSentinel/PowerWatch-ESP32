@@ -6,6 +6,8 @@
 #include "shelly_worker.hpp"
 #include "ping_worker.hpp"
 #include "hybrid_monitor.hpp"
+#include "journal_nvs.hpp"
+#include "outage_report.hpp"
 #include "uptime.hpp"
 #include <ctime>
 #include "freertos/FreeRTOS.h"
@@ -23,6 +25,7 @@ std::uint64_t boot=0;
 // Lives for the whole boot, so the message sequence keeps counting when
 // the bot starts again after a lock.
 ChannelTracker tracker;
+OutageJournal journal;  // used only by the Telegram task
 TelegramQualifiedGate qualified=nullptr;
 TelegramNote channel_note=nullptr;
 
@@ -77,6 +80,24 @@ MainsState measured_state(ShellyHealth health) {
     }
 }
 
+std::int64_t unix_time() {
+    return clock_plausible()?static_cast<std::int64_t>(std::time(nullptr)):0;
+}
+
+// Writes a power cut or its end to the journal. After a failed save the
+// journal goes on in memory and is saved again with the next change.
+void note_outage(const ChannelStatus& status) {
+    if (journal.update(status.state,status.since_unix,unix_time()) &&
+        !save_outage_journal(journal))
+        ESP_LOGW(tag,"outage journal was not saved");
+}
+
+// Answer to /outages.
+std::string_view outages_now() {
+    static OutageReport text;
+    return outage_report(journal,unix_time(),text);
+}
+
 // The channel message right now, from the Shelly reading and the ping
 // check (see ChannelTracker). The wall clock is used for "з 14:05".
 VoltageProjection channel_now() {
@@ -84,9 +105,9 @@ VoltageProjection channel_now() {
     const bool network=station_ready();
     const auto bound=bound_shelly_snapshot();
     const auto health=hybrid_health(hybrid,bound,paired_ping_snapshot(),now,network);
-    const std::int64_t unix_now=clock_plausible()?static_cast<std::int64_t>(std::time(nullptr)):0;
     const auto& status=tracker.update(measured_state(health),
-        health==ShellyHealth::suspected_outage,now,unix_now);
+        health==ShellyHealth::suspected_outage,now,unix_time());
+    note_outage(status);
     return channel_projection(status,fresh_measurement(bound.snapshot,now,network),
                               now,live(nullptr),hybrid.limits,
                               channel_note?channel_note():std::string_view{});
@@ -110,7 +131,7 @@ struct Driver {
         const auto projection=channel_now();
         const auto result=runtime.step(projection,live,nullptr,cancel);
         if (result!=ChainResult::locked)
-            runtime.poll_commands(projection,live,nullptr,cancel,admins);
+            runtime.poll_commands(projection,live,nullptr,cancel,admins,outages_now);
         if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
         return result;
     }
@@ -135,6 +156,7 @@ constexpr TickType_t relock_pause=pdMS_TO_TICKS(30*60*1000);
 constexpr TickType_t cancel_check=pdMS_TO_TICKS(1000);
 
 void run(void*) {
+    if (!load_outage_journal(journal)) ESP_LOGI(tag,"outage journal starts empty");
     while (run_once()==TelegramPhase::locked) {
         ESP_LOGW(tag,"locked; trying again in 30 minutes");
         for (TickType_t waited=0;waited<relock_pause && !cancel.load();waited+=cancel_check) {

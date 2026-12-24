@@ -10,7 +10,7 @@ namespace powerwatch {
 
 // sent / resend: the admin's answer after a new channel message whose
 // result is unknown (see resolve_unknown_create).
-enum class BotCommandKind { ignore, help, status, sent, resend };
+enum class BotCommandKind { ignore, help, status, outages, sent, resend };
 
 // Only a private text message from an admin is a command. "/cmd@bot"
 // and trailing words are accepted; anything else is ignored silently.
@@ -21,6 +21,7 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
     text = text.substr(0, text.find('@'));
     if (text == "/start" || text == "/help") return BotCommandKind::help;
     if (text == "/status") return BotCommandKind::status;
+    if (text == "/outages") return BotCommandKind::outages;
     if (text == "/sent") return BotCommandKind::sent;
     if (text == "/resend") return BotCommandKind::resend;
     return BotCommandKind::ignore;
@@ -36,7 +37,8 @@ inline std::string_view command_argument(const BotUpdate& update) {
 }
 
 inline std::string_view help_text() {
-    return "Команди:\n/status — напруга зараз\n/help — ця довідка\n"
+    return "Команди:\n/status — напруга зараз\n/outages — скільки не було світла\n"
+           "/help — ця довідка\n"
            "/sent КОД — повідомлення вже є в каналі\n/resend КОД — надіслати його ще раз\n"
            "КОД бот надсилає разом із питанням.";
 }

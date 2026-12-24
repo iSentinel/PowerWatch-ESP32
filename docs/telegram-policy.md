@@ -458,6 +458,7 @@ read and skipped without an answer.
 |---------|--------|
 | `/start`, `/help` | list of commands |
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
+| `/outages` | how long there was no power today, yesterday and in 7 days |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
 | `/resend КОД` | answer after an unclear new message: send it again |
 
@@ -481,3 +482,16 @@ The bot must not have a webhook set: `getUpdates` does not work while
 a webhook is active (https://core.telegram.org/bots/api#getupdates).
 Firmware update by command is not done yet; it waits for a hardware
 test of rollback on the board.
+
+### Outage journal
+`/outages` reads the journal (`power_core/outage_journal`). It holds the last
+64 outages in the `pw_journal/outages_v1` NVS blob, so it survives a restart,
+and it is written only when the power goes off or comes back.
+
+- An outage means that all three phases are off, the same as «Світла немає»
+  in the channel. One phase with power ends it.
+- Days begin at midnight in Kyiv. An outage over midnight counts for both.
+- The bot keeps the journal, so nothing is recorded while Telegram is off.
+- While the board itself has no power, it cannot see changes. If the power
+  came back in that time, the outage ends when the board sees it.
+- A younger journal says when it began.

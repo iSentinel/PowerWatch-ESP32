@@ -7,6 +7,8 @@
 #include "channel_state.hpp"
 
 namespace powerwatch {
+// Makes the answer to /outages. Called only when an admin asks.
+using OutageReportSource=std::string_view (*)();
 // Explicit synchronous step only. One caller and one exclusive NVS owner;
 // do not run on the LCD task. No task creation or automatic activation.
 class TelegramRuntime {
@@ -55,7 +57,8 @@ public:
     // Answer at most one admin command. Runs only after the startup check
     // passed. A failed poll or reply is skipped and never stops channel posts.
     void poll_commands(const VoltageProjection& projection,LiveBotGate gate,void* context,
-                       const std::atomic_bool& cancel,const TelegramAdmins& admins) {
+                       const std::atomic_bool& cancel,const TelegramAdmins& admins,
+                       OutageReportSource outages=nullptr) {
         if (!verified_ || failed_ || !admins.count) return;
         const Link link{gate,context,cancel};
         notify_admins(link,admins);
@@ -63,6 +66,10 @@ public:
         if (!fetch_update(gate,context,cancel,update)) return;
         const auto kind=classify_command(update,admins);
         if (kind==BotCommandKind::ignore) return;
+        if (kind==BotCommandKind::outages) {
+            if (outages) send_private(link,update.chat,outages());
+            return;
+        }
         const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
         send_private(link,update.chat,answer(kind,update,projection,now));
     }

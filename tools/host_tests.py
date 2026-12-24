@@ -379,8 +379,24 @@ HOST_CHECKS = (
     ),
     PythonCheck("tests/kyiv_time_test.py", pass_cxx=True),
     CppTest(
+        "outage_journal_test",
+        includes=(
+            "tests/mock_sdk",
+            "pw_common",
+            "power_core",
+            "energy_schedule",
+            "telegram_policy",
+        ),
+        sources=(
+            "components/energy_schedule/kyiv_time.cpp",
+            "components/power_core/outage_journal.cpp",
+            "components/telegram_policy/journal_nvs.cpp",
+            "components/telegram_policy/outage_report.cpp",
+        ),
+    ),
+    CppTest(
         "outage_plan_test",
-        includes=("energy_schedule",),
+        includes=("pw_common", "energy_schedule"),
         sources=(
             "components/energy_schedule/json_stream.cpp",
             "components/energy_schedule/kyiv_time.cpp",

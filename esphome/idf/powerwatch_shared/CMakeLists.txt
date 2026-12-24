@@ -21,6 +21,7 @@ idf_component_register(
         "${shared}/integration_runtime/health_worker.cpp"
         "${shared}/integration_runtime/schedule_worker.cpp"
         "${shared}/integration_runtime/telegram_worker.cpp"
+        "${shared}/power_core/outage_journal.cpp"
         "${shared}/power_core/power_state.cpp"
         "${shared}/reliability/supervisor_policy.cpp"
         "${shared}/shelly_rpc/shelly_decode.cpp"
@@ -30,6 +31,8 @@ idf_component_register(
         "${shared}/telegram_policy/bot_post.cpp"
         "${shared}/telegram_policy/bot_reply.cpp"
         "${shared}/telegram_policy/delivery_nvs.cpp"
+        "${shared}/telegram_policy/journal_nvs.cpp"
+        "${shared}/telegram_policy/outage_report.cpp"
         "${shared}/telegram_policy/telegram_profile.cpp"
     INCLUDE_DIRS
         "include"

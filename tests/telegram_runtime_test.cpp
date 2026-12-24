@@ -228,6 +228,30 @@ void commands(const TelegramProfile& profile) {
     poll();  // not an admin: read, but no reply
     assert(calls==7 && last_reply.empty());
 }
+// /outages gets the text from its source. Without a source there is no answer.
+std::string_view outages() { return "Без світла"; }
+void outages_command(const TelegramProfile& profile) {
+    reset(); setup_script();
+    const auto first=update_reply(20,5,"/help"), ask=update_reply(21,5,"/outages");
+    const auto again=update_reply(22,5,"/outages");
+    script[2]={"getUpdates",first};
+    script[3]={"getUpdates",ask}; script[4]={"sendMessage",accepted};
+    script[5]={"getUpdates",again};
+    count=6;
+    TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0));
+    const auto poll=[&](OutageReportSource source) {
+        clock_us+=3000000; last_reply.clear();
+        runtime.poll_commands(sample(),live,nullptr,cancel,admins,source);
+    };
+    assert(tick(runtime)==ChainResult::idle && calls==2);
+    poll(outages);
+    poll(outages);
+    assert(calls==5 && last_reply.find("Без світла")!=last_reply.npos);
+    poll(nullptr);
+    assert(calls==6 && last_reply.empty());
+}
 // A new message without a reply. Both admins are asked once in private
 // with the code. An answer with an old code, a bare /sent and a late
 // answer from the second admin change nothing; the message is never
@@ -278,6 +302,7 @@ void unknown_create(const TelegramProfile& profile) {
 int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
-    normal(p); startup_faults(p); delivery_faults(p); commands(p); unknown_create(p);
+    normal(p); startup_faults(p); delivery_faults(p); commands(p);
+    outages_command(p); unknown_create(p);
     std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks two admins, old and late answers ignored)");
 }

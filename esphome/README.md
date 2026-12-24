@@ -71,7 +71,8 @@ after the change.
 - **BOOT button:** turns the screen light on and off.
 - **Web page:** `http://powerwatch-geek.local`, user `admin`.
 - **Telegram:** the same messages and commands as in
-  [the Telegram description](../docs/telegram-policy.md).
+  [the Telegram description](../docs/telegram-policy.md). The command
+  `/outages` shows how long there was no power today, yesterday and in 7 days.
 - **Log:** `esphome logs powerwatch-geek.yaml`.
 - **Home Assistant:** finds the board by itself; it is not required.
 
