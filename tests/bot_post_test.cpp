@@ -31,6 +31,7 @@ esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* cf
     assert(cfg->method==HTTP_METHOD_POST && cfg->transport_type==HTTP_TRANSPORT_OVER_SSL);
     assert(cfg->crt_bundle_attach && !cfg->skip_cert_common_name_check);
     assert(cfg->disable_auto_redirect && cfg->max_authorization_retries==-1);
+    assert(cfg->timeout_ms==5000 && cfg->buffer_size==1024 && cfg->buffer_size_tx==1024);
     assert(std::string_view(cfg->url)==std::string("https://api.telegram.org/bot1:fixture/")+std::string(expected_method));
     return &client;
 }
