@@ -1,5 +1,5 @@
 // Host test for the settings that an admin changes in Telegram: right and
-// wrong values, a failed save, a restart and a damaged copy.
+// wrong values, a pause, a failed save, a restart and a damaged copy.
 #include "board_settings.hpp"
 #include <cassert>
 #include <cstdio>
@@ -17,6 +17,7 @@ bool save(const SettingsRecord& record) {
     return true;
 }
 
+constexpr std::int64_t noon = 1798106400;  // 2026-12-24 12:00 in Kyiv
 const BoardSettings firmware{{30, 207, 253}, {{23, 7}, 22 * 60 + 55}};
 
 SettingsEditor started(const SettingsChanges& saved = {}) {
@@ -25,9 +26,10 @@ SettingsEditor started(const SettingsChanges& saved = {}) {
     return editor;
 }
 
-std::string ask(SettingsEditor& editor, BotCommandKind kind, std::string_view argument = {}) {
+std::string ask(SettingsEditor& editor, BotCommandKind kind, std::string_view argument = {},
+                std::int64_t now = noon) {
     SettingsEditor::Text text;
-    return std::string(editor.answer(kind, argument, save, text));
+    return std::string(editor.answer(kind, argument, now, save, text));
 }
 bool has(const std::string& text, const char* part) { return text.find(part) != text.npos; }
 
@@ -52,6 +54,34 @@ void change() {
     assert(editor.now().times.report_minute == -1);
     assert(has(ask(editor, BotCommandKind::defaults), "Збережено"));
     assert(editor.now().limits.low == 207 && editor.now().times.report_minute == 22 * 60 + 55);
+}
+
+void pause() {
+    auto editor = started();
+    assert(has(ask(editor, BotCommandKind::settings), "в канал: увімкнено"));
+    assert(has(ask(editor, BotCommandKind::pause, "90"), "в канал: пауза до 13:30"));
+    const auto end = noon + 90 * 60;
+    assert(editor.now().paused(noon) && editor.now().paused(end - 1) && !editor.now().paused(end));
+    assert(has(ask(editor, BotCommandKind::settings, {}, end), "в канал: увімкнено"));
+    SettingsChanges saved;
+    assert(restore_changes(disk, saved) && saved.pause_until == end);  // also after a restart
+    for (const auto* text : {"", "0", "1441", "-5", "60m"})
+        assert(has(ask(editor, BotCommandKind::pause, text), "нічого не змінено"));
+    assert(has(ask(editor, BotCommandKind::pause, "60", 0), "нічого не змінено"));  // no clock
+    assert(editor.now().pause_until == end);
+    ask(editor, BotCommandKind::pause, "off");
+    assert(!editor.now().paused(noon));
+}
+
+// The longest answer fits into a message.
+void long_answer() {
+    auto editor = started();
+    ask(editor, BotCommandKind::limits, "198-242");
+    ask(editor, BotCommandKind::quiet, "22-10");
+    ask(editor, BotCommandKind::pause, "1440");
+    BotRequest request;
+    const auto text = ask(editor, BotCommandKind::report_time, "22:55");
+    assert(has(text, "/defaults") && make_private_reply(5, text, request));
 }
 
 void wrong_values() {
@@ -98,11 +128,11 @@ void restart() {
 }
 
 void damaged_copy() {
-    const auto good = changes_record({VoltageLimits{30, 198, 242}, QuietHours{22, 8}, 60});
+    const auto good = changes_record({VoltageLimits{30, 198, 242}, QuietHours{22, 8}, 60, noon});
     SettingsChanges out;
     assert(restore_changes(good, out) && out.report_minute == 60);
     const std::pair<std::size_t, std::int32_t> faults[] = {{0, 2}, {2, -5}, {3, 5000}, {5, -1},
-                                                           {6, 24}, {8, 1440}, {8, -2}};
+                                                           {6, 24}, {8, 1440}, {8, -2}, {9, -1}};
     for (const auto& [place, value] : faults) {
         auto bad = good;
         bad[place] = value;
@@ -115,9 +145,11 @@ void damaged_copy() {
 int main() {
     show();
     change();
+    pause();
+    long_answer();
     wrong_values();
     failed_save();
     restart();
     damaged_copy();
-    std::puts("Settings from Telegram: PASS (values, faults, restart, damaged copy)");
+    std::puts("Settings from Telegram: PASS (values, pause, faults, restart, damaged copy)");
 }

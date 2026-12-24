@@ -109,7 +109,8 @@ void commands() {
         assert(help_text().find(item.command) != std::string_view::npos);
     }
     assert(kind("Напруга") == BotCommandKind::ignore);
-    for (const auto* text : {"/settings", "/limits 207-253", "/quiet off", "/report 22:55", "/defaults"})
+    for (const auto* text : {"/settings", "/limits 207-253", "/quiet off", "/report 22:55",
+                             "/maintenance 60", "/defaults"})
         assert(is_setting(kind(text)) && is_report(kind(text)) &&
                kind(text, 6) == BotCommandKind::ignore);
     assert(!is_setting(kind("/status")));

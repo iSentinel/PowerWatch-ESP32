@@ -124,7 +124,7 @@ void restart() {
     broken = false;
     SettingsChanges changes;
     assert(!load_changes(changes));
-    assert(save_changes(changes_record({{}, QuietHours{22, 8}, {}})));
+    assert(save_changes(changes_record({{}, QuietHours{22, 8}, {}, 0})));
     assert(load_changes(changes) && changes.quiet->start == 22 && !changes.limits);
     disk["outages_v1"][0] = 9;
     assert(!after.load() && after.journal().started() == 1000);

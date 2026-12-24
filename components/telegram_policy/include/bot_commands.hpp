@@ -11,10 +11,10 @@ namespace powerwatch {
 
 // sent / resend: the admin's answer after a new channel message whose
 // result is unknown (see resolve_unknown_create).
-// limits, quiet, report_time, defaults: change a setting, see SettingsEditor.
+// limits, quiet, report_time, pause, defaults: change a setting, see SettingsEditor.
 enum class BotCommandKind {
     ignore, help, status, today, week, outages, schedule, device, chart, table, sent, resend,
-    settings, limits, quiet, report_time, defaults
+    settings, limits, quiet, report_time, pause, defaults
 };
 
 // A command and its button in the menu. A button sends its own text, so both
@@ -51,6 +51,7 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
     if (command == "/limits") return BotCommandKind::limits;
     if (command == "/quiet") return BotCommandKind::quiet;
     if (command == "/report") return BotCommandKind::report_time;
+    if (command == "/maintenance") return BotCommandKind::pause;
     if (command == "/defaults") return BotCommandKind::defaults;
     return BotCommandKind::ignore;
 }
@@ -59,7 +60,7 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
 inline bool is_setting(BotCommandKind kind) {
     return kind == BotCommandKind::settings || kind == BotCommandKind::limits ||
            kind == BotCommandKind::quiet || kind == BotCommandKind::report_time ||
-           kind == BotCommandKind::defaults;
+           kind == BotCommandKind::pause || kind == BotCommandKind::defaults;
 }
 
 // Commands that are answered with a ready text, see ReportSources.

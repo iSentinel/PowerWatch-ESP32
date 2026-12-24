@@ -150,7 +150,7 @@ void use_settings() {
 // Answers to the commands from is_setting.
 std::string_view settings_now(BotCommandKind kind,std::string_view argument) {
     static SettingsEditor::Text text;
-    const auto answer=settings.answer(kind,argument,save_changes,text);
+    const auto answer=settings.answer(kind,argument,unix_time(),save_changes,text);
     use_settings();
     return answer;
 }
@@ -213,7 +213,8 @@ VoltageProjection channel_now() {
         health==ShellyHealth::suspected_outage,now,unix_time());
     note_outage(status);
     const auto fresh=fresh_measurement(bound.snapshot,now,network);
-    if (voltage_alert.update(fresh.observation,in_use.limits,now)) tracker.repost();
+    if (voltage_alert.update(fresh.observation,in_use.limits,now) && !in_use.paused(unix_time()))
+        tracker.repost();
     voltage_day.add(fresh.observation,unix_time());
     voltage_week.add(fresh.observation,unix_time());
     save_week();
@@ -240,10 +241,15 @@ struct Driver {
         OutboundArbiter::Lease lease(outbound_https);
         if (!lease) return outbound_https.locked()?ChainResult::locked:ChainResult::idle;
         const auto projection=channel_now();
-        const auto result=runtime.step(projection,live,nullptr,cancel);
+        // In a pause the bot only answers the admins. The outage journal and
+        // the voltage of the week go on.
+        const bool paused=in_use.paused(unix_time());
+        const auto result=runtime.step(paused?VoltageProjection{}:projection,live,nullptr,cancel);
         if (result!=ChainResult::locked) {
-            post_evening_report(runtime);
-            post_outage_notice(runtime);
+            if (!paused) {
+                post_evening_report(runtime);
+                post_outage_notice(runtime);
+            }
             runtime.poll_commands(projection,live,nullptr,cancel,admins,
                                   {report_now,chart_now,table_now});
         }

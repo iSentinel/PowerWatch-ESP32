@@ -477,6 +477,7 @@ read and skipped without an answer.
 | `/limits 207-253` | normal voltage in whole volts, above 30 and up to 400 |
 | `/quiet 23-7`, `/quiet off` | hours when a new channel message makes no sound |
 | `/report 22:55`, `/report off` | time of the evening message in the channel |
+| `/maintenance 60`, `/maintenance off` | no channel messages for so many minutes, up to 1440 |
 | `/defaults` | all these settings from the firmware again |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
 | `/resend КОД` | answer after an unclear new message: send it again |
@@ -508,6 +509,11 @@ change is used at once, also on the screen, and survives a restart and a new
 firmware. A setting that was not changed follows the firmware. The change is
 saved first: when that fails, nothing changes and the answer says so. Every
 answer shows all values and marks the changed ones with «змінено тут».
+
+`/maintenance` is for work on the wiring. In the pause nothing is posted or
+edited in the channel, but measurements, the journal and the answers to admins
+go on. The pause survives a restart. After it the channel gets the current
+state, and an evening message or a warning that is still due.
 
 An evening message that was not sent today goes out at once when the new time
 has already passed.

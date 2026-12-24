@@ -15,6 +15,9 @@ struct ChannelTimes {
 struct BoardSettings {
     VoltageLimits limits{};
     ChannelTimes times{};
+    std::int64_t pause_until = 0;  // no channel messages before this time, UTC seconds
+
+    bool paused(std::int64_t now) const { return now < pause_until; }
 };
 
 // What was changed in Telegram. An empty value follows the firmware.
@@ -22,11 +25,12 @@ struct SettingsChanges {
     std::optional<VoltageLimits> limits;
     std::optional<QuietHours> quiet;
     std::optional<int> report_minute;
+    std::int64_t pause_until = 0;
 };
 
 // Copy for the settings memory. restore_changes: false when it is damaged;
 // out then stays as it was.
-using SettingsRecord = std::array<std::int32_t, 9>;
+using SettingsRecord = std::array<std::int32_t, 10>;
 SettingsRecord changes_record(const SettingsChanges& changes);
 bool restore_changes(const SettingsRecord& record, SettingsChanges& out);
 
@@ -34,7 +38,7 @@ bool restore_changes(const SettingsRecord& record, SettingsChanges& out);
 class SettingsEditor {
 public:
     using Save = bool (*)(const SettingsRecord&);
-    using Text = std::array<char, 960>;
+    using Text = std::array<char, 1024>;
 
     // firmware: the values without any change. saved: changes from before.
     void begin(const BoardSettings& firmware, const SettingsChanges& saved);
@@ -42,12 +46,15 @@ public:
     BoardSettings now() const;
 
     // Runs a command from is_setting and returns the answer with all values.
+    // now: UTC seconds.
     // A change is saved first; when that fails, nothing is changed. The text
     // points into out.
-    std::string_view answer(BotCommandKind kind, std::string_view argument, Save save, Text& out);
+    std::string_view answer(BotCommandKind kind, std::string_view argument, std::int64_t now,
+                            Save save, Text& out);
 
 private:
-    std::string_view result(BotCommandKind kind, std::string_view argument, Save save);
+    std::string_view result(BotCommandKind kind, std::string_view argument, std::int64_t now,
+                            Save save);
 
     BoardSettings firmware_{};
     SettingsChanges changes_{};
