@@ -17,6 +17,12 @@ std::string_view day_report(const VoltageWeek& voltage, const OutageJournal& jou
 std::string_view week_report(const VoltageWeek& voltage, const OutageJournal& journal,
                              std::int64_t now, VoltageReportText& out);
 
+// How often the voltage was outside the limits, today and in the last 7 days,
+// in percent of the readings. It is the answer to /quality. Every reading is
+// compared with the limits of its own time.
+std::string_view quality_report(const VoltageWeek& voltage, std::int64_t now,
+                                VoltageReportText& out);
+
 // Midnight in Kyiv of today when the evening message must be sent now, or 0.
 // minute: when to send it, counted from midnight; negative turns it off.
 // last_day: midnight of the day whose message was already sent.

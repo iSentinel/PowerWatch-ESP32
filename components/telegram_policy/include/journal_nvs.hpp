@@ -1,6 +1,8 @@
 #pragma once
+#include "board_settings.hpp"
 #include "delivery_recovery.hpp"
 #include "outage_journal.hpp"
+#include "voltage_events.hpp"
 #include "voltage_week.hpp"
 
 namespace powerwatch {
@@ -39,4 +41,13 @@ bool save_sent(OnceMessage kind, std::int64_t number);
 // is damaged.
 bool load_voltage_week(VoltageWeek& out);
 bool save_voltage_week(const VoltageWeek& week);
+
+// The latest voltage events, with the same rules.
+bool load_voltage_events(VoltageEvents& out);
+bool save_voltage_events(const VoltageEvents& events);
+
+// Settings that were changed in Telegram. load: false when nothing is saved
+// yet or it is damaged; out then stays as it was.
+bool load_changes(SettingsChanges& out);
+bool save_changes(const SettingsRecord& record);
 }  // namespace powerwatch

@@ -29,6 +29,9 @@ esp32:
   watchdog_timeout: 30s
   framework:
     type: esp-idf
+    # Without this the warnings of the shared code, for example about a wrong
+    # bot token, are left out of the firmware.
+    log_level: WARN
 
 logger:
   level: INFO

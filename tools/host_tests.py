@@ -400,9 +400,23 @@ HOST_CHECKS = (
         ),
     ),
     CppTest(
-        "outage_journal_test",
+        "board_settings_test",
         includes=(
-            "tests/mock_sdk",
+            "pw_common",
+            "power_core",
+            "energy_schedule",
+            "network_policy",
+            "shelly_rpc",
+            "telegram_policy",
+        ),
+        sources=(
+            "components/energy_schedule/kyiv_time.cpp",
+            "components/telegram_policy/board_settings.cpp",
+        ),
+    ),
+    CppTest(
+        "voltage_events_test",
+        includes=(
             "pw_common",
             "power_core",
             "energy_schedule",
@@ -410,11 +424,29 @@ HOST_CHECKS = (
         ),
         sources=(
             "components/energy_schedule/kyiv_time.cpp",
+            "components/telegram_policy/voltage_events.cpp",
+        ),
+    ),
+    CppTest(
+        "outage_journal_test",
+        includes=(
+            "tests/mock_sdk",
+            "pw_common",
+            "power_core",
+            "energy_schedule",
+            "network_policy",
+            "shelly_rpc",
+            "telegram_policy",
+        ),
+        sources=(
+            "components/energy_schedule/kyiv_time.cpp",
             "components/power_core/outage_journal.cpp",
+            "components/telegram_policy/board_settings.cpp",
             "components/telegram_policy/journal_nvs.cpp",
             "components/telegram_policy/outage_report.cpp",
             "components/telegram_policy/day_report.cpp",
             "components/telegram_policy/device_report.cpp",
+            "components/telegram_policy/voltage_events.cpp",
             "components/telegram_policy/voltage_week.cpp",
         ),
     ),

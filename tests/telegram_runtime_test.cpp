@@ -183,7 +183,20 @@ void startup_faults(const TelegramProfile& profile) {
         assert(tick(runtime)==ChainResult::cooldown && calls==(fault==2?1:2));
         if(fault==2) assert(state().cooldown_seconds==120 && state().rate_failures==1 && commits==1);
         else assert(!writes);
+        // The bot is not shown as working, and the reason can be logged.
+        const auto& failure=runtime.startup_failure();
+        assert(!runtime.verified() && failure.count==1);
+        assert(failure.method==(fault==2?"getMe":"getChatMember") && failure.status==(fault==2?429:200));
     }
+}
+// A wrong token: Telegram answers 401 to the first request.
+void wrong_token(const TelegramProfile& profile) {
+    reset(); setup_script();
+    script[0]={"getMe",R"({"ok":false,"error_code":401,"description":"Unauthorized"})",401};
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0) && !runtime.startup_failure().count);
+    assert(tick(runtime)==ChainResult::cooldown && calls==1 && !runtime.verified());
+    assert(runtime.startup_failure().method=="getMe" && runtime.startup_failure().status==401);
 }
 void delivery_faults(const TelegramProfile& profile) {
     for(unsigned fault=0;fault<3;++fault) {
@@ -232,7 +245,8 @@ void commands(const TelegramProfile& profile) {
     assert(calls==7 && last_reply.empty());
 }
 // /outages gets the text from its source.
-std::string_view reports(BotCommandKind kind) {
+std::string_view reports(BotCommandKind kind,std::string_view argument) {
+    if (kind==BotCommandKind::limits) return argument;
     if (kind==BotCommandKind::today) return "Підсумок дня";
     return kind==BotCommandKind::outages?"Без світла":std::string_view{};
 }
@@ -257,6 +271,11 @@ void outages_command(const TelegramProfile& profile) {
     assert(calls==5 && last_reply.find("Без світла")!=last_reply.npos);
     poll({});  // no source of reports
     assert(calls==7 && last_reply.find("ще немає")!=last_reply.npos);
+    // A setting gets the word after the command.
+    const auto change=update_reply(23,5,"/limits 198-242");
+    script[7]={"getUpdates",change}; script[8]={"sendMessage",accepted}; count=9;
+    poll({reports});
+    assert(calls==9 && last_reply.find("\"198-242\"")!=last_reply.npos);
 }
 // The evening message goes to the channel once and leaves the message about
 // the power state alone. /today answers with the same text in private.
@@ -272,9 +291,10 @@ void day_report(const TelegramProfile& profile) {
     TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
     TelegramRuntime runtime(true);
     assert(runtime.prepare_profile(profile,1,true,0));
-    const auto post=[&] { return runtime.post_once(reports(BotCommandKind::today),true,live,nullptr,cancel); };
+    const auto post=[&] { return runtime.post_once(reports(BotCommandKind::today,{}),true,live,nullptr,cancel); };
     assert(!runtime.can_post() && !post() && !calls);  // before the startup check
-    assert(tick(runtime)==ChainResult::idle && tick(runtime)==ChainResult::delivered && calls==3);
+    assert(tick(runtime)==ChainResult::idle && runtime.verified() && !runtime.startup_failure().count);
+    assert(tick(runtime)==ChainResult::delivered && calls==3);
     const auto before=disk;
     last_post.clear();
     assert(post() && calls==4);
@@ -383,7 +403,7 @@ void unknown_create(const TelegramProfile& profile) {
 int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
-    normal(p); startup_faults(p); delivery_faults(p); commands(p);
+    normal(p); startup_faults(p); wrong_token(p); delivery_faults(p); commands(p);
     outages_command(p); file_commands(p); day_report(p); unknown_create(p);
     std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks two admins, old and late answers ignored)");
 }

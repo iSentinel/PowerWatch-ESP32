@@ -1,17 +1,12 @@
 #pragma once
 #include "telegram_lifecycle.hpp"
 #include "hybrid_monitor.hpp"
-#include "quiet_hours.hpp"
+#include "board_settings.hpp"
 #include "outage_plan.hpp"
 #include "esp_err.h"
 #include <string_view>
 
 namespace powerwatch {
-// When the channel gets messages. Both are off by default.
-struct ChannelTimes {
-    QuietHours quiet{};      // new messages make no sound
-    int report_minute=-1;    // evening message, minutes from midnight in Kyiv
-};
 // Must be a boot-lifetime, thread-safe, nonblocking function. Its result
 // attests local runtime, independent time trust and transport qualification.
 // No callback or credentials are stored in NVS here.
@@ -25,11 +20,15 @@ struct ScheduleSource {
     schedule::OutageNotice (*notice)()=nullptr;
 };
 // Caller must exclude maintenance/other delivery and transport owners.
-// config: the running local monitor (meter, reference, wiring flags).
+// config: the running local monitor (meter, reference, wiring flags, limits).
+// An admin can change the limits and the times later, see SettingsEditor.
 esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot,
                                 bool opt_in,TelegramQualifiedGate gate,
                                 const ScheduleSource& schedule={},
                                 const ChannelTimes& times={});
+// The voltage limits after a change in Telegram, or firmware when there was
+// none. Can be called from any task, for example for the screen.
+VoltageLimits limits_in_use(const VoltageLimits& firmware);
 void request_telegram_stop();
 TelegramPhase telegram_worker_phase();
 // One loop pass takes well under a minute (each request has a 10 s

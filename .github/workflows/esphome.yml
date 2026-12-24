@@ -3,6 +3,8 @@ name: ESPHome CI
 # for every new ESPHome version, and this build shows whether it still works.
 on:
   push:
+    branches: [main]
+    tags: ["**"]
     paths: &paths
       - .github/workflows/esphome.yml
       - components/**
@@ -11,6 +13,10 @@ on:
   pull_request:
     paths: *paths
   workflow_dispatch:
+# A new commit in a pull request stops the checks of the commit before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -37,3 +43,5 @@ jobs:
       # Example values only: this firmware is a build check, not for flashing.
       - run: cp secrets.example.yaml secrets.yaml
       - run: esphome compile powerwatch-${{ matrix.board }}.yaml
+      - name: Warnings of the shared code are in the firmware
+        run: grep -aq "startup check failed" .esphome/build/powerwatch-${{ matrix.board }}/build/powerwatch-${{ matrix.board }}.bin

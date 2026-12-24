@@ -457,6 +457,12 @@ The bot locks itself only when the delivery record cannot be read or
 written. Then it starts again by itself after 30 minutes; the board is
 not restarted (`docs/reliability.md`).
 
+While the token or the channel is not confirmed, `TG` on the screen stays amber
+and Healthchecks gets a fault after 10 minutes. Every failed check is logged:
+`startup check failed: getMe, HTTP 401`. `getMe` is about the token and
+`getChatMember` about the channel ID or the rights of the bot. HTTP 0 means no
+answer.
+
 ## Bot commands for admins
 The bot answers a few commands in a private chat, only to Telegram users
 from the admin list. Messages from anyone else, and from groups, are
@@ -468,11 +474,19 @@ read and skipped without an answer.
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
 | `/today` | voltage and time without power since midnight |
 | `/week` | voltage and time without power in 7 days, and the range of every day |
+| `/quality` | how often the voltage was outside the limits, today and in 7 days |
+| `/events` | the last 10 times when the voltage was outside the limits |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
 | `/schedule` | planned outages of today and tomorrow |
-| `/device` | state of the board: running time, last start, Wi-Fi, free memory |
+| `/device` | state of the board: running time, last start, Wi-Fi, free memory inside the chip |
 | `/chart` | picture with the voltage of the last 24 hours |
 | `/export` | the same points as a table, file `voltage.csv` |
+| `/settings` | settings that can be changed here, and how to change them |
+| `/limits 207-253` | normal voltage in whole volts, above 30 and up to 400 |
+| `/quiet 23-7`, `/quiet off` | hours when a new channel message makes no sound |
+| `/report 22:55`, `/report off` | time of the evening message in the channel |
+| `/maintenance 60`, `/maintenance off` | no channel messages for so many minutes, up to 1440 |
+| `/defaults` | all these settings from the firmware again |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
 | `/resend КОД` | answer after an unclear new message: send it again |
 
@@ -497,6 +511,21 @@ a webhook is active (https://core.telegram.org/bots/api#getupdates).
 Firmware update by command is not done yet; it waits for a hardware
 test of rollback on the board.
 
+### Settings
+`SettingsEditor` keeps what an admin changed in `pw_journal/settings_v1`. A
+change is used at once, also on the screen, and survives a restart and a new
+firmware. A setting that was not changed follows the firmware. The change is
+saved first: when that fails, nothing changes and the answer says so. Every
+answer shows all values and marks the changed ones with «змінено тут».
+
+`/maintenance` is for work on the wiring. In the pause nothing is posted or
+edited in the channel, but measurements, the journal and the answers to admins
+go on. The pause survives a restart. After it the channel gets the current
+state, and an evening message or a warning that is still due.
+
+An evening message that was not sent today goes out at once when the new time
+has already passed.
+
 ### Outage journal
 `/outages` reads the journal (`power_core/outage_journal`). It holds the last
 64 outages in the `pw_journal/outages_v1` NVS blob, so it survives a restart,
@@ -516,8 +545,18 @@ is repeated after 1, 5 and then every 30 minutes, until it succeeds.
 phase that shows 0 V lowers the average. `/week` shows the last 7 days.
 
 The lowest, highest and average voltage of every day (`voltage_week`) is saved
-once an hour in `pw_journal/voltage_v1`. A restart loses at most the readings
+once an hour in `pw_journal/voltage_v2`. A restart loses at most the readings
 since then. The time without power comes from the journal.
+
+`/quality` shows the readings below and above the limits in percent. Every
+reading is compared with the limits of its own time, so new limits do not
+change the past. A phase without power is not "below".
+
+`/events` (`voltage_events`) shows the start, the end, the phases and the worst
+value. An event begins and ends by the same rules as the alert in the channel,
+but without its pause of 10 minutes. Finished events are saved in
+`pw_journal/events_v1`. When the board restarts during an event, only the part
+after the restart is shown.
 
 ### Messages that are sent once
 The evening message and the warning before a planned outage are separate from

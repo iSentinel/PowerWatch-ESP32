@@ -1,5 +1,6 @@
 #include "device_facts.hpp"
 #include "uptime.hpp"
+#include "esp_heap_caps.h"
 #include "esp_system.h"
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
@@ -27,8 +28,11 @@ DeviceFacts device_facts() {
     facts.start_reason = start_reason(esp_reset_reason());
     wifi_ap_record_t network{};
     if (esp_wifi_sta_get_ap_info(&network) == ESP_OK) facts.wifi_dbm = network.rssi;
-    facts.memory_free = esp_get_free_heap_size();
-    facts.memory_lowest = esp_get_minimum_free_heap_size();
+    // Only the memory inside the chip: secure connections and tasks need it.
+    // The 2 MB of extra memory would hide a shortage.
+    constexpr auto inside = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+    facts.memory_free = heap_caps_get_free_size(inside);
+    facts.memory_lowest = heap_caps_get_minimum_free_size(inside);
     facts.stack_lowest = uxTaskGetStackHighWaterMark(nullptr);
     return facts;
 }

@@ -9,10 +9,17 @@
 #include "voltage_csv.hpp"
 
 namespace powerwatch {
+// Why the bot does not work yet: the last request of the startup check.
+struct StartupFailure {
+    unsigned count=0;          // failed checks since the start, 0: none
+    std::string_view method{};  // getMe checks the token, getChatMember the channel
+    int status=0;              // HTTP status, 0: no answer
+};
 // Make the answers to the report commands. Called only when an admin asks.
 struct ReportSources {
     // Text for a command from is_report, empty when nothing is known yet.
-    std::string_view (*text)(BotCommandKind)=nullptr;
+    // The second value is the word after the command.
+    std::string_view (*text)(BotCommandKind,std::string_view)=nullptr;
     // nullptr when there is no data yet.
     const graphics::VoltageReport* (*chart)()=nullptr;
     // Table for /export, without a report when there is no data yet.
@@ -46,6 +53,9 @@ public:
         return true;
     }
     bool transport_cleanup_ok() const { return cleanup_ok_; }
+    // True after Telegram has confirmed the token and the channel.
+    bool verified() const { return verified_; }
+    const StartupFailure& startup_failure() const { return startup_failure_; }
     // One step: the startup check first, then the channel message.
     ChainResult step(const VoltageProjection& projection,
                      LiveBotGate gate,void* context,const std::atomic_bool& cancel) {
@@ -76,7 +86,7 @@ public:
         const auto kind=classify_command(update,admins);
         if (kind==BotCommandKind::ignore) return;
         if (is_report(kind)) {
-            const auto text=reports.text?reports.text(kind):std::string_view{};
+            const auto text=reports.text?reports.text(kind,command_argument(update)):std::string_view{};
             send_private(link,update.chat,text.empty()?"Даних ще немає":text);
             return;
         }
@@ -188,6 +198,8 @@ private:
             const auto r=driver.post(request);
             cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
             retry=preflight_retry_after(r.body,r.status,r.authenticated_complete);
+            startup_failure_.method=request.method;
+            startup_failure_.status=r.status;
             return verify(r);
         };
         const bool passed=bot_preflight(exchange,chat_,bot_);
@@ -199,6 +211,7 @@ private:
     // The startup check failed: wait and try again. A "too many requests"
     // pause is stored in NVS; any other failure waits 1, 5, then 30 minutes.
     ChainResult startup_failed(std::uint64_t retry_seconds) {
+        ++startup_failure_.count;
         const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
         if (retry_seconds) {
             if (chain_.preflight_rate_limit(retry_seconds,now)) return ChainResult::cooldown;
@@ -211,6 +224,7 @@ private:
     }
     std::uint64_t startup_due_=0;
     std::uint8_t startup_failures_=0;
+    StartupFailure startup_failure_{};
     std::array<char,128> token_{};
     std::size_t token_size_=0;
     std::int64_t chat_=0;

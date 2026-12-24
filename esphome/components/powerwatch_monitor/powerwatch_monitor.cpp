@@ -175,7 +175,9 @@ void PowerWatchMonitor::start_telegram_() {
 
 void PowerWatchMonitor::refresh_model_(const powerwatch::BoundMeasurement &measurement) {
   const int64_t unix_now = powerwatch::clock_plausible() ? static_cast<int64_t>(std::time(nullptr)) : 0;
-  auto model = powerwatch::hybrid_display_model(this->config_, measurement, powerwatch::paired_ping_snapshot(),
+  auto config = this->config_;
+  config.limits = powerwatch::limits_in_use(config.limits);
+  auto model = powerwatch::hybrid_display_model(config, measurement, powerwatch::paired_ping_snapshot(),
                                                 powerwatch::uptime_ms(), powerwatch::station_ready());
   model.since = powerwatch::kyiv_clock(this->since_.update(model.status, unix_now));
   model.telegram = telegram_badge();

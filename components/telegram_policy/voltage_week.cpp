@@ -5,16 +5,20 @@
 
 namespace powerwatch {
 namespace {
-constexpr std::uint32_t version = 1;
+constexpr std::uint32_t version = 2;
 constexpr std::uint32_t highest = 4000;  // 400 V, a higher reading is an error
 
 bool valid(const VoltageRange& range) {
+    if (range.below > range.count || range.above > range.count - range.below) return false;
     if (!range.count) return !range.low && !range.high && !range.sum;
     return range.high <= highest && range.low <= range.average() && range.average() <= range.high;
 }
 }  // namespace
 
-void VoltageRange::add(std::uint16_t value) { add({value, value, value, 1}); }
+// A phase without power is not "below the limits": /outages counts that.
+void VoltageRange::add(std::uint16_t value, VoltageLevel level) {
+    add({value, value, value, 1, level == VoltageLevel::low, level == VoltageLevel::high});
+}
 
 void VoltageRange::add(const VoltageRange& other) {
     if (!other.count) return;
@@ -22,9 +26,11 @@ void VoltageRange::add(const VoltageRange& other) {
     high = std::max(high, other.high);
     sum += other.sum;
     count += other.count;
+    below += other.below;
+    above += other.above;
 }
 
-void VoltageWeek::add(const Observation& reading, std::int64_t now) {
+void VoltageWeek::add(const Observation& reading, std::int64_t now, const VoltageLimits& limits) {
     std::int64_t midnight = 0;
     if (!reading.received || reading.observed_ms == last_reading_ms_ ||
         !kyiv_midnight(now, 0, midnight))
@@ -38,7 +44,8 @@ void VoltageWeek::add(const Observation& reading, std::int64_t now) {
     for (std::size_t i = 0; i < reading.phases.size(); ++i) {
         const auto& phase = reading.phases[i];
         if (!phase.valid || !(phase.volts >= 0 && phase.volts <= 400)) continue;
-        days_[today].phases[i].add(static_cast<std::uint16_t>(std::lround(phase.volts * 10)));
+        days_[today].phases[i].add(static_cast<std::uint16_t>(std::lround(phase.volts * 10)),
+                                   voltage_level(phase.volts, true, limits));
     }
 }
 
@@ -64,6 +71,8 @@ VoltageWeek::Record VoltageWeek::record() const {
             out[at++] = phase.low | static_cast<std::uint32_t>(phase.high) << 16;
             out[at++] = phase.sum;
             out[at++] = phase.count;
+            out[at++] = phase.below;
+            out[at++] = phase.above;
         }
     }
     return out;
@@ -84,6 +93,8 @@ bool VoltageWeek::restore(const Record& record) {
             phase.high = static_cast<std::uint16_t>(record[at++] >> 16);
             phase.sum = record[at++];
             phase.count = record[at++];
+            phase.below = record[at++];
+            phase.above = record[at++];
             if (!valid(phase)) return false;
         }
     }

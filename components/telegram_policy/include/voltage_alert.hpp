@@ -16,6 +16,14 @@ public:
     // are close together.
     static constexpr float margin = 3;
 
+    VoltageAlert() = default;
+    explicit VoltageAlert(std::uint64_t pause) : pause_(pause) {}
+
+    // The voltage is outside the limits, after the delays above.
+    bool active() const { return active_; }
+    // The voltage is outside the limits, but not yet for long enough.
+    bool starting() const { return !active_ && changing_; }
+
     // reading: the latest confirmed reading, not received when there is none.
     // Returns true once for every alert.
     bool update(const Observation& reading, const VoltageLimits& limits, std::uint64_t now_ms) {
@@ -30,7 +38,7 @@ public:
             since_ms_ = now_ms;
         }
         if (now_ms - since_ms_ < (active_ ? end_ms : start_ms)) return false;
-        if (!active_ && alerted_ && now_ms - alert_ms_ < pause_ms) return false;
+        if (!active_ && alerted_ && now_ms - alert_ms_ < pause_) return false;
         active_ = !active_;
         changing_ = false;
         if (!active_) return false;
@@ -61,6 +69,7 @@ private:
         return range;
     }
 
+    std::uint64_t pause_ = pause_ms;
     bool active_ = false;    // an alert was sent and the voltage is not normal yet
     bool changing_ = false;  // the voltage has crossed the limits since since_ms_
     bool alerted_ = false;

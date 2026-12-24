@@ -1,13 +1,16 @@
 #pragma once
 #include "power_state.hpp"
+#include "voltage_level.hpp"
 
 namespace powerwatch {
 // Lowest, highest and average voltage of one phase, in tenths of a volt.
 struct VoltageRange {
     std::uint16_t low = 0, high = 0;
     std::uint32_t sum = 0, count = 0;
+    std::uint32_t below = 0, above = 0;  // readings outside the voltage limits
 
-    void add(std::uint16_t value);
+    // A reading in tenths of a volt.
+    void add(std::uint16_t value, VoltageLevel level);
     void add(const VoltageRange& other);
     std::uint32_t average() const { return count ? sum / count : 0; }
 };
@@ -24,13 +27,14 @@ class VoltageWeek {
 public:
     static constexpr std::size_t capacity = 7;
     // Version, then for every day: midnight, first reading, and for every
-    // phase the lowest and highest value in one number, the sum and the count.
-    static constexpr std::size_t day_size = 2 + 3 * 3;
+    // phase the lowest and highest value in one number, the sum, the count, and
+    // how many readings were below and above the limits.
+    static constexpr std::size_t day_size = 2 + 3 * 5;
     using Record = std::array<std::uint32_t, 1 + day_size * capacity>;
 
     // Adds a confirmed reading. The same reading is counted once.
-    // now: UTC seconds, 0 when the clock is not set.
-    void add(const Observation& reading, std::int64_t now);
+    // now: UTC seconds, 0 when the clock is not set. limits: normal voltage.
+    void add(const Observation& reading, std::int64_t now, const VoltageLimits& limits = {});
 
     // The day that begins at this midnight, or nullptr without readings.
     const VoltageDayTotal* day(std::int64_t midnight) const;
