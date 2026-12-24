@@ -2,19 +2,17 @@
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_timer.h"
+#include "secure_wipe.hpp"
 #include <cstring>
 #include <strings.h>
 
 namespace powerwatch {
 namespace {
 constexpr std::int64_t budget_us=10000000;
-void wipe(char* ptr,std::size_t n) {
-    auto* p=static_cast<volatile char*>(ptr);
-    while (n--) *p++=0;
-}
 bool request_valid(const BotRequest& r) {
     return (r.method=="sendMessage"||r.method=="editMessageText"||
-            r.method=="getMe"||r.method=="getChatMember") &&
+            r.method=="getMe"||r.method=="getChatMember"||
+            r.method=="getUpdates") &&
            r.size>0 && r.size<r.json.size() && r.json[r.size]==0 &&
            std::memchr(r.json.data(),0,r.size)==nullptr;
 }
@@ -117,7 +115,7 @@ BotPostResult bot_post(const BotRequest& request,std::string_view token,
         static_cast<int>(token.size()),token.data(),
         static_cast<int>(request.method.size()),request.method.data());
     if (n<=0 || n>=static_cast<int>(sizeof(url))) {
-        wipe(url,sizeof(url));
+        secure_wipe(url,sizeof(url));
         out.error=ESP_ERR_INVALID_ARG;
         return out;
     }
@@ -128,7 +126,8 @@ BotPostResult bot_post(const BotRequest& request,std::string_view token,
     cfg.crt_bundle_attach=esp_crt_bundle_attach;
     cfg.skip_cert_common_name_check=false;
     cfg.disable_auto_redirect=true; cfg.max_authorization_retries=-1;
-    cfg.timeout_ms=1000; cfg.buffer_size=1024; cfg.buffer_size_tx=1024;
+    cfg.timeout_ms=5000;  // per socket wait; whole request stays within budget_us
+    cfg.buffer_size=1024; cfg.buffer_size_tx=1024;
     cfg.event_handler=capture_header; cfg.user_data=&framing;
     auto client=esp_http_client_init(&cfg);
     if (client) {
@@ -136,10 +135,10 @@ BotPostResult bot_post(const BotRequest& request,std::string_view token,
         if (out.error==ESP_OK) out.error=transfer(client,request,body,capacity,out,cancel,start,framing);
         out.cleanup_ok=esp_http_client_cleanup(client)==ESP_OK;
     } else out.error=ESP_ERR_NO_MEM;
-    wipe(url,sizeof(url));
+    secure_wipe(url,sizeof(url));
     out.authenticated_complete=out.error==ESP_OK && out.cleanup_ok && allowed(cancel,start);
     if (!out.authenticated_complete) {
-        wipe(body,capacity);
+        secure_wipe(body,capacity);
         out.size=0;
         if (out.error==ESP_OK) out.error=ESP_FAIL;
     }

@@ -1,4 +1,5 @@
 #include "clock_service.hpp"
+#include "uptime.hpp"
 #include "clock_policy.hpp"
 #include "esp_netif_sntp.h"
 #include "esp_timer.h"
@@ -13,13 +14,9 @@ portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 bool initialized = false; // start/stop only by single owner
 bool accepting = false; // guarded with policy
 
-std::uint64_t now_ms() {
-    return static_cast<std::uint64_t>(esp_timer_get_time() / 1000);
-}
-
 void synced(struct timeval* value) {
     if (!value) return;
-    const auto now = now_ms();
+    const auto now = uptime_ms();
     portENTER_CRITICAL(&lock);
     if (accepting) policy.observe(value->tv_sec, now);
     portEXIT_CRITICAL(&lock);
@@ -58,7 +55,7 @@ void stop_clock() {
 
 bool clock_plausible() {
     const auto epoch = std::time(nullptr);
-    const auto now = now_ms();
+    const auto now = uptime_ms();
     portENTER_CRITICAL(&lock);
     const bool result = accepting && policy.plausible(epoch, now);
     portEXIT_CRITICAL(&lock);

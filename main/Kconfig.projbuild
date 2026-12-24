@@ -1,5 +1,14 @@
 menu "PowerWatch development options"
 
+config POWERWATCH_BOOT_SMOKE
+    bool "Run offline module smoke checks at boot"
+    default y
+    help
+        Calls Shelly, Telegram, monitor and graphics modules with arguments
+        they must refuse, and stops the boot if any answer is unexpected.
+        Useful while modules are only linked, not used. Turn off for field
+        builds: these are tests, not device logic.
+
 config POWERWATCH_LOCAL_HYBRID
     bool "Enable explicitly provisioned local Hybrid Monitor"
     default n
@@ -8,6 +17,17 @@ config POWERWATCH_LOCAL_HYBRID
         a valid hybrid NVS profile and matching Shelly Digest credentials.
         Starts local ICMP and read-only RPC only. Does not start external
         Healthchecks, Telegram or SNTP. Keep disabled for offline QA.
+
+config POWERWATCH_TELEGRAM
+    bool "Send the voltage status to Telegram"
+    depends on POWERWATCH_LOCAL_HYBRID
+    default n
+    help
+        Starts SNTP and the Telegram worker once Wi-Fi is up. Needs a
+        Telegram profile in NVS (tools/telegram_profile.py) for the same
+        Shelly meter as the hybrid profile. Turning this on is the owner's
+        approval to create the delivery record on a new device and to move
+        it to each new boot. See docs/telegram-policy.md.
 
 config POWERWATCH_SCHEDULE_PREVIEW
     bool "Enable unavailable-only schedule LCD diagnostic page"

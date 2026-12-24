@@ -17,6 +17,18 @@ Distinguish confirmed mains absence from stale or unavailable Shelly readings, I
 
 Healthchecks device heartbeat represents device health, not mains. SvitloBot integration disabled by default; verify service rules before enabling UPS-backed operation. Never send heartbeat on behalf of a separate production device or share its Telegram writer identity. All real endpoints and credentials must be configured locally later. No control of Shelly relays.
 
+## Power supply of the board (decision, 2026-12-14)
+The board, the Wi-Fi router and the Shelly network path run from a UPS or
+a powerbank with pass-through charging. The board stays online during an
+outage and reports its start and end live. Without backup power the board
+would switch off together with the mains and could report nothing until
+the supply returns, so that mode is not supported for now.
+
+Consequences: an outage is detected from Shelly readings while the board
+keeps running; a boot is never treated as proof of an outage. The reset
+cause is still logged at boot (`docs/reliability.md`), so an unexpected
+power loss of the board itself (empty UPS) is visible in the log.
+
 ## References and licensing
 - Waveshare GEEK documentation: https://docs.waveshare.com/ESP32-S3-GEEK
 - Board V1.1 schematic: https://files.waveshare.com/wiki/ESP32-S3-GEEK/ESP32-S3-GEEK-Schematic1.pdf

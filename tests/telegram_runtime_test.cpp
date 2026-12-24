@@ -1,4 +1,5 @@
 #include "telegram_runtime.hpp"
+#include "channel_state.hpp"
 #include "telegram_profile_fixture.hpp"
 #include "esp_http_client.h"
 #include "esp_crt_bundle.h"
@@ -6,6 +7,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <string_view>
 using namespace powerwatch;
 
@@ -17,7 +19,8 @@ constexpr std::string_view member=R"({"ok":true,"result":{"status":"administrato
 constexpr std::string_view accepted=R"({"ok":true,"result":{"message_id":10,"chat":{"id":-123}}})";
 constexpr std::string_view limited=R"({"ok":false,"error_code":429,"description":"fixture","parameters":{"retry_after":120}})";
 struct Reply { std::string_view method,body; int status=200; bool complete=true; };
-std::array<Reply,4> script{};
+std::array<Reply,16> script{};
+std::string last_reply,replies;
 unsigned count=0,calls=0,writes=0,commits=0;
 std::size_t offset=0;
 std::int64_t clock_us=0;
@@ -33,7 +36,7 @@ DeliveryState state() {
     return s;
 }
 void reset(std::uint32_t cooldown=0,bool pending=false) {
-    count=calls=writes=commits=0; offset=0; clock_us=0;
+    count=calls=writes=commits=0; offset=0; clock_us=0; replies.clear();
     gate=true; fail_commit=fail_cleanup=false;
     DeliveryState s{};
     s.initialized=true; s.bot_id=1; s.chat_id=-123; s.boot_id=1;
@@ -41,21 +44,31 @@ void reset(std::uint32_t cooldown=0,bool pending=false) {
     if(pending) { s.pending=MessageIntent::create; s.pending_sequence=1; s.attempt=1; }
     assert(encode_delivery(s,disk));
 }
-BoundMeasurement sample() {
+// Channel message "power is on, 230 V"; not admitted while the gate is closed.
+VoltageProjection sample() {
     const auto now=static_cast<std::uint64_t>(clock_us/1000);
-    BoundMeasurement m{ip,{}};
-    m.snapshot.observation={{{{230,true},{230,true},{230,true}}},now,true};
-    m.snapshot.published_ms=now; m.snapshot.state=MainsState::present;
-    m.snapshot.last_event={{SupplyChange::baseline,MainsState::unknown,
-                            MainsState::present,now,false},1};
-    return m;
+    MeasurementSnapshot m{};
+    m.observation={{{{230,true},{230,true},{230,true}}},now,true};
+    m.published_ms=now; m.state=MainsState::present;
+    const ChannelStatus status{MainsState::present,MainsState::unknown,1,0,0};
+    return channel_projection(status,m,now,gate);
 }
 ChainResult tick(TelegramRuntime& runtime) {
     return runtime.step(sample(),live,nullptr,cancel);
 }
 void setup_script(Reply third={"sendMessage",accepted}) {
-    script={Reply{"getMe",me},Reply{"getChatMember",member},third,Reply{}};
+    script={Reply{"getMe",me},Reply{"getChatMember",member},third};
     count=3;
+}
+// getUpdates reply with one private text message from user "from".
+std::string update_reply(int id,int from,const char* text) {
+    char buf[320];
+    std::snprintf(buf,sizeof buf,
+        R"({"ok":true,"result":[{"update_id":%d,"message":{"message_id":1,)"
+        R"("from":{"id":%d,"is_bot":false,"first_name":"A"},)"
+        R"("chat":{"id":%d,"type":"private"},"date":1,"text":"%s"}}]})",
+        id,from,from,text);
+    return buf;
 }
 }
 esp_err_t nvs_open(const char* ns,nvs_open_mode_t,nvs_handle_t* h) {
@@ -94,6 +107,11 @@ int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     const auto method=script[calls].method;
     const std::string_view body(data,n);
     if(method=="getMe") assert(body=="{}" && state().pending==MessageIntent::none);
+    else if(method=="getUpdates") assert(body.find("\"limit\":1")!=body.npos);
+    else if(body.substr(0,11)=="{\"chat_id\":" && body[11]!='-') {
+        last_reply=body;  // private answer to an admin
+        replies+=body;
+    }
     else if(method=="getChatMember") {
         assert(body=="{\"chat_id\":-123,\"user_id\":1}");
         assert(state().pending==MessageIntent::none);
@@ -148,15 +166,20 @@ void startup_faults(const TelegramProfile& profile) {
         if(fault==3) script[1]={"getChatMember",me};
         TelegramRuntime runtime(true);
         const bool ok=runtime.prepare_profile(profile,fault==1?2:1,true,0);
-        assert(ok==(fault>=2));
-        if(!ok) assert(!calls && !writes);
-        else {
-            assert(tick(runtime)==ChainResult::locked);
-            assert(calls==(fault==2?1:2));
-            assert(tick(runtime)==ChainResult::locked);
-            if(fault==2) assert(state().cooldown_seconds==120 && state().rate_failures==1 && commits==1);
-            else assert(!writes);
+        assert(ok==(fault!=1));  // wrong boot is refused before any request
+        if(!ok) { assert(!calls && !writes); continue; }
+        if(fault==0) {
+            // The unfinished create from before is kept for the admin.
+            assert(state().pending==MessageIntent::create && !commits);
+            assert(runtime.waiting_for_admin());
+            continue;
         }
+        // A failed startup check waits and tries again; it never locks.
+        assert(tick(runtime)==ChainResult::cooldown);
+        assert(calls==(fault==2?1:2));
+        assert(tick(runtime)==ChainResult::cooldown && calls==(fault==2?1:2));
+        if(fault==2) assert(state().cooldown_seconds==120 && state().rate_failures==1 && commits==1);
+        else assert(!writes);
     }
 }
 void delivery_faults(const TelegramProfile& profile) {
@@ -166,15 +189,95 @@ void delivery_faults(const TelegramProfile& profile) {
         assert(runtime.prepare_profile(profile,1,true,0));
         assert(tick(runtime)==ChainResult::idle && calls==2);
         fail_commit=fault==0; fail_cleanup=fault==2;
-        assert(tick(runtime)==ChainResult::locked && calls==(fault==0?2:3));
-        assert(tick(runtime)==ChainResult::locked);
+        if(fault==0) {
+            // NVS cannot store the attempt: nothing is sent, the bot locks.
+            assert(tick(runtime)==ChainResult::locked && calls==2);
+            assert(tick(runtime)==ChainResult::locked);
+            continue;
+        }
+        // No complete reply for a new message: it stays open, nothing is
+        // sent again until the admin answers.
+        assert(tick(runtime)==ChainResult::waiting && calls==3);
+        assert(state().pending==MessageIntent::create && runtime.waiting_for_admin());
+        assert(tick(runtime)==ChainResult::waiting && calls==3);
         assert(runtime.transport_cleanup_ok()==(fault!=2));
-        if(fault) assert(state().pending==MessageIntent::create);
     }
+}
+void commands(const TelegramProfile& profile) {
+    reset(); setup_script();
+    const auto old=update_reply(20,5,"/status"), fresh=update_reply(21,5,"/status");
+    const auto stranger=update_reply(22,6,"/status");
+    script[2]={"getUpdates",old}; script[3]={"sendMessage",accepted};
+    script[4]={"getUpdates",fresh}; script[5]={"sendMessage",accepted};
+    script[6]={"getUpdates",stranger};
+    count=7;
+    TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0));
+    const auto poll=[&] { runtime.poll_commands(sample(),live,nullptr,cancel,admins); };
+    assert(tick(runtime)==ChainResult::idle && calls==2);
+    poll();  // first poll: the old message is skipped, no reply
+    assert(calls==3 && last_reply.empty());
+    assert(tick(runtime)==ChainResult::delivered && calls==4);
+    poll();  // too soon for the next poll
+    assert(calls==4);
+    clock_us+=3000000;
+    poll();
+    assert(calls==6 && last_reply.find("L1: 230.0")!=last_reply.npos);
+    clock_us+=3000000; last_reply.clear();
+    poll();  // not an admin: read, but no reply
+    assert(calls==7 && last_reply.empty());
+}
+// A new message without a reply. Both admins are asked once in private
+// with the code. An answer with an old code, a bare /sent and a late
+// answer from the second admin change nothing; the message is never
+// posted a second time.
+void unknown_create(const TelegramProfile& profile) {
+    reset(); setup_script({"sendMessage",accepted,200,false});
+    TelegramAdmins admins; admins.ids[0]=5; admins.ids[1]=6; admins.count=2;
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0));
+    assert(tick(runtime)==ChainResult::idle && calls==2);
+    assert(tick(runtime)==ChainResult::waiting && calls==3);
+    CreateCode code{}, old{};
+    auto earlier=state(); --earlier.attempt;
+    assert(create_code(state(),code) && create_code(earlier,old));
+    const std::string now_code(code.data()), old_code(old.data());
+    const auto first=update_reply(30,5,"/status");
+    const auto stale=update_reply(31,6,("/sent "+old_code).c_str());
+    const auto bare=update_reply(32,6,"/sent");
+    const auto sent=update_reply(33,5,("/sent "+now_code).c_str());
+    const auto late=update_reply(34,6,("/resend "+now_code).c_str());
+    script[3]=script[4]={"sendMessage",accepted};  // the question to both admins
+    script[5]={"getUpdates",first};
+    const std::string_view answers[]={stale,bare,sent,late};
+    for(unsigned i=0;i<4;++i) {
+        script[6+2*i]={"getUpdates",answers[i]};
+        script[7+2*i]={"sendMessage",accepted};
+    }
+    count=14;
+    const auto poll=[&] {
+        clock_us+=3000000; last_reply.clear();
+        runtime.poll_commands(sample(),live,nullptr,cancel,admins);
+    };
+    poll();
+    assert(calls==6 && replies.find("/sent "+now_code)!=replies.npos);
+    assert(replies.find("\"chat_id\":6,")!=replies.npos);
+    for(unsigned i=0;i<2;++i) {  // old code, then no code
+        poll();
+        assert(last_reply.find("Код не підходить")!=last_reply.npos && runtime.waiting_for_admin());
+    }
+    poll();
+    assert(calls==12 && last_reply.find("Добре")!=last_reply.npos);
+    assert(!runtime.waiting_for_admin() && state().pending==MessageIntent::none);
+    poll();  // the second admin answers /resend late: nothing is sent again
+    assert(calls==14 && last_reply.find("Код не підходить")!=last_reply.npos);
+    clock_us+=120000000;
+    assert(tick(runtime)==ChainResult::idle && calls==14);  // no second post
 }
 int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
-    normal(p); startup_faults(p); delivery_faults(p);
-    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, failures)");
+    normal(p); startup_faults(p); delivery_faults(p); commands(p); unknown_create(p);
+    std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks two admins, old and late answers ignored)");
 }

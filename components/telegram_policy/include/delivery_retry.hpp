@@ -3,7 +3,8 @@
 #include <limits>
 
 namespace powerwatch {
-enum class RetryResult { accepted, rate_limited, rejected, uncertain };
+// unchanged: Telegram refused an edit only because the text is the same.
+enum class RetryResult { accepted, rate_limited, rejected, uncertain, unchanged };
 
 // Boot-local gate. A verified Bot API rejection is required for rate_limited.
 // Caller must durably settle the delivery transaction before unlocking it.

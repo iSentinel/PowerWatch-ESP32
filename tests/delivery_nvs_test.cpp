@@ -104,7 +104,8 @@ void test_rebind_faults() {
         if (i==4) {
             DeliveryState s{};
             assert(decode_delivery(disk,s));
-            s.pending=MessageIntent::create; s.pending_sequence=1; s.attempt=1;
+            // The attempt counter is used up: only this still needs a person.
+            s.attempt=std::numeric_limits<std::uint64_t>::max();
             assert(encode_delivery(s,disk)); reviewed=disk;
         }
         DeliveryNvs store(true);

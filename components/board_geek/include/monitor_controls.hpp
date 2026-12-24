@@ -50,7 +50,8 @@ private:
 };
 
 inline bool same_monitor(const MonitorModel& a, const MonitorModel& b) {
-    return a.voltage == b.voltage && a.status == b.status && a.network == b.network;
+    return a.voltage == b.voltage && a.status == b.status && a.network == b.network &&
+           a.since == b.since && a.telegram == b.telegram;
 }
 
 class MonitorRefresh {

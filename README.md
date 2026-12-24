@@ -73,6 +73,8 @@ Do not flash over existing firmware until backup/recovery and board
 acceptance are complete. No credentials belong in the repository.
 
 See [ROADMAP](ROADMAP.md), [architecture](docs/architecture.md),
+[reliability](docs/reliability.md),
+[Telegram](docs/telegram-policy.md),
 [board](boards/waveshare_s3_geek/README.md), [RESUME](RESUME.md).
 
 ## License

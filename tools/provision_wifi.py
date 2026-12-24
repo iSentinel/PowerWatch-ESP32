@@ -31,6 +31,10 @@ OPTIONAL_PROFILES = (
         "--telegram",
         "Include private Telegram profile (no delivery initialization)",
     ),
+    (
+        "--telegram-admins",
+        "Ask for Telegram user IDs allowed to send bot commands",
+    ),
 )
 
 
@@ -51,8 +55,15 @@ def encode_profile(ssid, password):
     )
 
 
-def write_settings(source, profile, hybrid, shelly, telegram=None):
-    """Write the private temporary SDK CSV."""
+def write_settings(
+    source, profile, hybrid, shelly, telegram=None, admins=None
+):
+    """Write the private temporary SDK CSV.
+
+    Each profile goes into its own namespace under the key "profile".
+    The optional Telegram admin list is stored next to the Telegram
+    profile under the key "admins".
+    """
     with source.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
         writer.writerows(
@@ -76,6 +87,8 @@ def write_settings(source, profile, hybrid, shelly, telegram=None):
                         ("profile", "data", "hex2bin", blob.hex()),
                     ]
                 )
+        if admins is not None:
+            writer.writerow(("admins", "data", "hex2bin", admins.hex()))
 
 
 def run_nvs_generator(generator, source, image):
@@ -98,9 +111,17 @@ def run_nvs_generator(generator, source, image):
 
 
 def generate(
-    generator, output, profile, hybrid=None, shelly=None, telegram=None
+    generator,
+    output,
+    profile,
+    hybrid=None,
+    shelly=None,
+    telegram=None,
+    admins=None,
 ):
     """Generate into a new private directory; remove failed scratch output."""
+    if admins is not None and telegram is None:
+        raise ValueError("Telegram admins require Telegram profile")
     if telegram is not None and shelly is None:
         raise ValueError("Telegram profile requires Shelly profile")
     if shelly is not None and hybrid is None:
@@ -112,7 +133,7 @@ def generate(
         with tempfile.TemporaryDirectory(prefix=".nvs-", dir=output) as work:
             source = pathlib.Path(work) / "settings.csv"
             image = pathlib.Path(work) / "nvs.bin"
-            write_settings(source, profile, hybrid, shelly, telegram)
+            write_settings(source, profile, hybrid, shelly, telegram, admins)
             run_nvs_generator(generator, source, image)
             os.chmod(image, 0o600)
             image.rename(output / "nvs.bin")
@@ -126,13 +147,26 @@ def generate(
 def parse_args():
     """Read and cross-check the command-line options."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--idf-path", type=pathlib.Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--idf-path",
+        type=pathlib.Path,
+        help="ESP-IDF folder that holds the NVS generator",
+    )
+    source.add_argument(
+        "--generator",
+        type=pathlib.Path,
+        help="Path to nvs_partition_gen.py, for example from "
+        "'pip install esp-idf-nvs-partition-gen'",
+    )
     parser.add_argument("--output", type=pathlib.Path, required=True)
     for flag, text in OPTIONAL_PROFILES:
         parser.add_argument(flag, action="store_true", help=text)
     args = parser.parse_args()
     if args.telegram and not args.shelly:
         parser.error("--telegram requires --shelly and --hybrid")
+    if args.telegram_admins and not args.telegram:
+        parser.error("--telegram-admins requires --telegram")
     if args.shelly and not args.hybrid:
         parser.error("--shelly requires --hybrid")
     if not args.hybrid and (args.direct_mains or args.independent_reference):
@@ -171,20 +205,32 @@ def read_telegram(meter):
     return encode_telegram(meter, chat, token)
 
 
+def read_admins():
+    """Ask for the Telegram user IDs allowed to send bot commands."""
+    from telegram_profile import encode_admins, parse_admins
+
+    ids = getpass.getpass(
+        "Telegram admin user IDs, comma separated (hidden): "
+    )
+    return encode_admins(parse_admins(ids))
+
+
 def read_profiles(args):
     """Ask for every secret without echo; return all encoded profiles."""
     with warnings.catch_warnings():
         warnings.simplefilter("error", getpass.GetPassWarning)
         ssid = getpass.getpass("Wi-Fi SSID (hidden): ")
         password = getpass.getpass("Wi-Fi password (hidden): ")
-        hybrid = shelly = telegram = None
+        hybrid = shelly = telegram = admins = None
         if args.hybrid:
             meter, hybrid = read_hybrid(args)
         if args.shelly:
             shelly = read_shelly(meter)
         if args.telegram:
             telegram = read_telegram(meter)
-    return encode_profile(ssid, password), hybrid, shelly, telegram
+        if args.telegram_admins:
+            admins = read_admins()
+    return encode_profile(ssid, password), hybrid, shelly, telegram, admins
 
 
 def main():
@@ -193,7 +239,7 @@ def main():
     os.umask(0o077)
     try:
         profiles = read_profiles(args)
-        generator = args.idf_path / NVS_GENERATOR
+        generator = args.generator or args.idf_path / NVS_GENERATOR
         generate(generator, args.output, *profiles)
     except (OSError, ValueError, UnicodeError, getpass.GetPassWarning) as exc:
         parser.exit(

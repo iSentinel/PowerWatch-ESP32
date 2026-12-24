@@ -70,22 +70,28 @@ public:
         if (!configured_) return ChainResult::idle;
         if (now<last_) return lock();
         last_=now;
+        if (owner_.waiting_for_admin()) return ChainResult::waiting;
         const auto p=voltage_projection(meter_,sample,now,admitted);
         if (!p.context.admitted) return ChainResult::idle;
+        // Photo reports are only for "power is on"; other states post nothing.
+        if (p.context.current!=MainsState::present) return ChainResult::idle;
         ReportSnapshot image{};
-        if (p.context.current==MainsState::present) {
-            if (!capture_report(report,sample,boot_,image)) return ChainResult::idle;
-            if (p.context.event_sequence==sent_sequence_ && image.same(sent_))
-                return ChainResult::idle;
-        }
+        if (!capture_report(report,sample,boot_,image)) return ChainResult::idle;
+        if (p.context.event_sequence==sent_sequence_ && image.same(sent_))
+            return ChainResult::idle;
         const auto plan=owner_.prepare(p.context,boot_,chat_,now);
         switch (plan.action) {
         case DeliveryAction::none: return ChainResult::idle;
-        case DeliveryAction::persist_ack: return ChainResult::acknowledged;
         case DeliveryAction::reconcile: return lock();
         case DeliveryAction::persist_then_send: return transmit(driver,plan.next,image);
         }
         return lock();
+    }
+    // Same as DeliveryChain::resolve_create: the admin's /sent or /resend.
+    bool resolve_create(bool posted,std::string_view code,std::uint64_t now) {
+        if (!configured_ || locked_ || now<last_) return false;
+        last_=now;
+        return owner_.resolve_create(posted,code,now);
     }
 private:
     ChainResult lock() { locked_=true; return ChainResult::locked; }
@@ -102,7 +108,9 @@ private:
         const auto reply=decode_bot_reply(response.body,response.status,
                                           response.authenticated_complete,pending);
         if (!owner_.accept(pending.attempt,reply,now) || owner_.locked()) return lock();
-        if (reply.outcome==RetryResult::rate_limited) return ChainResult::cooldown;
+        if (owner_.waiting_for_admin()) return ChainResult::waiting;
+        if (reply.outcome!=RetryResult::accepted && reply.outcome!=RetryResult::unchanged)
+            return ChainResult::cooldown;  // not sent; tried again after the pause
         sent_=image; sent_sequence_=pending.pending_sequence;
         return ChainResult::delivered;
     }

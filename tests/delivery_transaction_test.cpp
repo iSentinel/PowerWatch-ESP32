@@ -34,25 +34,37 @@ int main() {
     assert(!settle_delivery(state,2,DeliveryOutcome::accepted,-123,11));
     assert(settle_delivery(state,2,DeliveryOutcome::proven_rejected,0,0));
     assert(state.message_id==10 && state.acknowledged==1);
+    // Power went off: a new "no power" message.
     c.current=MainsState::absent; c.event_sequence=2;
     c.event={SupplyChange::transition,MainsState::present,MainsState::absent,200,false};
     p=plan_delivery(state,c,1,-123);
-    assert(p.action==A::persist_ack && p.next.acknowledged==2);
+    assert(p.action==A::persist_then_send && p.next.pending==MessageIntent::create);
     state=p.next;
+    assert(settle_delivery(state,3,DeliveryOutcome::accepted,-123,11));
+    assert(state.message_id==11 && state.acknowledged==2);
+    // Back on: another new message.
     c.current=MainsState::present; c.event_sequence=3;
     c.event={SupplyChange::transition,MainsState::absent,MainsState::present,300,false};
     p=plan_delivery(state,c,1,-123);
     assert(p.next.pending==MessageIntent::create);
     state=p.next;
-    assert(!settle_delivery(state,3,DeliveryOutcome::accepted,-123,10));
-    assert(settle_delivery(state,3,DeliveryOutcome::accepted,-123,11));
-    assert(state.message_id==11 && state.acknowledged==3);
+    assert(!settle_delivery(state,4,DeliveryOutcome::accepted,-123,11));
+    assert(settle_delivery(state,4,DeliveryOutcome::accepted,-123,12));
+    assert(state.message_id==12 && state.acknowledged==3);
+    // A skipped change is fine; going back is not.
     c.event_sequence=5;
+    assert(plan_delivery(state,c,1,-123).action==A::persist_then_send);
+    c.event_sequence=2;
     assert(plan_delivery(state,c,1,-123).action==A::reconcile);
+    // An abandoned attempt clears pending without acknowledgement.
+    c.event_sequence=5;
+    auto abandoned=plan_delivery(state,c,1,-123).next;
+    assert(settle_delivery(abandoned,abandoned.attempt,DeliveryOutcome::abandoned,0,0));
+    assert(abandoned.pending==MessageIntent::none && abandoned.acknowledged==3);
     c.event_sequence=3; c.observation_fresh=false;
     assert(plan_delivery(state,c,1,-123).action==A::none);
     c.observation_fresh=true;
     state.attempt=std::numeric_limits<std::uint64_t>::max();
     assert(plan_delivery(state,c,1,-123).action==A::reconcile);
-    std::puts("Telegram delivery transaction: PASS (25 assertions)");
+    std::puts("Telegram delivery transaction: PASS (create, edit, outage, gaps, abandoned)");
 }

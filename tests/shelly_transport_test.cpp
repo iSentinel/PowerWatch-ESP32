@@ -7,7 +7,8 @@
 #include <string>
 
 enum class Scenario { good, bad, redirect, auth, oversized, truncated,
-                      chunked, late, lost, cleanup, init_failure, open_failure, digest, bad_realm, duplicate, basic, second_401, unexpected_200 };
+                      chunked, late, lost, cleanup, init_failure, open_failure, digest, bad_realm, duplicate, basic, second_401, unexpected_200,
+                      reuse, stale };
 struct MockClient { esp_http_client_config_t config{}; };
 static MockClient client;
 static Scenario scenario;
@@ -17,6 +18,8 @@ static std::size_t offset;
 static int inits, closes;
 static bool online;
 static bool sent_auth;
+static bool signed_now;  // the current request carries Authorization
+static std::string last_auth;
 static std::atomic_bool cancel{false};
 static constexpr powerwatch::IPv4 target{192,168,1,10};
 
@@ -27,6 +30,7 @@ std::int64_t esp_timer_get_time() { return micros; }
 
 esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t* c) {
     ++inits;
+    signed_now = false;
     client.config = *c;
     assert(std::strcmp(c->url, "http://192.168.1.10/rpc/EM.GetStatus?id=0") == 0);
     assert(c->method == HTTP_METHOD_GET && c->transport_type == HTTP_TRANSPORT_OVER_TCP);
@@ -41,11 +45,27 @@ esp_err_t esp_http_client_open(esp_http_client_handle_t, int size) {
 esp_err_t esp_http_client_set_header(esp_http_client_handle_t, const char* key,
                                      const char* value) {
     assert(std::strcmp(key, "Authorization") == 0);
-    assert(inits == 2 && closes == 1);
+    assert(inits >= 1 && closes == inits - 1);  // set on the open request
     assert(std::string_view(value).find("algorithm=SHA-256") != std::string_view::npos);
     assert(std::string_view(value).find("fixture-pass") == std::string_view::npos);
-    sent_auth = true;
+    sent_auth = signed_now = true;
+    last_auth = value;
     return ESP_OK;
+}
+static bool session_scenario() {
+    return scenario == Scenario::reuse || scenario == Scenario::stale;
+}
+// Session scenarios: unsigned requests get a challenge; in "stale" the
+// first signed request after a stored nonce is rejected with a new one.
+static bool session_rejects() {
+    if (!session_scenario()) return false;
+    if (!signed_now) return true;
+    return scenario == Scenario::stale && inits == 1;
+}
+static void send_challenge(const char* text) {
+    esp_http_client_event_t event{HTTP_EVENT_ON_HEADER, client.config.user_data,
+        nullptr, 0, const_cast<char*>("WWW-Authenticate"), const_cast<char*>(text)};
+    client.config.event_handler(&event);
 }
 static bool challenge_scenario() {
     return scenario == Scenario::digest || scenario == Scenario::bad_realm ||
@@ -53,6 +73,12 @@ static bool challenge_scenario() {
         scenario == Scenario::second_401;
 }
 std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
+    if (session_rejects()) {
+        send_challenge(scenario == Scenario::stale && signed_now ?
+            "Digest qop=auth, realm=shellypro3em-fixture, nonce=fresh, algorithm=SHA-256" :
+            "Digest qop=auth, realm=shellypro3em-fixture, nonce=abc, algorithm=SHA-256");
+        return 0;
+    }
     if (challenge_scenario() && inits == 1) {
         const char* text = scenario == Scenario::basic ? "Basic realm=wrong" :
             scenario == Scenario::bad_realm ?
@@ -68,6 +94,7 @@ std::int64_t esp_http_client_fetch_headers(esp_http_client_handle_t) {
 }
 int esp_http_client_get_status_code(esp_http_client_handle_t) {
     if (scenario == Scenario::redirect) return 302;
+    if (session_rejects()) return 401;
     if (scenario == Scenario::auth || (challenge_scenario() && inits == 1) ||
         scenario == Scenario::second_401) return 401;
     return 200;
@@ -94,7 +121,7 @@ esp_err_t esp_http_client_cleanup(esp_http_client_handle_t) {
 
 static void reset(Scenario s) {
     scenario = s; micros = 1000000; offset = 0; inits = closes = 0;
-    online = true; sent_auth = false; cancel.store(false);
+    online = true; sent_auth = signed_now = false; last_auth.clear(); cancel.store(false);
     body = s == Scenario::bad ? "not JSON" :
         R"({"id":0,"a_voltage":230,"b_voltage":231,"c_voltage":229})";
 }
@@ -136,5 +163,27 @@ int main() {
         assert(closes == inits);
         assert(sent_auth == (failure == Scenario::second_401));
     }
-    std::puts("Shelly transport mocked SDK: PASS (12 LAN + 6 Digest scenario groups)");
+    // A session reuses the nonce: the second read is one signed request.
+    DigestSession session;
+    reset(Scenario::reuse);
+    assert(read_shelly(target, true, cancel, auth, &session).error == ESP_OK);
+    assert(inits == 2 && session.nonce_count == 1);
+    assert(last_auth.find("nc=00000001") != std::string::npos);
+    reset(Scenario::reuse);
+    assert(read_shelly(target, true, cancel, auth, &session).error == ESP_OK);
+    assert(inits == 1 && closes == 1 && session.nonce_count == 2);
+    assert(last_auth.find("nc=00000002") != std::string::npos);
+    assert(last_auth.find("nonce=\"abc\"") != std::string::npos);
+    // An expired nonce: 401 with a fresh challenge, answered once (nc=1).
+    reset(Scenario::stale);
+    assert(read_shelly(target, true, cancel, auth, &session).error == ESP_OK);
+    assert(inits == 2 && closes == 2 && session.nonce_count == 1);
+    assert(last_auth.find("nonce=\"fresh\"") != std::string::npos);
+    assert(last_auth.find("nc=00000001") != std::string::npos);
+    // A failed signed read drops the session; the next read starts over.
+    reset(Scenario::second_401);
+    session.nonce_count = 5;
+    assert(read_shelly(target, true, cancel, auth, &session).error != ESP_OK);
+    assert(session.nonce_count == 0);
+    std::puts("Shelly transport mocked SDK: PASS (12 LAN + 6 Digest + 4 session scenario groups)");
 }

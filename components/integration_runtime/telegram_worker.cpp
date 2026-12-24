@@ -4,59 +4,159 @@
 #include "wifi_station.hpp"
 #include "clock_service.hpp"
 #include "shelly_worker.hpp"
+#include "ping_worker.hpp"
+#include "hybrid_monitor.hpp"
+#include "uptime.hpp"
+#include <ctime>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "esp_log.h"
 
 namespace powerwatch {
 namespace {
 std::atomic_bool reserved{false}, cancel{false};
 std::atomic<TelegramPhase> phase{TelegramPhase::disabled};
+std::atomic<std::uint64_t> progress_ms{0};  // last loop pass, for the supervisor
+HybridConfig hybrid{};  // meter, reference and wiring flags
 IPv4 meter{};
 std::uint64_t boot=0;
+// Lives for the whole boot, so the message sequence keeps counting when
+// the bot starts again after a lock.
+ChannelTracker tracker;
 TelegramQualifiedGate qualified=nullptr;
+
+constexpr char tag[]="pw_telegram";
+
+// Bind the stored delivery record to this boot before any delivery.
+// A new device gets a fresh record; an existing one is moved to the new
+// boot. Enabling Telegram in menuconfig is
+// the owner's approval for both steps. An unfinished send from the last
+// boot is closed during the move (see resolve_interrupted).
+bool bind_delivery_to_boot(std::int64_t chat,std::uint64_t bot) {
+    InitCommit created=InitCommit::denied;
+    {
+        DeliveryNvs store(true);
+        created=store.initialize(boot,chat,bot,true,true);
+    }
+    if (created==InitCommit::committed) return true;
+    if (created!=InitCommit::exists) {
+        ESP_LOGE(tag,"delivery record: create failed (%d)",static_cast<int>(created));
+        return false;
+    }
+    DeliveryRecord reviewed{};
+    {
+        DeliveryNvs reader(true);
+        if (!reader.read(reviewed)) {
+            ESP_LOGE(tag,"delivery record: unreadable");
+            return false;
+        }
+    }
+    DeliveryState current{};
+    if (decode_delivery(reviewed,current) && current.boot_id==boot &&
+        current.chat_id==chat && current.bot_id==bot)
+        return true;  // already bound: the worker is starting again in this boot
+    DeliveryNvs store(true);
+    const auto moved=store.rebind(reviewed,boot,chat,bot,true);
+    if (moved!=RebindCommit::committed)
+        ESP_LOGE(tag,"delivery record: rebind failed (%d)",static_cast<int>(moved));
+    return moved==RebindCommit::committed;
+}
 
 bool live(void*) {
     return !cancel.load() && qualified && qualified() &&
            station_ready() && station_local_target(meter) &&
            clock_plausible() && bound_shelly_snapshot().target==meter;
 }
+MainsState measured_state(ShellyHealth health) {
+    switch (health) {
+    case ShellyHealth::measured_present: return MainsState::present;
+    case ShellyHealth::measured_partial: return MainsState::partial;
+    case ShellyHealth::measured_absent: return MainsState::absent;
+    default: return MainsState::unknown;
+    }
+}
+
+// The channel message right now, from the Shelly reading and the ping
+// check (see ChannelTracker). The wall clock is used for "з 14:05".
+VoltageProjection channel_now() {
+    const auto now=uptime_ms();
+    const bool network=station_ready();
+    const auto bound=bound_shelly_snapshot();
+    const auto health=hybrid_health(hybrid,bound,paired_ping_snapshot(),now,network);
+    const std::int64_t unix_now=clock_plausible()?static_cast<std::int64_t>(std::time(nullptr)):0;
+    const auto& status=tracker.update(measured_state(health),
+        health==ShellyHealth::suspected_outage,now,unix_now);
+    return channel_projection(status,fresh_measurement(bound.snapshot,now,network),
+                              now,live(nullptr));
+}
+
 struct Driver {
     TelegramRuntime runtime{true};
+    TelegramAdmins admins{};
     bool configure() {
         TelegramProfile p;
+        // No admin list means no commands; channel posts still work.
+        if (!load_telegram_admins(admins)) ESP_LOGI(tag,"commands off: no admin list");
         return live(nullptr) && load_telegram_profile(true,meter,p) &&
+               bind_delivery_to_boot(p.chat(),p.bot()) &&
                runtime.prepare_profile(p,boot,true,
                    static_cast<std::uint64_t>(esp_timer_get_time()/1000));
     }
     ChainResult step() {
         OutboundArbiter::Lease lease(outbound_https);
         if (!lease) return outbound_https.locked()?ChainResult::locked:ChainResult::idle;
-        const auto result=runtime.step(bound_shelly_snapshot(),live,nullptr,cancel);
+        const auto projection=channel_now();
+        const auto result=runtime.step(projection,live,nullptr,cancel);
+        if (result!=ChainResult::locked)
+            runtime.poll_commands(projection,live,nullptr,cancel,admins);
         if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
         return result;
     }
 };
+// Run the bot until it stops or locks itself. Destroying the driver at
+// the end wipes the token from memory.
+TelegramPhase run_once() {
+    Driver driver;
+    TelegramLifecycle lifecycle;
+    lifecycle.arm(true);
+    while (!lifecycle.terminal()) {
+        progress_ms.store(uptime_ms());
+        phase.store(lifecycle.step(driver,live(nullptr),cancel.load()));
+        if (!lifecycle.terminal()) vTaskDelay(pdMS_TO_TICKS(250));
+    }
+    return lifecycle.phase();
+}
+
+// A locked bot (damaged record, failed NVS write) starts again after a
+// pause instead of restarting the whole board.
+constexpr TickType_t relock_pause=pdMS_TO_TICKS(30*60*1000);
+constexpr TickType_t cancel_check=pdMS_TO_TICKS(1000);
+
 void run(void*) {
-    {
-        Driver driver;
-        TelegramLifecycle lifecycle;
-        lifecycle.arm(true);
-        while (!lifecycle.terminal()) {
-            phase.store(lifecycle.step(driver,live(nullptr),cancel.load()));
-            if (!lifecycle.terminal()) vTaskDelay(pdMS_TO_TICKS(250));
+    while (run_once()==TelegramPhase::locked) {
+        ESP_LOGW(tag,"locked; trying again in 30 minutes");
+        for (TickType_t waited=0;waited<relock_pause && !cancel.load();waited+=cancel_check) {
+            progress_ms.store(uptime_ms());
+            vTaskDelay(cancel_check);
         }
-    } // Destroy the runtime and wipe token before deleting the task.
+        if (cancel.load()) { phase.store(TelegramPhase::stopped); break; }
+        phase.store(TelegramPhase::waiting);
+    }
     vTaskDelete(nullptr);
 }
 }
 
-esp_err_t start_telegram_worker(const IPv4& target,std::uint64_t boot_id,
+esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id,
                                 bool opt_in,TelegramQualifiedGate gate) {
     if (!opt_in || cancel.load()) return ESP_ERR_INVALID_STATE;
-    if (!private_target(target) || !boot_id || !gate) return ESP_ERR_INVALID_ARG;
+    if (!config.enabled || !private_target(config.meter) || !boot_id || !gate)
+        return ESP_ERR_INVALID_ARG;
     bool expected=false;
     if (!reserved.compare_exchange_strong(expected,true)) return ESP_ERR_INVALID_STATE;
-    meter=target; boot=boot_id; qualified=gate;
+    hybrid=config;
+    hybrid.power_check_uuid={};  // not needed here; may point to freed memory
+    meter=config.meter; boot=boot_id; qualified=gate;
+    progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
     if (xTaskCreate(run,"pw_telegram",12288,nullptr,3,nullptr)!=pdPASS) {
         phase.store(TelegramPhase::locked);
@@ -66,4 +166,10 @@ esp_err_t start_telegram_worker(const IPv4& target,std::uint64_t boot_id,
 }
 void request_telegram_stop() { cancel.store(true); }
 TelegramPhase telegram_worker_phase() { return phase.load(); }
+bool telegram_worker_stuck(std::uint64_t now) {
+    const auto p=phase.load();
+    if (p==TelegramPhase::disabled || p==TelegramPhase::stopped) return false;
+    const auto last=progress_ms.load();
+    return now>last && now-last>telegram_stuck_ms;
+}
 }

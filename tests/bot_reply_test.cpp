@@ -140,6 +140,8 @@ int main() {
     assert(decode_bot_reply(std::string(good)+" x",200,true,s).outcome==RetryResult::uncertain);
     assert(decode_bot_reply(std::string(16385,' '),200,true,s).outcome==RetryResult::uncertain);
     assert(decode_bot_reply(R"({"ok":false,"error_code":403,"description":"fixture"})",403,true,s).outcome==RetryResult::rejected);
+    assert(decode_bot_reply(R"({"ok":false,"error_code":400,"description":"Bad Request: message is not modified: same"})",400,true,s).outcome==RetryResult::unchanged);
+    assert(decode_bot_reply(R"({"ok":false,"error_code":400,"description":"Bad Request: message to edit not found"})",400,true,s).outcome==RetryResult::rejected);
     s.message_id=9; s.pending=MessageIntent::edit;
     assert(decode_bot_reply(good,200,true,s).outcome==RetryResult::uncertain);
     s.message_id=10;

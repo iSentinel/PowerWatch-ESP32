@@ -19,6 +19,7 @@ from host_build import ROOT, CppTest, build_and_run
 CJSON = "<cjson>"
 CRYPTO = ("-l:libcrypto.so.3",)
 POWER_STATE = "components/power_core/power_state.cpp"
+KYIV_TIME = "components/energy_schedule/kyiv_time.cpp"
 BOT_REPLY = "components/telegram_policy/bot_reply.cpp"
 SHELLY_DECODE = "components/shelly_rpc/shelly_decode.cpp"
 SHELLY_DIGEST = "components/shelly_rpc/shelly_digest.cpp"
@@ -44,6 +45,7 @@ CJSON_TESTS = (
         CppTest(
             "shelly_transport_test",
             includes=(
+                "pw_common",
                 "tests/mock_sdk",
                 CJSON,
                 "power_core",
@@ -64,7 +66,10 @@ CJSON_TESTS = (
     (
         CppTest(
             "shelly_digest_test",
-            includes=("shelly_rpc",),
+            includes=(
+                "pw_common",
+                "shelly_rpc",
+            ),
             sources=(SHELLY_DIGEST,),
             libs=CRYPTO,
             timeout=10,
@@ -74,7 +79,7 @@ CJSON_TESTS = (
     (
         CppTest(
             "measurement_runtime_test",
-            includes=("shelly_rpc", "power_core"),
+            includes=("pw_common", "shelly_rpc", "power_core"),
             sources=(POWER_STATE,),
             timeout=10,
         ),
@@ -91,7 +96,7 @@ CJSON_TESTS = (
     ),
     (
         CppTest(
-            "delivery_chain_test",
+            "bot_commands_test",
             includes=(
                 CJSON,
                 "power_core",
@@ -106,18 +111,37 @@ CJSON_TESTS = (
     ),
     (
         CppTest(
-            "telegram_runtime_test",
+            "delivery_chain_test",
             includes=(
-                "tests/mock_sdk",
                 CJSON,
                 "power_core",
                 "network_policy",
                 "shelly_rpc",
                 "telegram_policy",
+                "energy_schedule",
+            ),
+            sources=(POWER_STATE, BOT_REPLY, KYIV_TIME),
+            timeout=10,
+        ),
+        True,
+    ),
+    (
+        CppTest(
+            "telegram_runtime_test",
+            includes=(
+                "tests/mock_sdk",
+                CJSON,
+                "pw_common",
+                "power_core",
+                "network_policy",
+                "shelly_rpc",
+                "telegram_policy",
+                "energy_schedule",
             ),
             sources=(
                 POWER_STATE,
                 BOT_REPLY,
+                KYIV_TIME,
                 "components/telegram_policy/bot_post.cpp",
                 "components/telegram_policy/delivery_nvs.cpp",
                 "components/telegram_policy/telegram_profile.cpp",

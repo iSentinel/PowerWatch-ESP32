@@ -7,7 +7,11 @@ import unittest
 import zlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools"))
-from telegram_profile import encode_telegram  # noqa: E402
+from telegram_profile import (  # noqa: E402
+    encode_admins,
+    encode_telegram,
+    parse_admins,
+)
 
 
 class TelegramProvisionTests(unittest.TestCase):
@@ -33,6 +37,19 @@ class TelegramProvisionTests(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 encode_telegram("192.168.1.10", chat, token)
+
+    def test_admins(self):
+        b = encode_admins([77, 5])
+        self.assertEqual(len(b), 44)
+        self.assertEqual(b[:8], b"PWTA\x01\x02\x00\x00")
+        self.assertEqual(struct.unpack("<4q", b[8:40]), (77, 5, 0, 0))
+        self.assertEqual(struct.unpack("<I", b[40:]), (zlib.crc32(b[:40]),))
+        self.assertEqual(parse_admins(" 77, 5 "), [77, 5])
+        for ids in ([], [1, 2, 3, 4, 5], [7, 7], [0], [-5], [1 << 52]):
+            with self.assertRaises(ValueError):
+                encode_admins(ids)
+        with self.assertRaises(ValueError):
+            parse_admins("abc")
 
 
 if __name__ == "__main__":

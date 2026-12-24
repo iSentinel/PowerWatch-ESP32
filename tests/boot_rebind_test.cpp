@@ -31,14 +31,37 @@ int main() {
     s.pending=MessageIntent::edit; s.pending_sequence=9;
     assert(encode_delivery(s,current));
     assert(plan_boot_rebind(current,reviewed,6,-123,1,true).result==R::denied);
-    assert(plan_boot_rebind(current,current,6,-123,1,true).result==R::manual_reconciliation);
-    s.pending=MessageIntent::none; s.pending_sequence=0; s.rate_failures=3;
+    // An unfinished edit from the last boot is closed, not left for a person.
+    plan=plan_boot_rebind(current,current,6,-123,1,true);
+    assert(plan.result==R::ready && decode_delivery(plan.next,next));
+    assert(next.pending==MessageIntent::none && next.message_id==42 &&
+           next.rate_failures==3 && next.cooldown_seconds==failure_pause(3));
+    // An unfinished create is kept for the admin and marked as coming from
+    // the earlier boot. /sent then posts the state of this boot as new.
+    s.pending=MessageIntent::create; s.rate_failures=0; s.cooldown_seconds=0;
     assert(encode_delivery(s,current));
-    assert(plan_boot_rebind(current,current,6,-123,1,true).result==R::manual_reconciliation);
+    plan=plan_boot_rebind(current,current,6,-123,1,true);
+    assert(plan.result==R::ready && decode_delivery(plan.next,next));
+    assert(next.pending==MessageIntent::create && next.boot_id==6 &&
+           next.pending_sequence==previous_boot_sequence && unknown_create(next));
+    // The code stays the same across the reboot: same attempt and channel.
+    CreateCode before{}, after{};
+    assert(create_code(s,before) && create_code(next,after));
+    assert(std::string_view(before.data())==after.data());
+    auto older=s; --older.attempt;  // an answer to an earlier attempt
+    CreateCode stale{};
+    assert(create_code(older,stale) && !resolve_unknown_create(next,true,stale.data()));
+    assert(resolve_unknown_create(next,true,after.data()) && next.pending==MessageIntent::none &&
+           next.acknowledged==0 && next.message_id==0);
+    assert(plan_delivery(next,c,6,-123).next.pending==MessageIntent::create);
+    // Three rate limits in a row no longer need a manual check.
+    s.pending=MessageIntent::none; s.pending_sequence=0; s.rate_failures=3; s.cooldown_seconds=1800;
+    assert(encode_delivery(s,current));
+    assert(plan_boot_rebind(current,current,6,-123,1,true).result==R::ready);
     s.rate_failures=2; s.attempt=std::numeric_limits<std::uint64_t>::max();
     assert(encode_delivery(s,current));
     assert(plan_boot_rebind(current,current,6,-123,1,true).result==R::manual_reconciliation);
     current[12]^=1;
     assert(plan_boot_rebind(current,current,6,-123,1,true).result==R::denied);
-    std::puts("Telegram boot rebind proposal: PASS (scope, review, cooldown, pending, baseline)");
+    std::puts("Telegram boot rebind proposal: PASS (scope, review, cooldown, unfinished edit closed, create kept, baseline)");
 }

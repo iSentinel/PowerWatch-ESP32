@@ -1,4 +1,5 @@
 #pragma once
+#include "voltage_level.hpp"
 #include "bound_measurement.hpp"
 #include "paired_ping.hpp"
 #include "shelly_health.hpp"
@@ -23,7 +24,8 @@ inline ShellyHealth hybrid_health(const HybridConfig& c, BoundMeasurement meter,
     meter.snapshot=fresh_measurement(meter.snapshot,now,network);
     pair=fresh_pair(pair,now,network);
     const auto& sample=meter.snapshot.observation;
-    const auto measured=classify(sample,now,OutagePolicy::freshness_ms,30.0F);
+    const auto measured=classify(sample,now,OutagePolicy::freshness_ms,
+                                 VoltageLimits{}.absent);
     // Fresh RPC response with invalid or changing readings is not evidence
     // of an outage. Never override it using a lagging ping classification.
     if (sample.received && (measured==MainsState::unknown ||

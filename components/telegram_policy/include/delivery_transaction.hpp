@@ -20,7 +20,7 @@ struct DeliveryState {
     DeliveryKind kind=DeliveryKind::text;
 };
 
-enum class DeliveryAction { none, persist_ack, persist_then_send, reconcile };
+enum class DeliveryAction { none, persist_then_send, reconcile };
 struct DeliveryPlan {
     DeliveryAction action = DeliveryAction::none;
     DeliveryState next{};
@@ -36,8 +36,7 @@ constexpr bool delivery_valid(const DeliveryState& s) {
     if (s.pending == MessageIntent::none) return s.pending_sequence == 0;
     return (s.pending == MessageIntent::create || s.pending == MessageIntent::edit) &&
            s.attempt != 0 && s.pending_sequence != 0 &&
-           s.pending_sequence >= s.acknowledged &&
-           s.pending_sequence - s.acknowledged <= 1 &&
+           s.pending_sequence >= s.acknowledged &&  // gaps allowed: only the latest state is sent
            (s.pending != MessageIntent::edit || s.message_id > 0);
 }
 
@@ -45,24 +44,15 @@ inline DeliveryPlan plan_delivery(const DeliveryState& s, MessageContext context
                                   std::uint64_t boot_id, std::int64_t chat_id) {
     DeliveryPlan plan{DeliveryAction::none,s};
     if (!context.admitted) return plan;
+    // Several state changes may pass while a pause runs; only the latest
+    // one is posted, so a gap in the sequence is fine.
     if (!delivery_valid(s) || s.boot_id != boot_id || s.chat_id != chat_id ||
         s.pending != MessageIntent::none || context.delivery_uncertain ||
-        context.event_sequence < s.acknowledged ||
-        context.event_sequence - s.acknowledged > 1) {
+        context.event_sequence < s.acknowledged) {
         plan.action=DeliveryAction::reconcile;
         return plan;
     }
     if (context.event_sequence == 0) return plan;
-    if (context.current != MainsState::present && context.observation_fresh &&
-        context.event_sequence > s.acknowledged &&
-        context.event.current == context.current &&
-        (context.event.change == SupplyChange::baseline ||
-         context.event.change == SupplyChange::transition) &&
-        !context.event.continuity_lost) {
-        plan.next.acknowledged=context.event_sequence;
-        plan.action=DeliveryAction::persist_ack;
-        return plan;
-    }
     context.previous_sequence=s.acknowledged;
     context.identity_known=s.message_id>0;
     const auto intent=message_intent(context);
@@ -79,10 +69,12 @@ inline DeliveryPlan plan_delivery(const DeliveryState& s, MessageContext context
     return plan;
 }
 
-enum class DeliveryOutcome { accepted, proven_rejected, uncertain };
+// abandoned: the result is unknown (timeout, cut connection, reboot during
+// the send) and the attempt is given up; the next attempt waits a pause.
+enum class DeliveryOutcome { accepted, proven_rejected, uncertain, abandoned };
 
-// Only a verified reply from the owned attempt can clear pending.
-// False leaves the original pending record unchanged for reconciliation.
+// Only the owned attempt can clear pending, with a verified reply or by
+// being abandoned. False leaves the pending record unchanged.
 inline bool settle_delivery(DeliveryState& s, std::uint64_t attempt,
                             DeliveryOutcome outcome, std::int64_t reply_chat,
                             std::int64_t reply_message) {
@@ -95,7 +87,8 @@ inline bool settle_delivery(DeliveryState& s, std::uint64_t attempt,
             return false;
         s.message_id=reply_message;
         s.acknowledged=s.pending_sequence;
-    } else if (outcome!=DeliveryOutcome::proven_rejected) return false;
+    } else if (outcome!=DeliveryOutcome::proven_rejected &&
+               outcome!=DeliveryOutcome::abandoned) return false;
     s.pending=MessageIntent::none;
     s.pending_sequence=0;
     return true;

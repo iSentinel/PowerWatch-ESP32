@@ -36,6 +36,20 @@ HOST_CHECKS = (
         ),
     ),
     CppTest(
+        "monitor_since_test",
+        includes=("power_core", "board_geek", "energy_schedule"),
+        sources=("components/energy_schedule/kyiv_time.cpp",),
+    ),
+    CppTest(
+        "voltage_level_test",
+        includes=("power_core",),
+    ),
+    CppTest(
+        "supervisor_policy_test",
+        includes=("reliability",),
+        sources=("components/reliability/supervisor_policy.cpp",),
+    ),
+    CppTest(
         "monitor_controls_test",
         includes=("power_core", "board_geek"),
     ),
@@ -75,6 +89,7 @@ HOST_CHECKS = (
     CppTest(
         "bot_post_test",
         includes=(
+            "pw_common",
             "tests/mock_sdk",
             "power_core",
             "telegram_policy",
@@ -86,6 +101,7 @@ HOST_CHECKS = (
     CppTest(
         "telegram_profile_test",
         includes=(
+            "pw_common",
             "tests/mock_sdk",
             "power_core",
             "network_policy",
@@ -103,6 +119,20 @@ HOST_CHECKS = (
             "telegram_policy",
         ),
         sources=("components/power_core/power_state.cpp",),
+    ),
+    CppTest(
+        "channel_state_test",
+        includes=(
+            "power_core",
+            "network_policy",
+            "shelly_rpc",
+            "telegram_policy",
+            "energy_schedule",
+        ),
+        sources=(
+            "components/power_core/power_state.cpp",
+            "components/energy_schedule/kyiv_time.cpp",
+        ),
     ),
     CppTest(
         "delivery_nvs_test",
@@ -241,6 +271,7 @@ HOST_CHECKS = (
     CppTest(
         "shelly_profile_test",
         includes=(
+            "pw_common",
             "tests/mock_sdk",
             "network_policy",
             "power_core",
@@ -254,6 +285,7 @@ HOST_CHECKS = (
     CppTest(
         "local_hybrid_test",
         includes=(
+            "pw_common",
             "tests/mock_sdk",
             "network_policy",
             "power_core",

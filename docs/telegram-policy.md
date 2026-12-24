@@ -358,3 +358,126 @@ the image contents. Delivery replies now also reject noncanonical numeric
 lexemes and contradictory success/error fields. The integer-only
 profile is deliberately conservative: future legitimate fractional
 metadata may cause reconciliation rather than acceptance.
+
+## Turning on the live status (`CONFIG_POWERWATCH_TELEGRAM`)
+The board posts the power state to one Telegram channel: a new message
+when the state changes, and edits of that message when the voltages
+change.
+
+| State | Message | Edited later |
+|-------|---------|--------------|
+| power on | «Є світло», after an outage «Не було 2 год 10 хв», voltages | yes, with new voltages |
+| some phases off | «Світло є не на всіх фазах», voltages | yes |
+| no power | «Світла немає з 14:05» (Kyiv time) | no |
+
+Where the state comes from (`components/telegram_policy/include/channel_state.hpp`):
+- a confirmed Shelly reading (three readings in a row agree);
+- the ping check: Shelly is silent while the reference device answers.
+  Shelly is fed from the checked mains, so this means "probably no
+  power". It must last 2 minutes, because a Shelly reboot or update looks
+  the same. The outage time is when Shelly went silent. This needs both
+  `--direct-mains` and `--independent-reference` in the hybrid profile.
+- With no evidence at all (Wi-Fi down, both devices silent) the last
+  state stays and nothing is posted.
+
+If several changes happen during a pause, only the latest state is posted.
+After a reboot the first state edits the last message (for "no power" a
+new message is posted).
+
+Requirements:
+- `CONFIG_POWERWATCH_LOCAL_HYBRID=y` and a hybrid profile in NVS, so the
+  Shelly worker runs for the meter;
+- a Telegram profile in NVS for the same meter
+  (`tools/telegram_profile.py`, bot token and chat ID);
+- the board on backup power (see `docs/architecture.md`).
+
+What happens at boot (`main/telegram_start.cpp`):
+1. wait until Wi-Fi has an address;
+2. start SNTP and wait for a plausible clock (TLS checks certificate
+   dates; SNTP itself is not authenticated, the TLS chain still is);
+3. pick a random 64-bit boot ID and start the Telegram worker.
+
+Before the first request the worker binds the delivery record to this
+boot (`bind_delivery_to_boot`): a new device gets a fresh record, an
+existing record moves to the new boot. Turning the option on counts as
+the owner's approval for creating and moving the record.
+
+### When a send fails (`delivery_recovery.hpp`)
+Nothing here locks the bot or restarts the board:
+- Telegram says "no" (no rights, wrong chat, deleted message): the
+  attempt is dropped. A failed edit forgets the message, so the next post
+  is a new message.
+- "Message is not modified" counts as success.
+- Telegram says "too many requests": wait as long as it asks.
+- No clear answer for an edit (timeout, cut connection, the board
+  stopped during the send): the attempt is dropped and the edit is
+  repeated later. Repeating an edit is harmless.
+- No clear answer for a new message: Telegram may have posted it, so a
+  repeat could make a second copy. The bot never repeats it by itself.
+  The open attempt stays in NVS, also across a reboot, nothing more is
+  posted to the channel, and every admin gets one private message:
+  «Не знаю, чи дійшло останнє повідомлення в канал…» with a short code,
+  for example `17-1a2b3c4d`. The part before `-` is the attempt number
+  and is compared exactly. The part after it is a CRC-32 of bot ID,
+  channel ID and attempt. `/status` repeats the question
+  while it is open. The admin looks at the channel and answers with the
+  code:
+  - `/sent 17-1a2b3c4d`: the message is there. Its ID is unknown, so it is not edited;
+    the next change of state posts a new message. If the open message is
+    from before a reboot, the current state is posted as a new message.
+  - `/resend 17-1a2b3c4d`: the message is not there; it is sent again after
+    1 minute. If that try is unclear too, it gets a new code.
+  An answer without the code, with an old code (an earlier problem), or a
+  second admin's answer after the first one changes nothing; the bot
+  replies «Код не підходить…». Attempt numbers only grow and are kept
+  across a reboot, so the code from before a reboot still works for the
+  same open message and never for another one.
+  Bot and channel need no code of their own: a command reaches only the
+  bot that reads it, and its record holds one bot and one channel. The
+  record starts again (attempt numbers from 0) only after new
+  provisioning with the same bot and channel; then a code from before
+  gives the same text. Such an old answer is still never used: the first
+  `getUpdates` after every boot drops all messages sent before it.
+  Limits we accept: a CRC-32 is a check, not a secret; codes from two
+  different boards differ only with a chance of 1 in 4 billion to clash.
+  Without an admin list nobody can answer, so set `--telegram-admins`
+  when you provision the board.
+- The pause grows with failures in a row: 1, 5, then 30 minutes. The
+  startup check (getMe, getChatMember) uses the same pauses.
+
+The bot locks itself only when the delivery record cannot be read or
+written. Then it starts again by itself after 30 minutes; the board is
+not restarted (`docs/reliability.md`).
+
+## Bot commands for admins
+The bot answers a few commands in a private chat, only to Telegram users
+from the admin list. Messages from anyone else, and from groups, are
+read and skipped without an answer.
+
+| Command | Answer |
+|---------|--------|
+| `/start`, `/help` | list of commands |
+| `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
+| `/sent КОД` | answer after an unclear new message: it is in the channel |
+| `/resend КОД` | answer after an unclear new message: send it again |
+
+How it works (`components/telegram_policy/include/bot_commands.hpp`):
+- after the startup check (getMe, getChatMember) passes, the worker asks
+  `getUpdates` for one message every 3 seconds, between channel posts;
+- the first request after a boot uses offset -1 and drops what it gets,
+  so commands sent while the board was off are never run later;
+- every update ID is moved past, even for a message that the strict
+  decoder refuses, so one bad message cannot block polling;
+- a failed poll or answer is skipped; it never stops channel posts.
+
+The admin list is the `pw_telegram/admins` NVS blob, PWTA v1, 44 bytes:
+`PWTA`, version 1, count (1–4), two zero bytes, four signed 64-bit user
+IDs (unused ones are zero) and CRC32 of the first 40 bytes. Without this
+blob commands are off. Add it on a fresh device with
+`--telegram-admins` next to `--telegram` in `tools/provision_wifi.py`.
+To find your user ID, send any message to @userinfobot in Telegram.
+
+The bot must not have a webhook set: `getUpdates` does not work while
+a webhook is active (https://core.telegram.org/bots/api#getupdates).
+Firmware update by command is not done yet; it waits for a hardware
+test of rollback on the board.
