@@ -8,11 +8,12 @@
 #include "photo_multipart.hpp"
 
 namespace powerwatch {
-// Make the answers to /outages and /chart. Called only when an admin asks.
+// Make the answers to /outages, /chart and /today. Called only when an admin asks.
 struct ReportSources {
     std::string_view (*outages)()=nullptr;
     // nullptr when there is no data yet.
     const graphics::VoltageReport* (*chart)()=nullptr;
+    std::string_view (*today)()=nullptr;  // empty when nothing is known yet
 };
 // Explicit synchronous step only. One caller and one exclusive NVS owner;
 // do not run on the LCD task. No task creation or automatic activation.
@@ -75,12 +76,27 @@ public:
             if (reports.outages) send_private(link,update.chat,reports.outages());
             return;
         }
+        if (kind==BotCommandKind::today) {
+            const auto text=reports.today?reports.today():std::string_view{};
+            send_private(link,update.chat,text.empty()?"Даних за сьогодні ще немає":text);
+            return;
+        }
         if (kind==BotCommandKind::chart) {
             if (reports.chart) send_chart(link,update.chat,reports.chart());
             return;
         }
         const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
         send_private(link,update.chat,answer(kind,update,projection,now));
+    }
+    // True when a message besides the power state may go to the channel now.
+    bool can_post() const { return verified_ && !failed_ && !chain_.locked() && !waiting_for_admin(); }
+    // Sends one such message. It is never repeated and never edited, and a
+    // failure changes nothing for the message about the power state.
+    bool post_once(std::string_view text,bool silent,LiveBotGate gate,void* context,
+                   const std::atomic_bool& cancel) {
+        BotRequest request{};
+        return can_post() && make_text_message(chat_,text,request,silent) &&
+               send({gate,context,cancel},request);
     }
     // True while a new channel message waits for the admin's /sent or /resend.
     bool waiting_for_admin() const { return chain_.waiting_for_admin(); }
@@ -115,10 +131,15 @@ private:
             send_private(link,admins.ids[i],text);
     }
     void send_private(const Link& link,std::int64_t chat,std::string_view text) {
-        BotPostDriver driver({token_.data(),token_size_},link.gate,link.context,link.cancel);
         BotRequest reply{};
-        if (make_private_reply(chat,text,reply)) driver.post(reply);
+        if (make_private_reply(chat,text,reply)) send(link,reply);
+    }
+    // True when Telegram accepted the request.
+    bool send(const Link& link,const BotRequest& request) {
+        BotPostDriver driver({token_.data(),token_size_},link.gate,link.context,link.cancel);
+        const auto reply=driver.post(request);
         cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
+        return reply.authenticated_complete && reply.status==200;
     }
     // The image is drawn while it is sent, so it never has to fit in memory.
     void send_chart(const Link& link,std::int64_t chat,const graphics::VoltageReport* report) {

@@ -26,4 +26,9 @@ private:
     std::uint8_t failures_ = 0;  // failed saves in a row, up to 3
     std::uint64_t retry_ms_ = 0;
 };
+
+// The day of the last evening message, so a restart does not repeat it.
+// 0 when there was none yet.
+std::int64_t load_report_day();
+bool save_report_day(std::int64_t day);
 }  // namespace powerwatch

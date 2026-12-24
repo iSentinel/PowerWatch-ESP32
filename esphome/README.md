@@ -73,8 +73,9 @@ after the change.
 - **Web page:** `http://powerwatch-geek.local`, user `admin`.
 - **Telegram:** the same messages and commands as in
   [the Telegram description](../docs/telegram-policy.md). The command
-  `/outages` shows how long there was no power today, yesterday and in 7 days,
-  and `/chart` sends a picture with the voltage of the last 24 hours.
+  `/today` shows the day so far, `/outages` shows how long there was no power
+  today, yesterday and in 7 days, and `/chart` sends a picture with the
+  voltage of the last 24 hours.
 - **Log:** `esphome logs powerwatch-geek.yaml`.
 - **Home Assistant:** finds the board by itself; it is not required.
 
@@ -104,6 +105,22 @@ the file of your board and install again. `""` keeps the sound on all day:
 ```yaml
   quiet_hours: "22-8"
 ```
+
+### Evening message
+
+At 22:55 in Kyiv the bot sends a message about the day to the channel: the
+lowest, average and highest voltage of every phase and the time without power.
+For another time add a line to `substitutions` in the file of your board and
+install again. `""` turns the message off:
+
+```yaml
+  day_report: "21:30"
+```
+
+The voltage is counted from midnight or from the last restart of the board;
+in the second case the message says from when. It is sent once a day and never
+repeated, so it can be missing if the connection breaks at that moment.
+`/today` shows the same text at any time.
 
 ### Outage schedule
 
@@ -201,7 +218,8 @@ Not here:
 - the color test page and the microSD check.
 
 Not connected in either firmware yet: a voltage history longer than a day.
-The native firmware has neither the outage schedule, nor Healthchecks, nor quiet hours.
+The native firmware has neither the outage schedule, nor Healthchecks, nor
+quiet hours, nor the evening message.
 
 Switching between the two firmwares needs USB, because they divide the flash
 memory differently. Settings and the last Telegram message are not carried

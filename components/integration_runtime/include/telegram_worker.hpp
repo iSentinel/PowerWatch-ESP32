@@ -6,6 +6,11 @@
 #include <string_view>
 
 namespace powerwatch {
+// When the channel gets messages. Both are off by default.
+struct ChannelTimes {
+    QuietHours quiet{};      // new messages make no sound
+    int report_minute=-1;    // evening message, minutes from midnight in Kyiv
+};
 // Must be a boot-lifetime, thread-safe, nonblocking function. Its result
 // attests local runtime, independent time trust and transport qualification.
 // No callback or credentials are stored in NVS here.
@@ -15,10 +20,9 @@ using TelegramQualifiedGate=bool (*)();
 using TelegramNote=std::string_view (*)();
 // Caller must exclude maintenance/other delivery and transport owners.
 // config: the running local monitor (meter, reference, wiring flags).
-// quiet: hours when new channel messages make no sound, off by default.
 esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot,
                                 bool opt_in,TelegramQualifiedGate gate,
-                                TelegramNote note=nullptr,QuietHours quiet={});
+                                TelegramNote note=nullptr,const ChannelTimes& times={});
 void request_telegram_stop();
 TelegramPhase telegram_worker_phase();
 // One loop pass takes well under a minute (each request has a 10 s

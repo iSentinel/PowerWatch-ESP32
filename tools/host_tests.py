@@ -408,6 +408,7 @@ HOST_CHECKS = (
             "components/power_core/outage_journal.cpp",
             "components/telegram_policy/journal_nvs.cpp",
             "components/telegram_policy/outage_report.cpp",
+            "components/telegram_policy/day_report.cpp",
         ),
     ),
     CppTest(

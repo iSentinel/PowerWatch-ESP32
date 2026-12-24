@@ -1,5 +1,7 @@
 // Host test for the outage journal: recording, a restart in the middle of
-// an outage, damaged records, storage and its faults, and the answer to /outages.
+// an outage, damaged records, storage and its faults, the answer
+// to /outages, and the text about the day.
+#include "day_report.hpp"
 #include "journal_nvs.hpp"
 #include "kyiv_time.hpp"
 #include "nvs.h"
@@ -7,6 +9,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <string>
 using namespace powerwatch;
 
@@ -15,8 +18,8 @@ constexpr auto on = MainsState::present;
 constexpr auto off = MainsState::absent;
 constexpr std::int64_t hour = 3600;
 
-OutageJournal::Record disk{};
-bool stored = false, broken = false;
+std::map<std::string, std::string> disk;  // stored values by key
+bool broken = false;
 
 // Kyiv time as UTC seconds.
 std::int64_t at(unsigned month, unsigned day, unsigned h, unsigned minute = 0) {
@@ -34,17 +37,17 @@ std::string report(const OutageJournal& journal, std::int64_t now) {
 esp_err_t nvs_open(const char* name, nvs_open_mode_t mode, nvs_handle_t* handle) {
     assert(std::strcmp(name, "pw_journal") == 0);
     *handle = 1;
-    return broken || (mode == NVS_READONLY && !stored) ? ESP_FAIL : ESP_OK;
+    return broken || (mode == NVS_READONLY && disk.empty()) ? ESP_FAIL : ESP_OK;
 }
-esp_err_t nvs_get_blob(nvs_handle_t, const char*, void* out, std::size_t* size) {
-    assert(*size == sizeof(disk));
-    std::memcpy(out, disk.data(), sizeof(disk));
+esp_err_t nvs_get_blob(nvs_handle_t, const char* key, void* out, std::size_t* size) {
+    const auto found = disk.find(key);
+    if (found == disk.end()) return ESP_ERR_NVS_NOT_FOUND;
+    assert(*size == found->second.size());
+    std::memcpy(out, found->second.data(), *size);
     return ESP_OK;
 }
-esp_err_t nvs_set_blob(nvs_handle_t, const char*, const void* in, std::size_t size) {
-    assert(size == sizeof(disk));
-    std::memcpy(disk.data(), in, size);
-    stored = true;
+esp_err_t nvs_set_blob(nvs_handle_t, const char* key, const void* in, std::size_t size) {
+    disk[key].assign(static_cast<const char*>(in), size);
     return ESP_OK;
 }
 esp_err_t nvs_commit(nvs_handle_t) { return ESP_OK; }
@@ -117,7 +120,7 @@ void restart() {
     broken = true;
     assert(!StoredJournal{}.load());
     broken = false;
-    disk[0] = 9;
+    disk["outages_v1"][0] = 9;
     assert(!after.load() && after.journal().started() == 1000);
 }
 
@@ -189,6 +192,46 @@ void clock_change() {
     spring.update(off, at(3, 28, 0), at(3, 28, 0));
     assert(report(spring, at(3, 30, 0) + hour).find("Вчора: 23 год 0 хв") != std::string::npos);
 }
+
+Observation reading(float volts, bool valid = true) {
+    static std::uint64_t ms = 0;
+    return {{{{volts, valid}, {volts + 5, true}, {volts - 5, true}}}, ++ms, true};
+}
+
+void day_text() {
+    OutageJournal journal;
+    DayVoltage voltage;
+    DayReport day;
+    const auto text = [&](std::int64_t now) { return std::string(day.text(voltage, journal, now)); };
+    assert(text(at(12, 24, 12)).empty() && text(0).empty());
+    voltage.add(reading(100), at(12, 23, 23, 59));  // yesterday
+    voltage.add(reading(220), at(12, 24, 0, 1));
+    const auto same = reading(236);
+    voltage.add(same, at(12, 24, 9));
+    voltage.add(same, at(12, 24, 9, 1));  // the same reading again
+    voltage.add(reading(0, false), at(12, 24, 10));  // no value for L1
+    journal.update(on, 0, at(12, 23, 8));
+    journal.update(off, at(12, 24, 11), at(12, 24, 11));
+    journal.update(on, 0, at(12, 24, 13, 10));
+    assert(text(at(12, 24, 22, 55)) ==
+           "Підсумок дня 24.12\nL1: 220–236 В, середня 228 В\nL2: 5–241 В, середня 157 В\n"
+           "L3: 215–231 В, середня 223 В\nБез світла: 2 год 10 хв, відключень: 1");
+    // The next day has no voltage yet, then it is known from 7:30.
+    assert(text(at(12, 25, 7)) == "Підсумок дня 25.12\nБез світла: не було відключень");
+    voltage.add(reading(230), at(12, 25, 7, 30));
+    assert(text(at(12, 25, 8)).find("Напруга відома з 07:30") != std::string::npos);
+}
+
+void evening_time() {
+    constexpr int minute = 22 * 60 + 55;
+    const auto today = at(12, 24, 0), evening = at(12, 24, 22, 55);
+    assert(!report_due(minute, 0, evening - 1) && report_due(minute, 0, evening) == today);
+    assert(report_due(minute, at(12, 23, 0), at(12, 24, 23, 59)) == today);
+    assert(!report_due(minute, today, evening) && !report_due(minute, 0, at(12, 25, 0)));
+    assert(!report_due(-1, 0, evening) && !report_due(minute, 0, 0));
+    disk.clear();
+    assert(!load_report_day() && save_report_day(today) && load_report_day() == today);
+}
 }  // namespace
 
 int main() {
@@ -201,5 +244,7 @@ int main() {
     change_during_pause();
     answer();
     clock_change();
-    std::puts("Outage journal: PASS (recording, restart, failed save, damaged record, days, clock change)");
+    day_text();
+    evening_time();
+    std::puts("Outage journal: PASS (recording, restart, failed save, damaged record, days, clock change, day report)");
 }

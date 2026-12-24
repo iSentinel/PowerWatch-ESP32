@@ -458,6 +458,7 @@ read and skipped without an answer.
 |---------|--------|
 | `/start`, `/help` | list of commands |
 | `/status` | voltage now, or «Світла немає» / «Немає свіжих даних від Shelly» |
+| `/today` | voltage and time without power since midnight |
 | `/outages` | how long there was no power today, yesterday and in 7 days |
 | `/chart` | picture with the voltage of the last 24 hours |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
@@ -497,6 +498,16 @@ is repeated after 1, 5 and then every 30 minutes, until it succeeds.
 - While the board itself has no power, it cannot see changes. If the power
   came back in that time, the outage ends when the board sees it.
 - A younger journal says when it began.
+
+### Day report
+`/today` and the evening message (`day_report`) have the same text. The
+voltage comes from memory and begins again after a restart; the time without
+power comes from the journal. A phase that shows 0 V lowers the average.
+
+The evening message is separate from the message about the power state: it is
+not edited and does not use the delivery record. Its day is saved in
+`pw_journal/report_day` before it is sent, so it is never sent twice. After a
+failure there is no message that day.
 
 ### Voltage chart
 `/chart` sends a picture with three phases and the time in Kyiv. Every point

@@ -57,6 +57,9 @@ void requests() {
     assert(make_private_reply(5, "Привіт \"x\"", r) && r.method == std::string_view("sendMessage"));
     assert(std::string(r.json.data()) == R"({"chat_id":5,"text":"Привіт \"x\""})");
     assert(!make_private_reply(-5, "x", r) && !make_private_reply(5, "", r));
+    assert(make_text_message(-5, "x", r, true) &&
+           std::string(r.json.data()) == R"({"chat_id":-5,"disable_notification":true,"text":"x"})");
+    assert(!make_text_message(0, "x", r));
 }
 
 void admins() {

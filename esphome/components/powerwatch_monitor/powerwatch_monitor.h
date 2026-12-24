@@ -13,10 +13,10 @@
 #include "monitor_model.hpp"
 #include "monitor_since.hpp"
 #include "outage_plan.hpp"
-#include "quiet_hours.hpp"
 #include "shelly_transport.hpp"
 #include "supervisor_policy.hpp"
 #include "telegram_settings.hpp"
+#include "telegram_worker.hpp"
 
 namespace esphome::powerwatch_monitor {
 
@@ -39,7 +39,8 @@ class PowerWatchMonitor : public PollingComponent {
   void set_healthchecks(const char *uuid) { this->healthchecks_uuid_ = uuid; }
   void set_telegram(const char *token, int64_t chat);
   void add_telegram_admin(int64_t user);
-  void set_quiet_hours(unsigned start, unsigned end) { this->quiet_hours_ = {start, end}; }
+  void set_quiet_hours(unsigned start, unsigned end) { this->channel_times_.quiet = {start, end}; }
+  void set_day_report(int minute) { this->channel_times_.report_minute = minute; }
   void set_voltage_sensor(size_t phase, sensor::Sensor *sensor) { this->voltages_[phase] = sensor; }
   void set_power_state_sensor(text_sensor::TextSensor *sensor) { this->power_state_ = sensor; }
   template<typename F> void add_on_healthy_callback(F &&callback) { this->on_healthy_.add(std::forward<F>(callback)); }
@@ -67,7 +68,7 @@ class PowerWatchMonitor : public PollingComponent {
   powerwatch::HybridConfig config_{};
   powerwatch::ShellyAuth auth_{};
   powerwatch::TelegramSettings telegram_{};
-  powerwatch::QuietHours quiet_hours_{};
+  powerwatch::ChannelTimes channel_times_{};
   powerwatch::MonitorModel model_{};
   powerwatch::schedule::PlanLine schedule_line_{};
   powerwatch::StatusSince since_;
