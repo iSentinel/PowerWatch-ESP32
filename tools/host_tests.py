@@ -212,6 +212,10 @@ HOST_CHECKS = (
         includes=("network_policy",),
     ),
     CppTest(
+        "health_ping_test",
+        includes=("integration_policy",),
+    ),
+    CppTest(
         "https_adapter_test",
         includes=(
             "tests/mock_sdk",

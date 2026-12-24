@@ -5,6 +5,7 @@ this repository. This file checks the YAML settings and passes them on.
 """
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import esphome.codegen as cg
@@ -27,6 +28,7 @@ CONF_ADMINS = "admins"
 CONF_CHAT_ID = "chat_id"
 CONF_DEVICE_ID = "device_id"
 CONF_DIRECT_MAINS_VERIFIED = "direct_mains_verified"
+CONF_HEALTHCHECKS_UUID = "healthchecks_uuid"
 CONF_ON_HEALTHY = "on_healthy"
 CONF_OUTAGE_GROUP = "outage_group"
 CONF_POWER_STATE = "power_state"
@@ -45,6 +47,7 @@ MAX_TELEGRAM_ID = (1 << 52) - 1
 MAX_ADMINS = 4
 TOKEN_FORMAT = re.compile(r"[1-9][0-9]{0,15}:[A-Za-z0-9_-]+")
 GROUP_FORMAT = re.compile(r"[1-9][0-9]?\.[0-9]")
+UUID_FORMAT = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 SHARED_CODE = Path(__file__).parents[2] / "idf" / "powerwatch_shared"
 
 monitor_ns = cg.esphome_ns.namespace("powerwatch_monitor")
@@ -64,12 +67,17 @@ def chat_id(value: int) -> int:
     return cv.int_range(min=-MAX_TELEGRAM_ID, max=-1)(value)
 
 
-def outage_group(value: str) -> str:
-    """Check the number of an outage group. Empty text means no schedule."""
-    value = cv.string_strict(value)
-    if value and not GROUP_FORMAT.fullmatch(value):
-        raise cv.Invalid('Expected a group such as "1.1", or "" for none')
-    return value
+def empty_or(pattern: re.Pattern, expected: str) -> Callable[[str], str]:
+    """Return a check for a text that may be empty to turn a feature off."""
+
+    def check(value: str) -> str:
+        """Return the text, or stop the build when it looks wrong."""
+        value = cv.string_strict(value)
+        if value and not pattern.fullmatch(value):
+            raise cv.Invalid(f'Expected {expected}, or "" for none')
+        return value
+
+    return check
 
 
 def different_devices(config: ConfigType) -> ConfigType:
@@ -107,6 +115,16 @@ LIMITS_SCHEMA = {
     ),
     cv.Optional(CONF_VOLTAGE_HIGH, default="253V"): cv.All(
         cv.voltage, cv.Range(max=400)
+    ),
+}
+
+# Internet services that the board can do without. Empty means off.
+SERVICES_SCHEMA = {
+    cv.Optional(CONF_OUTAGE_GROUP, default=""): empty_or(
+        GROUP_FORMAT, 'a group such as "1.1"'
+    ),
+    cv.Optional(CONF_HEALTHCHECKS_UUID, default=""): cv.sensitive(
+        empty_or(UUID_FORMAT, "the UUID of a check")
     ),
 }
 
@@ -148,7 +166,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Required(CONF_REFERENCE_IP): cv.ipv4address,
             **INSTALLATION_SCHEMA,
             **LIMITS_SCHEMA,
-            cv.Optional(CONF_OUTAGE_GROUP, default=""): outage_group,
+            **SERVICES_SCHEMA,
             cv.Optional(CONF_TELEGRAM): TELEGRAM_SCHEMA,
             cv.Optional(CONF_POWER_STATE): text_sensor.text_sensor_schema(),
             cv.Optional(CONF_ON_HEALTHY): automation.validate_automation({}),
@@ -212,6 +230,7 @@ async def to_code(config: ConfigType) -> None:
         )
     )
     cg.add(var.set_outage_group(config[CONF_OUTAGE_GROUP]))
+    cg.add(var.set_healthchecks(config[CONF_HEALTHCHECKS_UUID]))
 
     if telegram := config.get(CONF_TELEGRAM):
         cg.add(var.set_telegram(telegram[CONF_TOKEN], telegram[CONF_CHAT_ID]))

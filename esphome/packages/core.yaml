@@ -89,6 +89,7 @@ powerwatch_monitor:
   voltage_low: ${voltage_low}V
   voltage_high: ${voltage_high}V
   outage_group: !secret outage_group
+  healthchecks_uuid: !secret healthchecks_uuid
   telegram:
     token: !secret telegram_token
     chat_id: !secret telegram_chat_id

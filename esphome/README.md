@@ -122,6 +122,28 @@ measurements. The board asks every 10 minutes for a
 which volunteers keep and which can be late. If the download fails, the
 last schedule stays until its day is over.
 
+### Healthchecks
+
+If the board loses its power or internet, it cannot tell you. The free
+service [Healthchecks.io](https://healthchecks.io) can: the board sends it a
+signal every 5 minutes, and the service warns you when the signal stops.
+
+1. Create a check there with the period 5 minutes and the grace time
+   10 minutes, and choose how it warns you.
+2. Copy the last part of its ping address to `secrets.yaml` and install again:
+
+```yaml
+healthchecks_uuid: "01234567-89ab-cdef-0123-456789abcdef"
+```
+
+If your `secrets.yaml` is older than this setting, add the line yourself.
+Write `""` if you do not need it.
+
+A power cut at home is not a fault, so the signal goes on while the board and
+the Wi-Fi have power. If the Telegram bot has stopped (red `TG`), the board
+reports a fault. The service learns only that the board works, not the
+voltage or the power state.
+
 ## Updates and recovery
 
 New firmware is kept only after 10 minutes of work with at least one good
@@ -165,8 +187,8 @@ Not here:
 - a crash dump in flash: only the restart reason is shown;
 - the color test page and the microSD check.
 
-Not connected in either firmware yet: Healthchecks, PNG charts and history.
-The native firmware does not show the outage schedule.
+Not connected in either firmware yet: PNG charts and history. The native
+firmware has neither the outage schedule nor Healthchecks.
 
 Switching between the two firmwares needs USB, because they divide the flash
 memory differently. Settings and the last Telegram message are not carried

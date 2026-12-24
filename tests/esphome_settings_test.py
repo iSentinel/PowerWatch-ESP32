@@ -112,5 +112,28 @@ class OutageGroupTest(unittest.TestCase):
                 read_settings(("outage_group",), outage_group=group)
 
 
+class HealthchecksTest(unittest.TestCase):
+    """Only the UUID is accepted, not the whole ping address."""
+
+    UUID = "01234567-89ab-cdef-0123-456789abcdef"
+
+    def test_off_by_default(self) -> None:
+        """Without the setting the board sends no signal."""
+        self.assertEqual(read_settings(("healthchecks_uuid",)), [""])
+
+    def test_uuid(self) -> None:
+        """The UUID of a check is accepted."""
+        self.assertEqual(
+            read_settings(("healthchecks_uuid",), healthchecks_uuid=self.UUID),
+            [self.UUID],
+        )
+
+    def test_other_text_is_rejected(self) -> None:
+        """An address or a cut UUID stops the build."""
+        for wrong in ("https://hc-ping.com/" + self.UUID, self.UUID[:-1]):
+            with self.subTest(wrong), self.assertRaises(cv.Invalid):
+                read_settings(("healthchecks_uuid",), healthchecks_uuid=wrong)
+
+
 if __name__ == "__main__":
     unittest.main()

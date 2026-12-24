@@ -1,4 +1,9 @@
-# Heartbeat adapters — host policy only
+# Heartbeat adapters
+
+The ESPHome firmware sends the Healthchecks signal: `health_ping` has the
+rules and `health_worker` sends it, see `esphome/README.md`. SvitloBot is not
+connected in any firmware. The Healthchecks signal has not been tried on a
+board or with a real check yet. The notes below are from the earlier review.
 
 Reviewed 2026-11-30:
 - https://healthchecks.io/docs/http_api/

@@ -35,6 +35,7 @@ class PowerWatchMonitor : public PollingComponent {
     this->config_.limits.high = high;
   }
   void set_outage_group(const char *group) { this->outage_group_ = group; }
+  void set_healthchecks(const char *uuid) { this->healthchecks_uuid_ = uuid; }
   void set_telegram(const char *token, int64_t chat);
   void add_telegram_admin(int64_t user);
   void set_voltage_sensor(size_t phase, sensor::Sensor *sensor) { this->voltages_[phase] = sensor; }
@@ -54,6 +55,7 @@ class PowerWatchMonitor : public PollingComponent {
   void start_monitor_();
   void start_telegram_();
   void start_schedule_();
+  void start_healthchecks_();
   void refresh_schedule_();
   void refresh_model_(const powerwatch::BoundMeasurement &measurement);
   void publish_(const powerwatch::BoundMeasurement &measurement);
@@ -71,6 +73,7 @@ class PowerWatchMonitor : public PollingComponent {
   LazyCallbackManager<void()> on_healthy_;
   uint64_t published_ms_{0};  // time of the last published reading, 0 = none
   const char *outage_group_{""};
+  const char *healthchecks_uuid_{""};
   bool monitor_started_{false};
   bool telegram_started_{false};
   bool shelly_seen_{false};

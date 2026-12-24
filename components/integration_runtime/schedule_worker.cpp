@@ -1,8 +1,6 @@
 #include "schedule_worker.hpp"
 #include "outage_fetch.hpp"
-#include "outbound_lease.hpp"
-#include "clock_service.hpp"
-#include "wifi_station.hpp"
+#include "https_turn.hpp"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -22,13 +20,13 @@ schedule::OutagePlan published;
 
 // One download. Returns how long to wait before the next one.
 TickType_t refresh(schedule::OutagePlan& plan, schedule::FileVersion& version) {
-    if (!station_ready() || !clock_plausible()) return busy_pause;
-    // One secure connection at a time: each needs a lot of memory.
-    OutboundArbiter::Lease lease(outbound_https);
-    if (!lease) return busy_pause;
     const std::atomic_bool cancel{false};
-    const auto result = schedule::fetch_outage_plan(group_name, version, plan, cancel);
-    if (!result.cleanup_ok) lease.cleanup_failed();
+    schedule::FetchResult result{};
+    const bool asked = take_https_turn([&] {
+        result = schedule::fetch_outage_plan(group_name, version, plan, cancel);
+        return result.cleanup_ok;
+    });
+    if (!asked) return busy_pause;
     if (result.error != ESP_OK) {
         ESP_LOGW(tag, "schedule not updated: %s, HTTP %d", esp_err_to_name(result.error),
                  result.status);
