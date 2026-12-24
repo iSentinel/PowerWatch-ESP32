@@ -43,3 +43,5 @@ jobs:
       # Example values only: this firmware is a build check, not for flashing.
       - run: cp secrets.example.yaml secrets.yaml
       - run: esphome compile powerwatch-${{ matrix.board }}.yaml
+      - name: Warnings of the shared code are in the firmware
+        run: grep -aq "startup check failed" .esphome/build/powerwatch-${{ matrix.board }}/build/powerwatch-${{ matrix.board }}.bin
