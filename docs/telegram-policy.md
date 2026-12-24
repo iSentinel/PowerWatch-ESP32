@@ -473,6 +473,11 @@ read and skipped without an answer.
 | `/device` | state of the board: running time, last start, Wi-Fi, free memory |
 | `/chart` | picture with the voltage of the last 24 hours |
 | `/export` | the same points as a table, file `voltage.csv` |
+| `/settings` | settings that can be changed here, and how to change them |
+| `/limits 207-253` | normal voltage in whole volts, above 30 and up to 400 |
+| `/quiet 23-7`, `/quiet off` | hours when a new channel message makes no sound |
+| `/report 22:55`, `/report off` | time of the evening message in the channel |
+| `/defaults` | all these settings from the firmware again |
 | `/sent КОД` | answer after an unclear new message: it is in the channel |
 | `/resend КОД` | answer after an unclear new message: send it again |
 
@@ -496,6 +501,16 @@ The bot must not have a webhook set: `getUpdates` does not work while
 a webhook is active (https://core.telegram.org/bots/api#getupdates).
 Firmware update by command is not done yet; it waits for a hardware
 test of rollback on the board.
+
+### Settings
+`SettingsEditor` keeps what an admin changed in `pw_journal/settings_v1`. A
+change is used at once, also on the screen, and survives a restart and a new
+firmware. A setting that was not changed follows the firmware. The change is
+saved first: when that fails, nothing changes and the answer says so. Every
+answer shows all values and marks the changed ones with «змінено тут».
+
+An evening message that was not sent today goes out at once when the new time
+has already passed.
 
 ### Outage journal
 `/outages` reads the journal (`power_core/outage_journal`). It holds the last

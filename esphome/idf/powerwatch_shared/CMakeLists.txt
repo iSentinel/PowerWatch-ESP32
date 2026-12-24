@@ -33,6 +33,7 @@ idf_component_register(
         "${shared}/shelly_rpc/shelly_digest.cpp"
         "${shared}/shelly_rpc/shelly_transport.cpp"
         "${shared}/shelly_rpc/shelly_worker.cpp"
+        "${shared}/telegram_policy/board_settings.cpp"
         "${shared}/telegram_policy/bot_post.cpp"
         "${shared}/telegram_policy/bot_reply.cpp"
         "${shared}/telegram_policy/day_report.cpp"

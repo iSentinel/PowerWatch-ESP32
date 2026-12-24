@@ -12,7 +12,8 @@ namespace powerwatch {
 // Make the answers to the report commands. Called only when an admin asks.
 struct ReportSources {
     // Text for a command from is_report, empty when nothing is known yet.
-    std::string_view (*text)(BotCommandKind)=nullptr;
+    // The second value is the word after the command.
+    std::string_view (*text)(BotCommandKind,std::string_view)=nullptr;
     // nullptr when there is no data yet.
     const graphics::VoltageReport* (*chart)()=nullptr;
     // Table for /export, without a report when there is no data yet.
@@ -76,7 +77,7 @@ public:
         const auto kind=classify_command(update,admins);
         if (kind==BotCommandKind::ignore) return;
         if (is_report(kind)) {
-            const auto text=reports.text?reports.text(kind):std::string_view{};
+            const auto text=reports.text?reports.text(kind,command_argument(update)):std::string_view{};
             send_private(link,update.chat,text.empty()?"Даних ще немає":text);
             return;
         }

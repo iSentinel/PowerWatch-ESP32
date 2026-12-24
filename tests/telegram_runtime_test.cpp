@@ -232,7 +232,8 @@ void commands(const TelegramProfile& profile) {
     assert(calls==7 && last_reply.empty());
 }
 // /outages gets the text from its source.
-std::string_view reports(BotCommandKind kind) {
+std::string_view reports(BotCommandKind kind,std::string_view argument) {
+    if (kind==BotCommandKind::limits) return argument;
     if (kind==BotCommandKind::today) return "Підсумок дня";
     return kind==BotCommandKind::outages?"Без світла":std::string_view{};
 }
@@ -257,6 +258,11 @@ void outages_command(const TelegramProfile& profile) {
     assert(calls==5 && last_reply.find("Без світла")!=last_reply.npos);
     poll({});  // no source of reports
     assert(calls==7 && last_reply.find("ще немає")!=last_reply.npos);
+    // A setting gets the word after the command.
+    const auto change=update_reply(23,5,"/limits 198-242");
+    script[7]={"getUpdates",change}; script[8]={"sendMessage",accepted}; count=9;
+    poll({reports});
+    assert(calls==9 && last_reply.find("\"198-242\"")!=last_reply.npos);
 }
 // The evening message goes to the channel once and leaves the message about
 // the power state alone. /today answers with the same text in private.
@@ -272,7 +278,7 @@ void day_report(const TelegramProfile& profile) {
     TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
     TelegramRuntime runtime(true);
     assert(runtime.prepare_profile(profile,1,true,0));
-    const auto post=[&] { return runtime.post_once(reports(BotCommandKind::today),true,live,nullptr,cancel); };
+    const auto post=[&] { return runtime.post_once(reports(BotCommandKind::today,{}),true,live,nullptr,cancel); };
     assert(!runtime.can_post() && !post() && !calls);  // before the startup check
     assert(tick(runtime)==ChainResult::idle && tick(runtime)==ChainResult::delivered && calls==3);
     const auto before=disk;

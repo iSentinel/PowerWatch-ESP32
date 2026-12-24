@@ -79,6 +79,13 @@ after the change.
 
 Without the home Wi-Fi the board opens its own network with a settings page.
 
+### Settings in Telegram
+
+An admin can change the voltage limits, the quiet hours and the time of the
+evening message without a new installation: `/settings` in the private chat
+shows the values and the commands. Such a change is stronger than the same
+line in the file of your board. `/defaults` returns to the file.
+
 ### Voltage limits
 
 Voltage below 207 V is marked as low and above 253 V as high: in amber on

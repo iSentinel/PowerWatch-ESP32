@@ -110,7 +110,8 @@ esp_err_t draw_voltage(MonitorScreen& screen, powerwatch::LocalHybrid& local) {
     const auto pair = paired_ping_snapshot();
     const auto sample = bound.snapshot;
     const auto time = powerwatch::uptime_ms();
-    const auto config = local.config();
+    auto config = local.config();
+    config.limits = powerwatch::limits_in_use(config.limits);
     auto model = config.enabled ?
         hybrid_display_model(config, bound, pair, time, station_ready()) :
         monitor_model(sample.observation, sample.state, time,

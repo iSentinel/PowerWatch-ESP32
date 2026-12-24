@@ -68,7 +68,7 @@ void menu() {
     const std::string json(r.json.data(), r.size);
     assert(json.rfind(R"({"chat_id":5,"text":"x","reply_markup":{"keyboard":[["Напруга зараз","Графік)"
                       R"( напруги"],["Підсумок дня",)", 0) == 0);
-    const std::string end = R"(["Таблиця за добу","Стан плати"],["Довідка"]],"resize_keyboard":true,"is_persistent":true}})";
+    const std::string end = R"(["Таблиця за добу","Стан плати"],["Налаштування","Довідка"]],"resize_keyboard":true,"is_persistent":true}})";
     assert(json.size() > end.size() && json.substr(json.size() - end.size()) == end);
     assert(make_menu_reply(5, help_text(), r));
     assert(!make_menu_reply(-5, "x", r) && !r.size);  // not for a channel
@@ -109,6 +109,10 @@ void commands() {
         assert(help_text().find(item.command) != std::string_view::npos);
     }
     assert(kind("Напруга") == BotCommandKind::ignore);
+    for (const auto* text : {"/settings", "/limits 207-253", "/quiet off", "/report 22:55", "/defaults"})
+        assert(is_setting(kind(text)) && is_report(kind(text)) &&
+               kind(text, 6) == BotCommandKind::ignore);
+    assert(!is_setting(kind("/status")));
     assert(kind("Напруга зараз", 6) == BotCommandKind::ignore);
     VoltageProjection p{};
     assert(status_text(p) == "Немає свіжих даних від Shelly");

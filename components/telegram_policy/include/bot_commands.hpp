@@ -11,7 +11,11 @@ namespace powerwatch {
 
 // sent / resend: the admin's answer after a new channel message whose
 // result is unknown (see resolve_unknown_create).
-enum class BotCommandKind { ignore, help, status, today, week, outages, schedule, device, chart, table, sent, resend };
+// limits, quiet, report_time, defaults: change a setting, see SettingsEditor.
+enum class BotCommandKind {
+    ignore, help, status, today, week, outages, schedule, device, chart, table, sent, resend,
+    settings, limits, quiet, report_time, defaults
+};
 
 // A command and its button in the menu. A button sends its own text, so both
 // mean the same. To add a command to the menu, add a line here.
@@ -19,7 +23,7 @@ struct MenuItem {
     BotCommandKind kind;
     std::string_view command, button;
 };
-inline constexpr std::array<MenuItem, 9> bot_menu{{
+inline constexpr std::array<MenuItem, 10> bot_menu{{
     {BotCommandKind::status, "/status", "Напруга зараз"},
     {BotCommandKind::chart, "/chart", "Графік напруги"},
     {BotCommandKind::today, "/today", "Підсумок дня"},
@@ -28,6 +32,7 @@ inline constexpr std::array<MenuItem, 9> bot_menu{{
     {BotCommandKind::outages, "/outages", "Скільки не було світла"},
     {BotCommandKind::table, "/export", "Таблиця за добу"},
     {BotCommandKind::device, "/device", "Стан плати"},
+    {BotCommandKind::settings, "/settings", "Налаштування"},
     {BotCommandKind::help, "/help", "Довідка"},
 }};
 
@@ -43,14 +48,25 @@ inline BotCommandKind classify_command(const BotUpdate& update, const TelegramAd
     if (command == "/start") return BotCommandKind::help;
     if (command == "/sent") return BotCommandKind::sent;
     if (command == "/resend") return BotCommandKind::resend;
+    if (command == "/limits") return BotCommandKind::limits;
+    if (command == "/quiet") return BotCommandKind::quiet;
+    if (command == "/report") return BotCommandKind::report_time;
+    if (command == "/defaults") return BotCommandKind::defaults;
     return BotCommandKind::ignore;
+}
+
+// Commands about the settings of the board, see SettingsEditor.
+inline bool is_setting(BotCommandKind kind) {
+    return kind == BotCommandKind::settings || kind == BotCommandKind::limits ||
+           kind == BotCommandKind::quiet || kind == BotCommandKind::report_time ||
+           kind == BotCommandKind::defaults;
 }
 
 // Commands that are answered with a ready text, see ReportSources.
 inline bool is_report(BotCommandKind kind) {
     return kind == BotCommandKind::today || kind == BotCommandKind::week ||
            kind == BotCommandKind::outages || kind == BotCommandKind::schedule ||
-           kind == BotCommandKind::device;
+           kind == BotCommandKind::device || is_setting(kind);
 }
 
 // The word after the command, for example the code in "/sent 17-1a2b3c4d".
@@ -66,7 +82,7 @@ inline std::string_view help_text() {
     return "Команди:\n/status — напруга зараз\n/today — підсумок дня\n"
            "/week — напруга за 7 днів\n/outages — скільки не було світла\n"
            "/schedule — графік відключень\n/chart — графік напруги за добу\n"
-           "/export — таблиця напруги за добу\n/device — стан плати\n/help — ця довідка\n"
+           "/export — таблиця напруги за добу\n/device — стан плати\n/settings — налаштування\n/help — ця довідка\n"
            "/sent КОД — повідомлення вже є в каналі\n/resend КОД — надіслати його ще раз\n"
            "КОД бот надсилає разом із питанням.";
 }

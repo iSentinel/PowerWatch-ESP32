@@ -13,6 +13,7 @@
 #include "voltage_alert.hpp"
 #include "voltage_day.hpp"
 #include "uptime.hpp"
+#include <cmath>
 #include <ctime>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -37,7 +38,12 @@ VoltageWeek voltage_week;
 std::int64_t sent_evening=0, sent_outage=0;  // see OnceMessage
 TelegramQualifiedGate qualified=nullptr;
 ScheduleSource schedule_source{};
-ChannelTimes channel_times{};
+BoardSettings firmware_settings{};  // without the changes from Telegram
+SettingsEditor settings;
+BoardSettings in_use{};  // settings.now() after the last change
+// The two limits for other tasks in one number, in tenths of a volt: low in
+// the upper half, high in the lower half. 0: Telegram has not started yet.
+std::atomic<std::uint32_t> shared_limits{0};
 
 constexpr char tag[]="pw_telegram";
 
@@ -135,8 +141,23 @@ std::string_view device_now() {
     return device_report(device_facts(),text);
 }
 
+void use_settings() {
+    in_use=settings.now();
+    const auto tenths=[](float volts) { return static_cast<std::uint32_t>(std::lround(volts*10)); };
+    shared_limits.store(tenths(in_use.limits.low)<<16 | tenths(in_use.limits.high));
+}
+
+// Answers to the commands from is_setting.
+std::string_view settings_now(BotCommandKind kind,std::string_view argument) {
+    static SettingsEditor::Text text;
+    const auto answer=settings.answer(kind,argument,save_changes,text);
+    use_settings();
+    return answer;
+}
+
 // Answers to the commands from is_report.
-std::string_view report_now(BotCommandKind kind) {
+std::string_view report_now(BotCommandKind kind,std::string_view argument) {
+    if (is_setting(kind)) return settings_now(kind,argument);
     switch (kind) {
     case BotCommandKind::today: return today_now();
     case BotCommandKind::week: return week_now();
@@ -163,13 +184,13 @@ void post_once(TelegramRuntime& runtime,OnceMessage kind,std::int64_t& last,
                std::int64_t number,std::string_view text) {
     if (number==last || text.empty() || !runtime.can_post() || !live(nullptr)) return;
     last=number;
-    const bool silent=channel_times.quiet.contains(unix_time());
+    const bool silent=in_use.times.quiet.contains(unix_time());
     if (!save_sent(kind,number) || !runtime.post_once(text,silent,live,nullptr,cancel))
         ESP_LOGW(tag,"%s message was not sent",kind==OnceMessage::evening?"evening":"outage");
 }
 
 void post_evening_report(TelegramRuntime& runtime) {
-    if (const auto day=report_due(channel_times.report_minute,sent_evening,unix_time()))
+    if (const auto day=report_due(in_use.times.report_minute,sent_evening,unix_time()))
         post_once(runtime,OnceMessage::evening,sent_evening,day,today_now());
 }
 
@@ -192,14 +213,14 @@ VoltageProjection channel_now() {
         health==ShellyHealth::suspected_outage,now,unix_time());
     note_outage(status);
     const auto fresh=fresh_measurement(bound.snapshot,now,network);
-    if (voltage_alert.update(fresh.observation,hybrid.limits,now)) tracker.repost();
+    if (voltage_alert.update(fresh.observation,in_use.limits,now)) tracker.repost();
     voltage_day.add(fresh.observation,unix_time());
     voltage_week.add(fresh.observation,unix_time());
     save_week();
     auto message=channel_projection(status,fresh,
-                                    now,live(nullptr),hybrid.limits,
+                                    now,live(nullptr),in_use.limits,
                                     note_now());
-    message.silent=channel_times.quiet.contains(unix_time());
+    message.silent=in_use.times.quiet.contains(unix_time());
     return message;
 }
 
@@ -254,6 +275,10 @@ void run(void*) {
     sent_outage=load_sent(OnceMessage::outage);
     if (!load_voltage_week(voltage_week)) ESP_LOGI(tag,"voltage of the week starts empty");
     sent_evening=load_sent(OnceMessage::evening);
+    SettingsChanges changes;
+    if (load_changes(changes)) ESP_LOGI(tag,"settings from Telegram are in use");
+    settings.begin(firmware_settings,changes);
+    use_settings();
     while (run_once()==TelegramPhase::locked) {
         ESP_LOGW(tag,"locked; trying again in 30 minutes");
         for (TickType_t waited=0;waited<relock_pause && !cancel.load();waited+=cancel_check) {
@@ -278,7 +303,7 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
     hybrid=config;
     hybrid.power_check_uuid={};  // not needed here; may point to freed memory
     meter=config.meter; boot=boot_id; qualified=gate; schedule_source=schedule;
-    channel_times=times;
+    firmware_settings={config.limits,times};
     progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
     if (xTaskCreate(run,"pw_telegram",16384,nullptr,3,nullptr)!=pdPASS) {
@@ -286,6 +311,14 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
         return ESP_ERR_NO_MEM;
     }
     return ESP_OK;
+}
+VoltageLimits limits_in_use(const VoltageLimits& firmware) {
+    const auto packed=shared_limits.load();
+    if (!packed) return firmware;
+    auto out=firmware;
+    out.low=static_cast<float>(packed>>16)/10;
+    out.high=static_cast<float>(packed&0xffff)/10;
+    return out;
 }
 void request_telegram_stop() { cancel.store(true); }
 TelegramPhase telegram_worker_phase() { return phase.load(); }
