@@ -149,6 +149,11 @@ The Telegram message and `/schedule` list the hours for today and, when they
 are published, for tomorrow. During emergency outages they say so and still
 show the hours.
 
+Up to 30 minutes before a planned outage the bot also sends a message to the
+channel with its start and end. There is none for an outage that is only
+possible, while there is no power already, or when the board could not check
+the schedule for an hour. It follows the quiet hours and is never repeated.
+
 The schedule is a forecast. The board reports a power cut only from its own
 measurements. The board asks every 10 minutes for a
 [public copy of the DTEK schedule](https://github.com/uapowerguardkit/outage-data-ua),

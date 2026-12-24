@@ -5,8 +5,11 @@ namespace powerwatch {
 namespace {
 constexpr char space[] = "pw_journal";
 constexpr char outages_key[] = "outages_v1";
-constexpr char report_key[] = "report_day";
 constexpr char week_key[] = "voltage_v1";
+
+constexpr const char* sent_key(OnceMessage kind) {
+    return kind == OnceMessage::evening ? "report_day" : "outage_notice";
+}
 
 template <class Value>
 bool load(const char* key, Value& out) {
@@ -49,12 +52,12 @@ bool StoredJournal::update(MainsState state, std::int64_t since, std::int64_t un
     return false;
 }
 
-std::int64_t load_report_day() {
-    std::int64_t day = 0;
-    return load(report_key, day) ? day : 0;
+std::int64_t load_sent(OnceMessage kind) {
+    std::int64_t number = 0;
+    return load(sent_key(kind), number) ? number : 0;
 }
 
-bool save_report_day(std::int64_t day) { return save(report_key, day); }
+bool save_sent(OnceMessage kind, std::int64_t number) { return save(sent_key(kind), number); }
 
 bool load_voltage_week(VoltageWeek& out) {
     VoltageWeek::Record record{};

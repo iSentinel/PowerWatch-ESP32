@@ -283,7 +283,8 @@ void evening_time() {
     assert(!report_due(minute, today, evening) && !report_due(minute, 0, at(12, 25, 0)));
     assert(!report_due(-1, 0, evening) && !report_due(minute, 0, 0));
     disk.clear();
-    assert(!load_report_day() && save_report_day(today) && load_report_day() == today);
+    assert(!load_sent(OnceMessage::evening) && save_sent(OnceMessage::evening, today));
+    assert(load_sent(OnceMessage::evening) == today && !load_sent(OnceMessage::outage));
 }
 }  // namespace
 

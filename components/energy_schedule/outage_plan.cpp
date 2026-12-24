@@ -99,4 +99,30 @@ std::string_view plan_text(const OutagePlan& plan, std::int64_t now, PlanText& o
         add_day(text, "завтра", *tomorrow);
     return text.view();
 }
+
+OutageNotice outage_notice(const OutagePlan& plan, std::int64_t now, NoticeText& out) {
+    KyivLocal local{};
+    const auto* today = plan_day(plan, now);
+    if (!today || !utc_to_kyiv(now, local)) return {};
+    const auto* tomorrow = plan_day(plan, today->midnight + into_tomorrow);
+    // Half hours from midnight today; the ones of tomorrow follow.
+    const auto slot = [&](std::size_t i) {
+        if (i < day_slots) return today->slots[i];
+        return tomorrow && i < 2 * day_slots ? tomorrow->slots[i - day_slots] : Slot::unknown;
+    };
+    const auto begin = slot_of(local) + 1;
+    if (slot(begin) != Slot::scheduled_off || slot(begin - 1) == Slot::scheduled_off) return {};
+    auto end = begin;
+    while (slot(end) == Slot::scheduled_off) ++end;
+    std::array<char, 6> time{};
+    write_time(begin, time);
+    TextWriter text(out.data(), out.size());
+    text.add("За графіком світло вимкнуть о %s", time.data());
+    write_time(end, time);
+    // Without a schedule for tomorrow the end of a late outage is not known.
+    if (slot(end) != Slot::unknown) text.add(" і ввімкнуть о %s", time.data());
+    text.add(plan.emergency ? "\nЗараз екстрені відключення, графік може не діяти"
+                            : "\nЦе прогноз, час може змінитися");
+    return {today->midnight + static_cast<std::int64_t>(begin) * 1800, text.view()};
+}
 }  // namespace powerwatch::schedule

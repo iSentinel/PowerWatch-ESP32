@@ -28,10 +28,12 @@ private:
     std::uint64_t retry_ms_ = 0;
 };
 
-// The day of the last evening message, so a restart does not repeat it.
-// 0 when there was none yet.
-std::int64_t load_report_day();
-bool save_report_day(std::int64_t day);
+// Messages that are sent once. The number of the last one is saved, so a
+// restart does not repeat it: the day of the evening message and the start of
+// the announced outage. 0 when there was none yet.
+enum class OnceMessage { evening, outage };
+std::int64_t load_sent(OnceMessage kind);
+bool save_sent(OnceMessage kind, std::int64_t number);
 
 // The voltage of the last 7 days. load: false when nothing is saved yet or it
 // is damaged.

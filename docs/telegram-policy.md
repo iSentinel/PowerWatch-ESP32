@@ -515,10 +515,12 @@ The lowest, highest and average voltage of every day (`voltage_week`) is saved
 once an hour in `pw_journal/voltage_v1`. A restart loses at most the readings
 since then. The time without power comes from the journal.
 
-The evening message is separate from the message about the power state: it is
-not edited and does not use the delivery record. Its day is saved in
-`pw_journal/report_day` before it is sent, so it is never sent twice. After a
-failure there is no message that day.
+### Messages that are sent once
+The evening message and the warning before a planned outage are separate from
+the message about the power state: they are not edited and do not use the
+delivery record. The day or the start of the outage is saved in `pw_journal`
+before the message is sent, so it is never sent twice. After a failure this
+message is missing.
 
 ### Voltage chart
 `/chart` sends a picture with three phases and the time in Kyiv. Every point
