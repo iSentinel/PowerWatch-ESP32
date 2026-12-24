@@ -38,8 +38,38 @@ bool contiguous(const VoltageReport& model,std::size_t i) {
     return !model.elapsed_s ||
            model.elapsed_s[i]-model.elapsed_s[i-1]<=model.max_gap_s;
 }
-int y_of(unsigned value,int bottom) {
-    return bottom-static_cast<int>((value*64+2000)/4000);
+int y_of(unsigned value,int bottom,const VoltageReport& model) {
+    const unsigned range=model.high-model.low;
+    const unsigned above=std::clamp<unsigned>(value,model.low,model.high)-model.low;
+    return bottom-static_cast<int>((above*64+range/2)/range);
+}
+// Short text made of parts, for example "160-280 В".
+struct Label {
+    std::array<char32_t,24> text{};
+    std::size_t size=0;
+    void add(std::u32string_view part) {
+        for (auto c:part) if (size<text.size()) text[size++]=c;
+    }
+    void number(unsigned value,unsigned digits=1) {
+        if (value>=10 || digits>1) number(value/10,digits>1?digits-1:1);
+        const char32_t digit=U'0'+value%10;
+        add({&digit,1});
+    }
+    std::u32string_view view() const { return {text.data(),size}; }
+};
+// The hours 0, 6, 12 and 18 inside the chart: a line in every panel and the
+// time below. On a day with a clock change they may be an hour off.
+void clock_marks(Row& row,const VoltageReport& model,bool lines) {
+    constexpr int step=6*60;
+    const int total=static_cast<int>(model.count-1)*model.point_minutes;
+    for (int at=(model.start_minute+step-1)/step*step;at-model.start_minute<=total;at+=step) {
+        const int x=left+(at-model.start_minute)*span/total;
+        if (lines) { row.rect(x,row.y,1,1,grid); continue; }
+        Label time;
+        time.number(static_cast<unsigned>(at/60%24),2);
+        time.add(U":00");
+        row.text(std::min(x-29,static_cast<int>(right)-59),457,time.view(),2,muted);
+    }
 }
 void segment(Row& row,int x0,int y0,int x1,int y1,Color color) {
     // Cover every intermediate vertical pixel, including steep changes.
@@ -77,20 +107,24 @@ void chart(Row& row,const VoltageReport& model,unsigned phase) {
     for(int k=0;k<=2;++k) {
         const int y=bottom-k*32;
         row.rect(left,y,span+1,1,grid);
-        row.text(70,y-3,k==0?U"0":k==1?U"200":U"400",1,muted);
+        Label volts;
+        volts.number((model.low+(model.high-model.low)*static_cast<unsigned>(k)/2)/10);
+        row.text(70,y-3,volts.view(),1,muted);
     }
     if(row.y<bottom-64 || row.y>bottom) return;
+    if(model.start_minute>=0) clock_marks(row,model,true);
     for(std::size_t i=0;i<model.count;++i) {
         const auto v=model.samples[i][phase];
         if(v==missing_voltage) continue;
-        const int x=x_of(i,model), y=y_of(v,bottom);
+        const int x=x_of(i,model), y=y_of(v,bottom,model);
         if(row.y==y) row.rect(x,y,1,1,color);
         if(i && contiguous(model,i) && model.samples[i-1][phase]!=missing_voltage)
-            segment(row,x_of(i-1,model),y_of(model.samples[i-1][phase],bottom),
+            segment(row,x_of(i-1,model),y_of(model.samples[i-1][phase],bottom,model),
                     x,y,color);
     }
 }
 void time_labels(Row& row,const VoltageReport& model) {
+    if (model.start_minute>=0) return clock_marks(row,model,false);
     if (!model.elapsed_s) {
         row.text(116,457,U"ПОЧАТОК",2,muted);
         row.text(618,457,U"КІНЕЦЬ",2,muted);
@@ -114,6 +148,9 @@ bool valid_voltage_report(const VoltageReport& report) {
         for (std::size_t i=1;i<report.count;++i)
             if (report.elapsed_s[i]<=report.elapsed_s[i-1]) return false;
     } else if (report.max_gap_s) return false;
+    if (report.low>=report.high || report.high>4000) return false;
+    if (report.start_minute>=0 && (report.elapsed_s || report.start_minute>=24*60 ||
+                                   report.point_minutes<=0 || report.point_minutes>24*60)) return false;
     for(std::size_t i=0;i<report.count;++i)
         for(auto v:report.samples[i]) if(v!=missing_voltage && v>4000) return false;
     return true;
@@ -126,7 +163,13 @@ bool render_voltage_row(void* report,unsigned y,std::uint8_t* pixels,std::size_t
     row.rect(0,0,report_width,report_height,bg);
     row.text(20,13,U"НАПРУГА",4,white);
     row.text(20,49,U"ТРИ ФАЗИ",2,muted);
-    row.text(490,49,U"ШКАЛА 0-400 В",2,muted);
+    Label scale;
+    scale.add(U"ШКАЛА ");
+    scale.number(model.low/10);
+    scale.add(U"-");
+    scale.number(model.high/10);
+    scale.add(U" В");
+    row.text(490,49,scale.view(),2,muted);
     for(unsigned p=0;p<3;++p) chart(row,model,p);
     time_labels(row,model);
     return true;

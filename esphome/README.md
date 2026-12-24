@@ -72,7 +72,8 @@ after the change.
 - **Web page:** `http://powerwatch-geek.local`, user `admin`.
 - **Telegram:** the same messages and commands as in
   [the Telegram description](../docs/telegram-policy.md). The command
-  `/outages` shows how long there was no power today, yesterday and in 7 days.
+  `/outages` shows how long there was no power today, yesterday and in 7 days,
+  and `/chart` sends a picture with the voltage of the last 24 hours.
 - **Log:** `esphome logs powerwatch-geek.yaml`.
 - **Home Assistant:** finds the board by itself; it is not required.
 
@@ -188,8 +189,8 @@ Not here:
 - a crash dump in flash: only the restart reason is shown;
 - the color test page and the microSD check.
 
-Not connected in either firmware yet: PNG charts and history. The native
-firmware has neither the outage schedule nor Healthchecks.
+Not connected in either firmware yet: a voltage history longer than a day.
+The native firmware has neither the outage schedule nor Healthchecks.
 
 Switching between the two firmwares needs USB, because they divide the flash
 memory differently. Settings and the last Telegram message are not carried

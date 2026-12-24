@@ -13,7 +13,7 @@ struct Prefix {
 };
 Prefix prefix(std::int64_t chat,std::int64_t message) {
     Prefix out{};
-    if (chat>=0 || chat < -max_id || message<0 || message>max_id) return out;
+    if (!chat || chat>max_id || chat < -max_id || message<0 || message>max_id) return out;
     const int n=message?std::snprintf(out.bytes.data(),out.bytes.size(),
         "--%s\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n%lld\r\n"
         "--%s\r\nContent-Disposition: form-data; name=\"message_id\"\r\n\r\n%lld\r\n"
@@ -68,8 +68,9 @@ bool stream_photo_body(std::int64_t chat,const VoltageReport& report,
         samples[i]=report.samples[i];
         if(report.elapsed_s) times[i]=report.elapsed_s[i];
     }
-    const VoltageReport snapshot{samples.data(),report.count,
-        report.elapsed_s?times.data():nullptr,report.max_gap_s};
+    auto snapshot=report;
+    snapshot.samples=samples.data();
+    if(report.elapsed_s) snapshot.elapsed_s=times.data();
     Scan scan{};
     if (!voltage_report_png(snapshot,check_boundary,&scan) ||
         scan.bytes!=report_png_size) return false;

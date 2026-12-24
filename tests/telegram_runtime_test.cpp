@@ -21,6 +21,7 @@ constexpr std::string_view limited=R"({"ok":false,"error_code":429,"description"
 struct Reply { std::string_view method,body; int status=200; bool complete=true; };
 std::array<Reply,16> script{};
 std::string last_reply,replies;
+std::size_t photo_bytes=0;
 unsigned count=0,calls=0,writes=0,commits=0;
 std::size_t offset=0;
 std::int64_t clock_us=0;
@@ -106,7 +107,8 @@ esp_err_t esp_http_client_open(esp_http_client_handle_t,int n) { assert(n>0); re
 int esp_http_client_write(esp_http_client_handle_t,const char* data,int n) {
     const auto method=script[calls].method;
     const std::string_view body(data,n);
-    if(method=="getMe") assert(body=="{}" && state().pending==MessageIntent::none);
+    if(method=="sendPhoto") photo_bytes+=static_cast<std::size_t>(n);
+    else if(method=="getMe") assert(body=="{}" && state().pending==MessageIntent::none);
     else if(method=="getUpdates") assert(body.find("\"limit\":1")!=body.npos);
     else if(body.substr(0,11)=="{\"chat_id\":" && body[11]!='-') {
         last_reply=body;  // private answer to an admin
@@ -241,16 +243,45 @@ void outages_command(const TelegramProfile& profile) {
     TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
     TelegramRuntime runtime(true);
     assert(runtime.prepare_profile(profile,1,true,0));
-    const auto poll=[&](OutageReportSource source) {
+    const auto poll=[&](const ReportSources& sources) {
         clock_us+=3000000; last_reply.clear();
-        runtime.poll_commands(sample(),live,nullptr,cancel,admins,source);
+        runtime.poll_commands(sample(),live,nullptr,cancel,admins,sources);
     };
     assert(tick(runtime)==ChainResult::idle && calls==2);
-    poll(outages);
-    poll(outages);
+    poll({outages});
+    poll({outages});
     assert(calls==5 && last_reply.find("Без світла")!=last_reply.npos);
-    poll(nullptr);
+    poll({});
     assert(calls==6 && last_reply.empty());
+}
+// /chart sends the whole image, or a short text while there is no data.
+const graphics::VoltageReport* no_chart() { return nullptr; }
+const graphics::VoltageReport* chart() {
+    static const graphics::VoltageSample samples[]={{2300,2300,2300},{2310,2310,2310}};
+    static const graphics::VoltageReport report{samples,2};
+    return &report;
+}
+void chart_command(const TelegramProfile& profile) {
+    reset(); setup_script();
+    const auto first=update_reply(20,5,"/help"), ask=update_reply(21,5,"/chart");
+    const auto again=update_reply(22,5,"/chart");
+    script[2]={"getUpdates",first};
+    script[3]={"getUpdates",ask}; script[4]={"sendPhoto",accepted};
+    script[5]={"getUpdates",again}; script[6]={"sendMessage",accepted};
+    count=7;
+    TelegramAdmins admins; admins.ids[0]=5; admins.count=1;
+    TelegramRuntime runtime(true);
+    assert(runtime.prepare_profile(profile,1,true,0));
+    const auto poll=[&](const ReportSources& sources) {
+        clock_us+=3000000; last_reply.clear(); photo_bytes=0;
+        runtime.poll_commands(sample(),live,nullptr,cancel,admins,sources);
+    };
+    assert(tick(runtime)==ChainResult::idle && calls==2);
+    poll({});
+    poll({nullptr,chart});
+    assert(calls==5 && photo_bytes==graphics::photo_body_size(5) && last_reply.empty());
+    poll({nullptr,no_chart});
+    assert(calls==7 && !photo_bytes && last_reply.find("ще немає")!=last_reply.npos);
 }
 // A new message without a reply. Both admins are asked once in private
 // with the code. An answer with an old code, a bare /sent and a late
@@ -303,6 +334,6 @@ int main() {
     TelegramProfile p;
     assert(decode_telegram_profile(telegram_fixture,p));
     normal(p); startup_faults(p); delivery_faults(p); commands(p);
-    outages_command(p); unknown_create(p);
+    outages_command(p); chart_command(p); unknown_create(p);
     std::puts("Telegram runtime end-to-end mock: PASS (cooldown, ordered preflight, committed POST, retry after failures, admin commands, lost reply asks two admins, old and late answers ignored)");
 }

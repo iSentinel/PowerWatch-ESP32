@@ -8,6 +8,7 @@
 #include "hybrid_monitor.hpp"
 #include "journal_nvs.hpp"
 #include "outage_report.hpp"
+#include "voltage_day.hpp"
 #include "uptime.hpp"
 #include <ctime>
 #include "freertos/FreeRTOS.h"
@@ -25,7 +26,9 @@ std::uint64_t boot=0;
 // Lives for the whole boot, so the message sequence keeps counting when
 // the bot starts again after a lock.
 ChannelTracker tracker;
-OutageJournal journal;  // used only by the Telegram task
+// Used only by the Telegram task.
+OutageJournal journal;
+VoltageDay voltage_day;
 TelegramQualifiedGate qualified=nullptr;
 TelegramNote channel_note=nullptr;
 
@@ -98,6 +101,9 @@ std::string_view outages_now() {
     return outage_report(journal,unix_time(),text);
 }
 
+// Answer to /chart.
+const graphics::VoltageReport* chart_now() { return voltage_day.chart(unix_time()); }
+
 // The channel message right now, from the Shelly reading and the ping
 // check (see ChannelTracker). The wall clock is used for "з 14:05".
 VoltageProjection channel_now() {
@@ -108,7 +114,9 @@ VoltageProjection channel_now() {
     const auto& status=tracker.update(measured_state(health),
         health==ShellyHealth::suspected_outage,now,unix_time());
     note_outage(status);
-    return channel_projection(status,fresh_measurement(bound.snapshot,now,network),
+    const auto fresh=fresh_measurement(bound.snapshot,now,network);
+    voltage_day.add(fresh.observation,unix_time());
+    return channel_projection(status,fresh,
                               now,live(nullptr),hybrid.limits,
                               channel_note?channel_note():std::string_view{});
 }
@@ -131,7 +139,7 @@ struct Driver {
         const auto projection=channel_now();
         const auto result=runtime.step(projection,live,nullptr,cancel);
         if (result!=ChainResult::locked)
-            runtime.poll_commands(projection,live,nullptr,cancel,admins,outages_now);
+            runtime.poll_commands(projection,live,nullptr,cancel,admins,{outages_now,chart_now});
         if (!runtime.transport_cleanup_ok()) lease.cleanup_failed();
         return result;
     }
@@ -182,7 +190,7 @@ esp_err_t start_telegram_worker(const HybridConfig& config,std::uint64_t boot_id
     meter=config.meter; boot=boot_id; qualified=gate; channel_note=note;
     progress_ms.store(uptime_ms());
     phase.store(TelegramPhase::waiting);
-    if (xTaskCreate(run,"pw_telegram",14336,nullptr,3,nullptr)!=pdPASS) {
+    if (xTaskCreate(run,"pw_telegram",16384,nullptr,3,nullptr)!=pdPASS) {
         phase.store(TelegramPhase::locked);
         return ESP_ERR_NO_MEM;
     }

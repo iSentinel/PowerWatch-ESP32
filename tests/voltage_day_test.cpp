@@ -1,0 +1,100 @@
+// Host test for the 24-hour voltage chart: averages, gaps, old points, the
+// clock under the chart and its scale.
+#include "kyiv_time.hpp"
+#include "voltage_day.hpp"
+#include <cassert>
+#include <cstdio>
+#include <limits>
+using namespace powerwatch;
+using graphics::missing_voltage;
+
+namespace {
+constexpr std::int64_t point_s = VoltageDay::point_s;
+constexpr std::size_t last = VoltageDay::points - 1;
+// 2026-12-24 12:00 in Kyiv, also the start of a point.
+constexpr std::int64_t noon = 1798106400;
+std::uint64_t reading_ms = 0;
+
+Observation reading(float l1, float l2 = 230, float l3 = 230) {
+    return {{{{l1, true}, {l2, true}, {l3, true}}}, ++reading_ms, true};
+}
+
+void averages() {
+    VoltageDay day;
+    assert(!day.chart(noon) && !day.chart(0));
+    day.add({}, noon);              // no reading
+    day.add(reading(230), 0);       // no clock
+    assert(!day.chart(noon));
+    const auto first = reading(220);
+    day.add(first, noon);
+    day.add(first, noon + 1);       // the same reading again
+    day.add(reading(230), noon + 5);
+    const auto* chart = day.chart(noon + 10);
+    assert(chart && chart->count == VoltageDay::points && graphics::valid_voltage_report(*chart));
+    assert(chart->samples[last][0] == 2250 && chart->samples[last][1] == 2300);
+    assert(chart->samples[last - 1][0] == missing_voltage);
+    assert(chart->start_minute == 12 * 60 + 12 && chart->point_minutes == 12);  // yesterday 12:12
+}
+
+// A phase without a good value is left out, the others stay.
+void bad_values() {
+    VoltageDay day;
+    auto bad = reading(401, std::numeric_limits<float>::quiet_NaN(), 0);
+    day.add(bad, noon);
+    const auto* chart = day.chart(noon);
+    assert(chart->samples[last][0] == missing_voltage && chart->samples[last][1] == missing_voltage);
+    assert(chart->samples[last][2] == 0);
+}
+
+void old_points() {
+    VoltageDay day;
+    day.add(reading(230), noon);
+    assert(day.chart(noon + 119 * point_s)->samples[0][0] == 2300);
+    assert(!day.chart(noon + 120 * point_s));
+    // A new day uses the place of an old point without mixing them.
+    day.add(reading(240), noon + 120 * point_s);
+    assert(day.chart(noon + 120 * point_s)->samples[last][0] == 2400);
+}
+
+// Wrong settings of the chart are refused.
+void chart_settings() {
+    VoltageDay day;
+    day.add(reading(230), noon);
+    const auto good = *day.chart(noon);
+    const std::uint32_t times[2] = {0, 1};
+    for (unsigned fault = 0; fault < 5; ++fault) {
+        auto bad = good;
+        if (fault == 0) bad.low = bad.high;
+        if (fault == 1) bad.high = 4001;
+        if (fault == 2) bad.start_minute = 24 * 60;
+        if (fault == 3) bad.point_minutes = 0;
+        if (fault == 4) { bad.count = 2; bad.elapsed_s = times; bad.max_gap_s = 1; }
+        assert(!graphics::valid_voltage_report(bad));
+    }
+}
+
+// Values outside of the scale are drawn at its edge, inside the panel.
+void drawing() {
+    graphics::VoltageSample samples[] = {{0, 2200, 2800}, {4000, 2200, 2800}};
+    graphics::VoltageReport chart{samples, 2};
+    chart.low = 1600;
+    chart.high = 2800;
+    chart.start_minute = 0;
+    chart.point_minutes = 6 * 60;
+    std::array<std::uint8_t, graphics::report_width> row{};
+    constexpr std::uint8_t first_phase = 5;
+    assert(graphics::render_voltage_row(&chart, 178, row.data(), row.size()));
+    assert(row[116] == first_phase);
+    assert(graphics::render_voltage_row(&chart, 114, row.data(), row.size()));
+    assert(row[688] == first_phase);
+}
+}  // namespace
+
+int main() {
+    averages();
+    bad_values();
+    old_points();
+    chart_settings();
+    drawing();
+    std::puts("Voltage chart of a day: PASS (averages, gaps, old points, clock, scale)");
+}

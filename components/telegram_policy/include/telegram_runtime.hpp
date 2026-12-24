@@ -5,10 +5,15 @@
 #include "bot_preflight.hpp"
 #include "bot_commands.hpp"
 #include "channel_state.hpp"
+#include "photo_multipart.hpp"
 
 namespace powerwatch {
-// Makes the answer to /outages. Called only when an admin asks.
-using OutageReportSource=std::string_view (*)();
+// Make the answers to /outages and /chart. Called only when an admin asks.
+struct ReportSources {
+    std::string_view (*outages)()=nullptr;
+    // nullptr when there is no data yet.
+    const graphics::VoltageReport* (*chart)()=nullptr;
+};
 // Explicit synchronous step only. One caller and one exclusive NVS owner;
 // do not run on the LCD task. No task creation or automatic activation.
 class TelegramRuntime {
@@ -58,7 +63,7 @@ public:
     // passed. A failed poll or reply is skipped and never stops channel posts.
     void poll_commands(const VoltageProjection& projection,LiveBotGate gate,void* context,
                        const std::atomic_bool& cancel,const TelegramAdmins& admins,
-                       OutageReportSource outages=nullptr) {
+                       const ReportSources& reports={}) {
         if (!verified_ || failed_ || !admins.count) return;
         const Link link{gate,context,cancel};
         notify_admins(link,admins);
@@ -67,7 +72,11 @@ public:
         const auto kind=classify_command(update,admins);
         if (kind==BotCommandKind::ignore) return;
         if (kind==BotCommandKind::outages) {
-            if (outages) send_private(link,update.chat,outages());
+            if (reports.outages) send_private(link,update.chat,reports.outages());
+            return;
+        }
+        if (kind==BotCommandKind::chart) {
+            if (reports.chart) send_chart(link,update.chat,reports.chart());
             return;
         }
         const auto now=static_cast<std::uint64_t>(esp_timer_get_time()/1000);
@@ -109,6 +118,22 @@ private:
         BotPostDriver driver({token_.data(),token_size_},link.gate,link.context,link.cancel);
         BotRequest reply{};
         if (make_private_reply(chat,text,reply)) driver.post(reply);
+        cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
+    }
+    // The image is drawn while it is sent, so it never has to fit in memory.
+    void send_chart(const Link& link,std::int64_t chat,const graphics::VoltageReport* report) {
+        if (!report) return send_private(link,chat,"Даних для графіка ще немає");
+        struct Photo {
+            std::int64_t chat;
+            const graphics::VoltageReport& report;
+        } const photo{chat,*report};
+        const auto write=[](const void* source,BotSink sink,void* context) {
+            const auto& p=*static_cast<const Photo*>(source);
+            return graphics::stream_photo_body(p.chat,p.report,sink,context);
+        };
+        BotPostDriver driver({token_.data(),token_size_},link.gate,link.context,link.cancel);
+        driver.post(BotUpload{"sendPhoto",graphics::photo_content_type.data(),
+                              graphics::photo_body_size(chat),write,&photo});
         cleanup_ok_=cleanup_ok_ && driver.cleanup_ok();
     }
     // Ask Telegram for the next message when the poll interval has passed.

@@ -137,11 +137,13 @@ CJSON_TESTS = (
                 "shelly_rpc",
                 "telegram_policy",
                 "energy_schedule",
+                "report_graphics",
             ),
             sources=(
                 POWER_STATE,
                 BOT_REPLY,
                 KYIV_TIME,
+                *REPORT_SOURCES,
                 "components/telegram_policy/bot_post.cpp",
                 "components/telegram_policy/delivery_nvs.cpp",
                 "components/telegram_policy/telegram_profile.cpp",
