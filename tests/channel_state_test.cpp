@@ -123,6 +123,40 @@ void voltage_alerts() {
     assert(!feed(gap, now, 200, 10) && !gap.update({}, {}, now) && !feed(gap, now, 200, 15));
 }
 
+// Limits closer together than twice the margin still tell good from bad.
+void narrow_limits() {
+    const VoltageLimits limits{30, 229, 231};
+    const auto feed_narrow = [&](VoltageAlert& alert, std::uint64_t& now, float volts) {
+        unsigned alerts = 0;
+        for (unsigned i = 0; i < 60; ++i, now += 1000)
+            alerts += alert.update(reading(M::present, volts).observation, limits, now);
+        return alerts;
+    };
+    VoltageAlert alert;
+    std::uint64_t now = 1000;
+    assert(feed_narrow(alert, now, 200) == 1);
+    now += VoltageAlert::pause_ms;  // from here a second alert would be allowed
+    assert(!feed_narrow(alert, now, 200) && !feed_narrow(alert, now, 229.2F));
+    assert(!feed_narrow(alert, now, 200));  // it is still the same alert
+    assert(!feed_narrow(alert, now, 230) && feed_narrow(alert, now, 200) == 1);
+}
+
+// A phase without a value does not prove that the voltage is normal again.
+void unreadable_phase() {
+    VoltageAlert alert;
+    std::uint64_t now = 1000;
+    assert(feed(alert, now, 200, 16) == 1);
+    now += VoltageAlert::pause_ms;
+    auto o = reading(M::present).observation;
+    o.phases[1].valid = false;
+    for (unsigned i = 0; i < 60; ++i, now += 1000) assert(!alert.update(o, {}, now));
+    assert(!feed(alert, now, 200, 60));  // still the same alert
+    // The count of normal readings starts again after such a gap.
+    assert(!feed(alert, now, 230, 20) && !alert.update(o, {}, now) && !feed(alert, now, 230, 20));
+    assert(!feed(alert, now, 200, 60));
+    assert(!feed(alert, now, 230, 31) && feed(alert, now, 200, 16) == 1);
+}
+
 // An alert makes a new message about the same state.
 void alert_message() {
     ChannelTracker t;
@@ -156,6 +190,8 @@ int main() {
     texts();
     no_text();
     voltage_alerts();
+    narrow_limits();
+    unreadable_phase();
     alert_message();
     quiet_hours();
     std::puts("Telegram channel state: PASS (evidence, outage hold, texts, Kyiv time, voltage alerts, quiet hours)");

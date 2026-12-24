@@ -373,8 +373,10 @@ change.
 An edit makes no sound. So when a phase stays outside the voltage limits for
 15 seconds, the bot posts a new message with the voltages (`VoltageAlert`).
 The return to normal only edits that message. It counts after 30 seconds at
-least 3 V inside the limits. The next alert comes 10 minutes later or more.
-A phase without power is reported as «Світло є не на всіх фазах» instead.
+least 3 V inside the limits, less when the limits are close together. A phase
+without a value does not count as normal. The next alert comes 10 minutes
+later or more. A phase without power is reported as «Світло є не на всіх
+фазах» instead.
 
 Where the state comes from (`components/telegram_policy/include/channel_state.hpp`):
 - a confirmed Shelly reading (three readings in a row agree);

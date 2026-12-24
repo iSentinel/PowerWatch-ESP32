@@ -1,6 +1,7 @@
 #pragma once
 #include "power_state.hpp"
 #include "voltage_level.hpp"
+#include <algorithm>
 
 namespace powerwatch {
 // Decides when a voltage outside the limits deserves a new channel message.
@@ -11,16 +12,16 @@ public:
     static constexpr std::uint64_t start_ms = 15000;       // ignore shorter jumps
     static constexpr std::uint64_t end_ms = 30000;         // normal again for this long
     static constexpr std::uint64_t pause_ms = 10 * 60000;  // between two alerts
-    static constexpr float margin = 3;  // volts inside the limits to count as normal again
+    // Volts inside the limits to count as normal again, less when the limits
+    // are close together.
+    static constexpr float margin = 3;
 
     // reading: the latest confirmed reading, not received when there is none.
     // Returns true once for every alert.
     bool update(const Observation& reading, const VoltageLimits& limits, std::uint64_t now_ms) {
-        if (!reading.received) {
-            changing_ = false;  // unknown voltage neither starts nor ends an alert
-            return false;
-        }
-        if (outside(reading, active_ ? narrower(limits) : limits) == active_) {
+        const auto range = check(reading, active_ ? narrower(limits) : limits);
+        // An unknown voltage neither starts nor ends an alert.
+        if (range == Range::unknown || (range == Range::outside) == active_) {
             changing_ = false;
             return false;
         }
@@ -39,18 +40,25 @@ public:
     }
 
 private:
+    enum class Range { unknown, inside, outside };
+
     static VoltageLimits narrower(VoltageLimits limits) {
-        limits.low += margin;
-        limits.high -= margin;
+        const float step = std::min(margin, (limits.high - limits.low) / 4);
+        limits.low += step;
+        limits.high -= step;
         return limits;
     }
-    // A phase without power is not a voltage problem: it has its own message.
-    static bool outside(const Observation& reading, const VoltageLimits& limits) {
+    // One bad phase is enough for "outside", but "inside" needs all three
+    // values. A phase without power has its own message and is left out.
+    static Range check(const Observation& reading, const VoltageLimits& limits) {
+        if (!reading.received) return Range::unknown;
+        auto range = Range::inside;
         for (const auto& phase : reading.phases) {
             const auto level = voltage_level(phase.volts, phase.valid, limits);
-            if (level == VoltageLevel::low || level == VoltageLevel::high) return true;
+            if (level == VoltageLevel::low || level == VoltageLevel::high) return Range::outside;
+            if (level == VoltageLevel::invalid) range = Range::unknown;
         }
-        return false;
+        return range;
     }
 
     bool active_ = false;    // an alert was sent and the voltage is not normal yet
