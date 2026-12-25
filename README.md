@@ -1,7 +1,7 @@
 # PowerWatch-ESP32
 
 All-in-one ESP32-S3 power monitoring firmware, the on-device companion
-of [Shelly Voltage Telegram](https://github.com/iSentinel/shelly-voltage-telegram).
+of [PowerWatch Telegram](https://github.com/iSentinel/powerwatch-telegram).
 Initial target: Waveshare ESP32-S3-GEEK (16 MiB flash, 2 MiB PSRAM,
 ST7789V 135x240 LCD, microSD).
 
