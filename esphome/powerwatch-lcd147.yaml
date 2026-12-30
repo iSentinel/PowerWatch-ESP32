@@ -33,3 +33,8 @@ display:
       height: 320
       offset_width: 34
       offset_height: 0
+
+# Optional onboard microSD history, LCD-1.47 non-touch wiring only.
+powerwatch_history:
+  status:
+    name: Історія microSD
