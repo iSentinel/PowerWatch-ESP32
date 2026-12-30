@@ -187,13 +187,11 @@ void PowerWatchMonitor::refresh_model_(const powerwatch::BoundMeasurement &measu
 // A missing reading is published as "unknown", never as zero volts.
 void PowerWatchMonitor::publish_(const powerwatch::BoundMeasurement &measurement) {
   const auto &reading = measurement.snapshot.observation;
-  const uint64_t reading_ms = reading.received ? reading.observed_ms : 0;
-  if (reading_ms != this->published_ms_) {
-    this->published_ms_ = reading_ms;
+  if (this->publication_.update(reading, this->model_)) {
     for (size_t i = 0; i < this->voltages_.size(); i++) {
       const auto &phase = reading.phases[i];
       if (this->voltages_[i] != nullptr)
-        this->voltages_[i]->publish_state(reading.received && phase.valid ? phase.volts : NAN);
+        this->voltages_[i]->publish_state(this->publication_.available[i] ? phase.volts : NAN);
     }
   }
   const char *state = status_text(this->model_.status);
