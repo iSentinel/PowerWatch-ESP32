@@ -9,6 +9,14 @@ from host_build import CppTest, PythonCheck
 
 HOST_CHECKS = (
     CppTest(
+        "sd_history_test",
+        includes=(
+            "power_core",
+            "shelly_rpc",
+            "esphome/components/powerwatch_history",
+        ),
+    ),
+    CppTest(
         "power_state_test",
         includes=("power_core",),
         sources=("components/power_core/power_state.cpp",),
