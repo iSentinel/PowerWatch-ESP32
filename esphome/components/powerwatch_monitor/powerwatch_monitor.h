@@ -76,7 +76,7 @@ class PowerWatchMonitor : public PollingComponent {
   std::array<sensor::Sensor *, 3> voltages_{};
   text_sensor::TextSensor *power_state_{nullptr};
   LazyCallbackManager<void()> on_healthy_;
-  uint64_t published_ms_{0};  // time of the last published reading, 0 = none
+  powerwatch::VoltagePublication publication_{};
   const char *outage_group_{""};
   const char *healthchecks_uuid_{""};
   bool monitor_started_{false};
