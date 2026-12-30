@@ -40,6 +40,20 @@ int main() {
     model=hybrid_display_model(c,m,p,100,true);
     assert(model.level[0]==L::normal && model.level[1]==L::high);
     assert(hybrid_display_model(c,m,p,60000,true).level[0]==L::invalid);
+    // The same raw sample remains in the worker snapshot between polls.
+    VoltagePublication publication{};
+    assert(publication.update(m.snapshot.observation, model));
+    assert(publication.available[0]);
+    auto expired = hybrid_display_model(c, m, p, 4101, true);
+    assert(publication.update(m.snapshot.observation, expired));
+    assert(!publication.available[0]);
+    assert(!publication.update(m.snapshot.observation, expired));
+    m.snapshot.observation.observed_ms = 4200;
+    m.snapshot.published_ms = 4200;
+    assert(publication.update(m.snapshot.observation, hybrid_display_model(c, m, p, 4200, true)));
+    assert(publication.available[0]);
+    assert(publication.update(m.snapshot.observation, hybrid_display_model(c, m, p, 4200, false)));
+    assert(!publication.available[0]);
     c.enabled=false;
     assert(hybrid_display_model(c,m,p,100,true).status==MonitorStatus::unknown);
     std::puts("Hybrid display: PASS (inferred/confirmed separation, stale, pending, identity)");
