@@ -23,7 +23,12 @@ async def to_code(config: ConfigType) -> None:
     """Keep filesystem dependencies out of the GEEK build."""
     esp32.require_fatfs()
     esp32.require_vfs_dir()
-    for name in ("esp_driver_sdmmc", "sdmmc", "wear_levelling", "esp_driver_sdspi"):
+    for name in (
+        "esp_driver_sdmmc",
+        "sdmmc",
+        "wear_levelling",
+        "esp_driver_sdspi",
+    ):
         esp32.include_builtin_idf_component(name)
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
