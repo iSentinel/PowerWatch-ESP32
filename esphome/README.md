@@ -192,6 +192,52 @@ the Wi-Fi have power. If the Telegram bot is turned on but has stopped, or has
 not started within 10 minutes, the board reports a fault. The service learns only that the board works, not the
 voltage or the power state.
 
+## History on microSD (LCD-1.47 only)
+
+The non-touch LCD-1.47 profile enables local recording. The GEEK profile
+does not use this wiring. The [Waveshare schematic](https://files.waveshare.com/wiki/ESP32-S3-LCD-1.47/ESP32-S3-LCD-1.47_schematic_diagram.pdf)
+assigns SDMMC CLK/CMD to GPIO14/15 and D0/D1/D2/D3 to GPIO16/18/17/21.
+This feature still needs physical acceptance.
+
+1. Use a backed-up FAT32 card with free space. Insert it with power off.
+   The logger never formats the card or removes files.
+2. Check **Історія microSD** on the local web page or in Home Assistant.
+   `recording` means the last row was written and closed. `mount failed`
+   includes an absent card or unsupported filesystem. `write failed`
+   includes a full card or incompatible CSV header. Both retry after a
+   minute. `task failed` means the worker could not start.
+3. Power off before removing the card. Open `PWATCH/YYYYMMDD.CSV` in a
+   spreadsheet. Files rotate at UTC midnight on the next write. Before
+   clock sync the file is `PWATCH/UNSYNC.CSV` with a blank UTC field.
+   The random boot ID and uptime distinguish sessions. Archive files
+   manually before the card fills.
+
+```csv
+utc,boot_id,uptime_ms,l1_v,l2_v,l3_v,supply
+2026-12-31T14:03:00Z,1234abcd,65000,230.1,0.0,228.3,partial
+2026-12-31T14:04:00Z,1234abcd,125000,,,,unknown
+```
+
+These examples show a measured zero and missing data. Supply follows the
+confirmed measurement policy (present, partial, absent or unknown). A missed
+poll or suspected outage is insufficient to record measured zero. The
+worker samples the latest snapshot about once per second and logs once per
+minute or on a supply or clock-sync change. Timestamps indicate the time of
+logging. Short changes between checks can be missed. There is no backfill
+during media failures. An interrupted last row is separated on the next
+append. Ignore incomplete records. A damaged header requires manual recovery.
+CSV files contain unencrypted measurements. The dashboard does not import
+these files. Remove the `powerwatch_history` section to build without logging.
+
+### Hardware check for issue #13
+
+Use an isolated channel or disable Telegram. Verify missing-card boot,
+then compare known three-phase readings with the display and CSV. Confirm
+that a network gap produces blanks. Reboot and check that earlier rows
+remain with a new boot ID. Test a full spare card and interrupted write.
+Record the build SHA, card, free heap, reset reason and whether the LCD,
+Shelly polling and notifications continue throughout.
+
 ## Updates and recovery
 
 New firmware is kept only after 10 minutes of work with at least one good
@@ -233,7 +279,7 @@ Not here:
 - passwords in a separate settings image: here they are part of the
   firmware, so changing one needs a new installation;
 - a crash dump in flash: only the restart reason is shown;
-- the color test page and the microSD check.
+- the native color test page and SD diagnostic probe.
 
 Not in either firmware yet: a voltage chart longer than a day.
 The native firmware has neither the outage schedule, nor Healthchecks, nor
