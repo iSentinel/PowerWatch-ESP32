@@ -5,7 +5,31 @@
 #include <string_view>
 
 using namespace powerwatch;
+static void test_publication() {
+    Observation reading{{{{230, true}, {0, true}, {231, true}}}, 100, true};
+    MonitorModel view{};
+    VoltagePublication publication{};
+    assert(!publication.update(reading, view));
+    view.level = {VoltageLevel::normal, VoltageLevel::absent, VoltageLevel::normal};
+    assert(publication.update(reading, view));
+    assert(publication.available[1]);  // A measured zero is valid.
+    assert(!publication.update(reading, view));
+    assert(publication.update(reading, {}));  // Expired without a new RPC.
+    for (bool valid : publication.available) assert(!valid);
+    assert(!publication.update(reading, {}));
+    assert(publication.update(reading, view));  // Network restored.
+    reading.observed_ms++;
+    assert(publication.update(reading, view));
+    reading.phases[2].volts = 401;
+    assert(publication.update(reading, view));
+    assert(!publication.available[2] && publication.available[0]);
+    reading.received = false;
+    assert(publication.update(reading, view));
+    assert(!publication.available[0]);
+}
+
 int main() {
+    test_publication();
     Observation o{{{{230.25F,true},{0,true},{231.9F,true}}},100,true};
     auto view=monitor_model(o,MainsState::partial,100,true,true);
     assert(view.status==MonitorStatus::partial);
