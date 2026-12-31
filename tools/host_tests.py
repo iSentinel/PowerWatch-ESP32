@@ -818,6 +818,21 @@ HOST_CHECKS = (
             "components/board_geek/monitor_model.cpp",
         ),
     ),
+    CppTest(
+        "fault_replay_test",
+        includes=(
+            "network_policy",
+            "power_core",
+            "shelly_rpc",
+            "integration_policy",
+            "integration_runtime",
+            "board_geek",
+        ),
+        sources=(
+            "components/power_core/power_state.cpp",
+            "components/board_geek/monitor_model.cpp",
+        ),
+    ),
     PythonCheck("tests/partition_test.py"),
     PythonCheck("tests/firmware_artifact_test.py"),
     PythonCheck("tests/ota_manifest_test.py"),
